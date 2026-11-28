@@ -290,12 +290,12 @@ const TOOLS = {
 };
 
 /* ---------- saved state ---------- */
-const S = { tool: 'brush', sizes: {}, pic: 'planet', sel: {}, penSeen: false, doodle: false, agate: 1, photos: [] };
+const S = { tool: 'brush', sizes: {}, pic: 'octopus', sel: {}, penSeen: false, doodle: false, agate: 1, photos: [], defSeen: '' };
 try {
   const raw = JSON.parse(localStorage.getItem('dab') || 'null');
   if (raw){
     if (raw.P) PARAMS.forEach((p) => { if (raw.P[p.key] !== undefined) P[p.key] = raw.P[p.key]; });
-    ['tool', 'sizes', 'pic', 'sel', 'penSeen', 'doodle', 'agate', 'photos'].forEach((k) => { if (raw[k] !== undefined) S[k] = raw[k]; });
+    ['tool', 'sizes', 'pic', 'sel', 'penSeen', 'doodle', 'agate', 'photos', 'defSeen'].forEach((k) => { if (raw[k] !== undefined) S[k] = raw[k]; });
   }
 } catch (e) {}
 function saveState(){ try { localStorage.setItem('dab', JSON.stringify(Object.assign({ P }, S))); } catch (e) {} }
@@ -514,6 +514,30 @@ async function photoToMap(img, nCol, detail){
   return { w, h, col, pal, minArea, minR };
 }
 
+// A photo map (from photoToMap) into the record kept in IndexedDB pics, with a small finished-look thumbnail.
+function photoRecord(m, name){
+  finalize(m.col, m.w, m.h, m.minArea, m.minR);
+  const pal = compactPalette(m.col, m.pal);
+  const tw = 320, th = Math.round(tw * m.h / m.w), full = mkCanvas(m.w, m.h), fx2 = full.getContext('2d'), im = fx2.createImageData(m.w, m.h);
+  for (let i = 0; i < m.w * m.h; i++){ const q = pal[m.col[i]]; im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255; }
+  fx2.putImageData(im, 0, 0);
+  const tc = mkCanvas(tw, th); tc.getContext('2d').drawImage(full, 0, 0, tw, th);
+  return { name, w: m.w, h: m.h, col: m.col, pal, thumb: tc.toDataURL('image/jpeg', .8) };
+}
+function loadImage(url){ return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = url; }); }
+// A built-in photo's record: the one kept on this device, or made now from the picture file.
+async function presetRecord(def){
+  let rec = null;
+  try { rec = await DB.get('pics', def.id); } catch (e) {}
+  if (!rec || rec.v !== def.v){
+    const img = await loadImage(def.src);
+    rec = photoRecord(await photoToMap(img, def.cols, def.detail), def.name); rec.v = def.v;
+    try { await DB.put('pics', def.id, rec); } catch (e) {}
+  }
+  if (rec.thumb) previews[def.id] = rec.thumb;
+  return rec;
+}
+
 /* ==================================================================
    The built-in pictures. Each is drawn in flat palette colors on a 1600-wide canvas
    (or made straight into a color map), then cut into numbered areas.
@@ -714,6 +738,17 @@ const PICS = [
 ];
 PICS.forEach((p) => { p.palRgb = p.pal.map(hexRgb); });
 
+/* Built-in photos: a picture file in the repo, turned into numbered areas the same way as your own photos.
+   cols and detail match the Colors slider and Detail menu (0 Chunky, 1 Medium, 2 Fine). The areas are worked
+   out once and kept on this device (IndexedDB pics), so paint always lines up; bump v to redo them. */
+const PHOTO_PICS = [
+  { id: 'octopus', name: 'Octopus Teacher', src: 'dab/octopus-teacher.jpg', cols: 32, detail: 2, v: 1 }
+];
+// The picture Dab opens with. Someone who has not seen this default yet is shown it once; after that Dab
+// reopens whatever they were painting last.
+const DEFAULT_PIC = 'octopus';
+if (S.defSeen !== DEFAULT_PIC){ S.pic = DEFAULT_PIC; S.defSeen = DEFAULT_PIC; }
+
 // The finished look of a built-in picture, small, for the Pictures sheet.
 function previewOf(def){
   const tw = 320, th = Math.round(tw * def.h / def.w), c = mkCanvas(tw, th), x = c.getContext('2d');
@@ -737,7 +772,8 @@ async function buildPicture(id){
     fin.regs.forEach((r, i) => { r.col = col[r.cy * def.w + r.cx]; });
     return { id, name: def.name, w: def.w, h: def.h, pal, lab: fin.lab, regs: fin.regs };
   }
-  const rec = await DB.get('pics', id);
+  const ph = PHOTO_PICS.find((p) => p.id === id);
+  const rec = ph ? await presetRecord(ph) : await DB.get('pics', id);
   if (!rec) return null;
   const col = new Uint8Array(rec.col), fin = finalize(col, rec.w, rec.h, 1, 0);
   return { id, name: rec.name, w: rec.w, h: rec.h, pal: rec.pal, lab: fin.lab, regs: fin.regs };
@@ -1310,6 +1346,7 @@ function buildGallery(){
     card.addEventListener('click', () => { openSheet('gallery', false); if (!pic || pic.id !== id) openPicture(id); });
     grid.appendChild(card);
   };
+  PHOTO_PICS.forEach((d) => add(d.id, d.name, previews[d.id] || d.src, null));
   PICS.forEach((d) => {
     if (!previews[d.id]) previews[d.id] = previewOf(d);
     add(d.id, d.name, previews[d.id], d.seeded ? ['New slice', (bt) => confirmTwice(bt, 'Replace it?', async () => {
@@ -1338,18 +1375,11 @@ $('file').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
   await busy('Turning your photo into numbered areas…');
   try {
-    const url = URL.createObjectURL(f), img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const url = URL.createObjectURL(f), img = await loadImage(url);
     const m = await photoToMap(img, +$('phCols').value, +$('phDetail').value); URL.revokeObjectURL(url);
-    finalize(m.col, m.w, m.h, m.minArea, m.minR); await sleep(0);
-    const pal = compactPalette(m.col, m.pal);
-    const tw = 320, th = Math.round(tw * m.h / m.w), full = mkCanvas(m.w, m.h), fx2 = full.getContext('2d'), im = fx2.createImageData(m.w, m.h);
-    for (let i = 0; i < m.w * m.h; i++){ const q = pal[m.col[i]]; im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255; }
-    fx2.putImageData(im, 0, 0);
-    const tc = mkCanvas(tw, th); tc.getContext('2d').drawImage(full, 0, 0, tw, th);
-    const id = 'photo-' + Date.now(), name = 'Photo ' + (S.photos.length + 1);
-    await DB.put('pics', id, { name, w: m.w, h: m.h, col: m.col, pal });
-    S.photos.push({ id, name, thumb: tc.toDataURL('image/jpeg', .8) }); saveState();
+    const id = 'photo-' + Date.now(), name = 'Photo ' + (S.photos.length + 1), rec = photoRecord(m, name), thumb = rec.thumb;
+    delete rec.thumb; await DB.put('pics', id, rec);
+    S.photos.push({ id, name, thumb }); saveState();
     openSheet('gallery', false); await openPicture(id, true);
   } catch (err) { unbusy(); toast('That photo could not be opened'); }
 });
