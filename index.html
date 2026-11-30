@@ -19,7 +19,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
 <style>
 /* Layout: a quiet, native-feeling page (system type, graphite wall) holding one dark window per app.
    Each window runs a small live preview drawn in that app's own colors; the apps carry the personality. */
@@ -102,6 +102,7 @@ body{
 .label h2.t-cant{font:800 25px/1 "Big Shoulders Display","Arial Narrow",Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f4f6fb}
 .label h2.t-cant span{color:#ffd23f;text-shadow:0 0 10px rgba(255,210,63,.45)}
 .label h2.t-syz{font:600 21px/1.1 "Cinzel","Trajan Pro",Georgia,serif;letter-spacing:.24em;color:#c6b4ff;text-shadow:0 0 12px rgba(198,180,255,.45)}
+.label h2.t-goss{font:italic 500 29px/1 "Cormorant Garamond","Iowan Old Style",Georgia,serif;letter-spacing:.01em;color:#eef1f6}
 .label h2.t-orrery{font:600 23px/1.1 "Fredoka","Avenir Next",system-ui,sans-serif;letter-spacing:.01em}
 
 .foot{margin-top:28px;font-size:14px;color:var(--muted)}
@@ -140,6 +141,7 @@ body{
         <li><a class="tile" href="dab.html"><div class="label"><h2>Dab</h2></div></a></li>
         <li><a class="tile" href="cantilever.html"><div class="label"><h2>Cantilever</h2></div></a></li>
         <li><a class="tile" href="syzygy.html"><div class="label"><h2>Syzygy</h2></div></a></li>
+        <li><a class="tile" href="gossamer.html"><div class="label"><h2>Gossamer</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -306,6 +308,15 @@ const APPS = [
     accent: '#c6b4ff',
     titleClass: 't-syz',
     art: 'syzygy'
+  },
+  {
+    name: 'Gossamer',
+    href: 'gossamer.html',
+    blurb: 'A Sun resting in its well on a sheet of clear gel. Every planet presses a dip of its own, tugs the Sun around the point they all balance on, and sheds soft ripples as it goes. Touch and hold to grow a world under your finger, drag to send it on its way, or look straight down and the sheet becomes a lens.',
+    ground: '#05070b',
+    accent: '#dfe7f2',
+    titleClass: 't-goss',
+    art: 'gossamer'
   }
 ];
 
@@ -1391,6 +1402,64 @@ ARTS.syzygy = {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 7); ctx.fill();
       ctx.fillStyle = p[0]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     });
+  }
+};
+
+// Gossamer: a Sun in its well on a clear gel sheet, seen at a tilt. A heavy planet swings the Sun around
+// the barycenter (the small cross), each world sits in its own dip, and soft rings widen around it.
+ARTS.gossamer = {
+  P: [[.22, 2.6, '#86b6dc', 2.2, .004], [.4, 6.4, '#d8a48f', 2.4, .006], [.7, 14.5, '#e6c39a', 4, .1], [.95, 23, '#a9dfe6', 3, .02]],
+  init(s){ s.stars = Array.from({ length: 46 }, (_, i) => [Math.sin(i * 12.9898) * 43758.5453 % 1, Math.sin(i * 78.233) * 12543.123 % 1, Math.sin(i * 3.7) * .5 + .5].map(Math.abs)); },
+  frame(ctx, s, w, h, t){
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h * .54, R = Math.min(w * .5, h * .86), sq = .52;
+    const at = (k, tt) => { const p = this.P[k], a = k * 2.3 + tt * 6.283 / p[1]; return [Math.cos(a) * p[0], Math.sin(a) * p[0]]; };
+    const sunAt = (tt) => { let x = 0, y = 0; this.P.forEach((p, k) => { const q = at(k, tt); x -= q[0] * p[4]; y -= q[1] * p[4]; }); return [x, y]; };
+    const S2 = (q) => [cx + q[0] * R, cy + q[1] * R * sq];
+    ctx.fillStyle = '#dfe7f2';
+    s.stars.forEach((q) => { ctx.globalAlpha = .12 + q[2] * .4; ctx.fillRect(q[0] * w, q[1] * h, 1, 1); });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+    // the sheet: a faint sheen that is brightest along its far side, and the Sun's light pooled in the middle
+    const sun = S2(sunAt(t));
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, sq);
+    let g = ctx.createRadialGradient(0, -R * .5, R * .2, 0, 0, R * 1.05);
+    g.addColorStop(0, 'rgba(200,214,236,.02)'); g.addColorStop(.72, 'rgba(200,214,236,.085)'); g.addColorStop(1, 'rgba(200,214,236,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.05, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(sun[0], sun[1]); ctx.scale(1, sq);
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .62);
+    g.addColorStop(0, 'rgba(255,236,200,.75)'); g.addColorStop(.16, 'rgba(255,222,176,.3)'); g.addColorStop(.5, 'rgba(255,214,170,.07)'); g.addColorStop(1, 'rgba(255,214,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * .62, 0, 7); ctx.fill();
+    ctx.restore();
+    // ripples: soft rings widening around each world, stronger for the heavy ones
+    this.P.forEach((p, k) => {
+      const q = S2(at(k, t)), n = k < 2 ? 2 : 4, gap = R * (k < 2 ? .05 : .075);
+      for (let i = 0; i < n; i++){
+        const u = (i + (t * .32 + k * .37) % 1) / n, r = gap * (.6 + u * n), a = Math.sin(u * Math.PI) * (k === 2 ? .16 : .09);
+        ctx.strokeStyle = 'rgba(214,226,244,' + a.toFixed(3) + ')'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * sq, 0, 0, 7); ctx.stroke();
+      }
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    // each world in its dip: a soft shadow on the Sun's side, a lit lip beyond it
+    this.P.forEach((p, k) => {
+      const q = S2(at(k, t)), r = p[3] * Math.max(1, R / 150), dx = q[0] - sun[0], dy = q[1] - sun[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      g = ctx.createRadialGradient(q[0] - ux * r, q[1] - uy * r * sq, 0, q[0], q[1], r * 4.2);
+      g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * 4.2, r * 4.2 * sq, 0, 0, 7); ctx.fill();
+      g = ctx.createRadialGradient(q[0] - ux * r * .5, q[1] - uy * r * .5 - r * .4, 0, q[0], q[1] - r * .4, r);
+      g.addColorStop(0, p[2]); g.addColorStop(1, rgba(p[2], .22));
+      ctx.fillStyle = '#05070b'; ctx.beginPath(); ctx.arc(q[0], q[1] - r * .4, r, 0, 7); ctx.fill();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1] - r * .4, r, 0, 7); ctx.fill();
+    });
+    // the Sun, and the barycenter it circles
+    const sr = Math.max(5, R * .05);
+    g = ctx.createRadialGradient(sun[0], sun[1] - sr * .3, 0, sun[0], sun[1] - sr * .3, sr * 2.6);
+    g.addColorStop(0, '#fffaf0'); g.addColorStop(.36, 'rgba(255,238,205,.95)'); g.addColorStop(.5, 'rgba(255,224,180,.35)'); g.addColorStop(1, 'rgba(255,214,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sun[0], sun[1] - sr * .3, sr * 2.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(233,237,243,.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - 3.5, cy); ctx.lineTo(cx + 3.5, cy); ctx.moveTo(cx, cy - 3.5); ctx.lineTo(cx, cy + 3.5); ctx.stroke();
   }
 };
 
