@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gossamer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Gossamer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap">
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+<style>
+/* Layout: one full-screen canvas is a clear gel sheet seen in space, with the Sun resting in its well.
+   A second transparent canvas on top carries the few drawn marks (aim line, barycenter, loupe).
+   Over them float a small title (top left), a pill dock (bottom) and one settings sheet.
+   Single dark theme on purpose: the only light is the Sun's. Kept quiet: one serif for names, system type for the rest. */
+:root{
+  color-scheme: dark;
+  --void:#05070b;
+  --glass:rgba(14,17,24,.62);
+  --line:rgba(214,226,244,.11);
+  --text:#e9edf3;
+  --muted:#8a93a3;
+  --accent:#dfe7f2;
+  --warm:#f6e3bd;
+  --font-display:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --font-body:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+}
+html{box-sizing:border-box;height:100%;overflow:hidden;background:var(--void)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  height:100%;overflow:hidden;margin:0;background:var(--void);color:var(--text);
+  font-family:var(--font-body);font-size:14px;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;overscroll-behavior:none;
+}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px}
+#gl,#ink{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none}
+#ink{pointer-events:none}
+
+.brand{
+  position:fixed;z-index:5;pointer-events:none;
+  top:calc(14px + env(safe-area-inset-top, 0px));
+  left:calc(18px + env(safe-area-inset-left, 0px));
+  right:calc(128px + env(safe-area-inset-right, 0px));
+  transition:opacity .5s;
+}
+.brand h1{margin:0;font:italic 500 1.55rem/1 var(--font-display);letter-spacing:.01em;color:#f1f3f7}
+.brand p{margin:6px 0 0;max-width:30ch;font-size:.72rem;line-height:1.45;letter-spacing:.04em;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.hint{
+  position:fixed;z-index:5;left:50%;transform:translateX(-50%);
+  bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+  width:max-content;max-width:calc(100vw - 40px);
+  font:italic 400 1.08rem/1.35 var(--font-display);letter-spacing:.01em;color:#cfd6e2;text-align:center;
+  text-shadow:0 1px 12px rgba(0,0,0,.8);pointer-events:none;transition:opacity 1.2s;
+}
+.hint.gone{opacity:0}
+
+.dock{
+  position:fixed;z-index:6;left:50%;transform:translateX(-50%);
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  display:flex;gap:2px;padding:4px;
+  background:var(--glass);border:1px solid var(--line);border-radius:999px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+  transition:opacity .4s;
+}
+.dock button,.dock .home,.ghost{
+  width:44px;height:44px;border:0;border-radius:999px;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:#c9d0db;
+  transition:color .2s,background .2s;
+}
+.dock button:hover,.dock .home:hover{background:rgba(255,255,255,.06);color:var(--text)}
+/* back to the Stim Lab homepage (a home-screen web app has no back button) */
+.dock .home{text-decoration:none}
+.dock .sep{width:1px;margin:11px 3px;background:var(--line)}
+.dock button[aria-pressed="true"],.dock button[aria-expanded="true"]{color:var(--warm)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ghost{
+  position:fixed;z-index:6;
+  right:calc(14px + env(safe-area-inset-right, 0px));
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  background:var(--glass);border:1px solid var(--line);opacity:.28;
+}
+.ghost:hover{opacity:1}
+.ghost[hidden]{display:none}
+.ui-hidden .brand,.ui-hidden .dock,.ui-hidden .hint,.ui-hidden .sheet{opacity:0;pointer-events:none}
+
+/* The settings sheet: a bottom sheet on phones, a floating side panel on wider screens */
+.sheet{
+  position:fixed;z-index:7;
+  left:calc(8px + env(safe-area-inset-left, 0px));right:calc(8px + env(safe-area-inset-right, 0px));
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px));
+  max-height:min(58vh, 560px);display:flex;flex-direction:column;
+  background:rgba(13,16,22,.8);border:1px solid var(--line);border-radius:22px;
+  -webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);
+  box-shadow:0 18px 60px rgba(0,0,0,.5);
+  transform:translateY(12px);opacity:0;pointer-events:none;transition:transform .25s ease-out,opacity .25s;
+}
+.sheet.open{transform:none;opacity:1;pointer-events:auto}
+@media (min-width:760px){
+  .sheet{left:auto;right:calc(16px + env(safe-area-inset-right, 0px));top:calc(16px + env(safe-area-inset-top, 0px));bottom:calc(16px + env(safe-area-inset-bottom, 0px));width:340px;max-height:none}
+}
+.sheet-head{display:flex;align-items:center;gap:4px;padding:8px 8px 2px 10px}
+.tabs{display:flex;gap:0;flex:1;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:8px 11px;border-radius:999px;font:italic 500 1.08rem/1 var(--font-display);color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--text);background:rgba(255,255,255,.06)}
+.sheet-head .x{width:38px;height:38px;border:0;border-radius:999px;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.sheet-body{overflow:auto;padding:6px 16px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-body section[hidden]{display:none}
+.sheet h3{margin:18px 0 6px;font-size:.66rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.sheet h3:first-child{margin-top:6px}
+
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.preset{border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.preset:hover{background:rgba(255,255,255,.05)}
+.preset b{display:block;font:500 1.12rem/1.1 var(--font-display)}
+.preset span{display:block;margin-top:4px;font-size:.74rem;color:var(--muted);line-height:1.35}
+.preset[aria-pressed="true"]{border-color:rgba(246,227,189,.5)}
+
+.row{display:grid;grid-template-columns:118px 1fr 46px;align-items:center;gap:8px;min-height:36px}
+.row label{font-size:.84rem;color:#d4dae4}
+.row output{font-size:.74rem;color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:2px;border-radius:1px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);margin-top:-8px;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.chips button{border:1px solid var(--line);background:transparent;padding:7px 12px;border-radius:999px;font-size:.8rem;color:#c9d0db;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#0c1016}
+.small{color:var(--muted);font-size:.78rem;line-height:1.5;margin:8px 0 0}
+.small b{color:#cfd6e2;font-weight:600}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{border:1px solid var(--line);background:transparent;padding:8px 14px;border-radius:999px;font-size:.8rem;cursor:pointer;color:#d4dae4}
+.actions button:hover{background:rgba(255,255,255,.05)}
+textarea{width:100%;margin-top:10px;min-height:54px;resize:vertical;background:rgba(0,0,0,.25);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
+.nogl{position:fixed;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font:italic 400 1.2rem/1.5 var(--font-display);color:#cfd6e2}
+.nogl[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.sheet,.hint,.brand,.dock{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="A clear gel sheet with the Sun and its planets resting on it"></canvas>
+<canvas id="ink" aria-hidden="true"></canvas>
+
+<header class="brand">
+  <h1>Gossamer</h1>
+  <p id="readout">&nbsp;</p>
+</header>
+
+<p class="hint" id="hint">Touch and hold to grow a world. Drag to send it on its way.</p>
+
+<nav class="dock" aria-label="Gossamer">
+  <a class="home" href="./" aria-label="Back to Stim Lab" title="Stim Lab">
+    <svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+  </a>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="btnSystems" aria-expanded="false" aria-label="Systems" title="Systems">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4"/><ellipse cx="12" cy="12" rx="9.5" ry="4.6" opacity=".6"/><circle cx="20" cy="9.6" r="1.1" fill="currentColor"/></svg>
+  </button>
+  <button id="btnPlay" aria-pressed="false" aria-label="Pause" title="Pause (Space)">
+    <svg class="i" viewBox="0 0 24 24"><path id="icoPlay" d="M9 6v12M15 6v12"/></svg>
+  </button>
+  <button id="btnView" aria-pressed="false" aria-label="Look straight down through the sheet" title="Sheet or lens (G)">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.5c1.2-2 2.8-3 4.5-3" opacity=".6"/></svg>
+  </button>
+  <button id="btnLook" aria-expanded="false" aria-label="Settings" title="Settings (C)">
+    <svg class="i" viewBox="0 0 24 24"><path d="M5 8h9M18 8h1M5 16h1M10 16h9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg>
+  </button>
+  <button id="btnHide" aria-label="Hide the controls" title="Hide the controls (H)">
+    <svg class="i" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
+  </button>
+</nav>
+<button class="ghost" id="btnShow" hidden aria-label="Show the controls" title="Show the controls (H)">
+  <svg class="i" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
+</button>
+
+<aside class="sheet" id="sheet" aria-label="Settings">
+  <div class="sheet-head">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="systems" aria-selected="true">Systems</button>
+      <button role="tab" data-tab="look" aria-selected="false">Look</button>
+      <button role="tab" data-tab="motion" aria-selected="false">Motion</button>
+      <button role="tab" data-tab="sound" aria-selected="false">Sound</button>
+    </div>
+    <button class="x" id="btnClose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <section data-pane="systems">
+      <div class="presets" id="presets"></div>
+      <p class="small"><b>Touch and hold</b> the sheet to grow a world under your finger: the longer you hold, the heavier it gets, from a rocky world up to a second star. <b>Let go</b> and it settles into a round orbit, or <b>drag</b> first to send it your own way. <b>Drag any body</b>, the Sun included, to carry it, and <b>tap one twice</b> to lift it off. Pinch to zoom, two fingers to slide the view.</p>
+      <h3>Setup code</h3>
+      <div class="actions" style="margin-top:4px"><button id="btnCopy">Copy this system</button><button id="btnPaste">Load a code</button></div>
+      <textarea id="code" hidden placeholder="Paste a GS1: code here, then press Load a code again" aria-label="Setup code"></textarea>
+    </section>
+    <section data-pane="look" hidden></section>
+    <section data-pane="motion" hidden></section>
+    <section data-pane="sound" hidden></section>
+  </div>
+</aside>
+
+<div class="nogl" id="nogl" hidden>Gossamer needs WebGL 2, which this browser does not offer.</div>
+
+<script>
+'use strict';
+/* ==================================================================
+   Gossamer: a Sun resting in a well on a clear gel sheet.
+   Three parts:
+   1. Gravity. Every body pulls on every other (real Newtonian N-body, leapfrog steps), so the Sun is
+      tugged around the system's barycenter by its planets.
+   2. The sheet. Each body presses its own dip; the sheet is a membrane that takes a moment to follow,
+      so a moving dip sheds ripples that travel outward (a wave equation on a grid, run on the CPU).
+   3. The picture. One full-screen shader finds where each pixel's line of sight meets the sheet and
+      shades it as clear gel: starlight bent through it, the Sun's light pooled in it, a faint sheen.
+   To add a setting, add one row to PARAMS; it gets a slider, is saved, and is read as S.<key>.
+   ================================================================== */
+const TAU = Math.PI * 2, MAXB = 20, EPS2 = 4e-4, SHEET_R = 3.0, FOV = 36 * Math.PI / 180;
+
+const PARAMS = [
+  // key, tab, label, min, max, step, default
+  ['tilt',    'look',   'Tilt',              0, 70, 1, 54],
+  ['depth',   'look',   'Well depth',        .1, .8, .01, .44],
+  ['dips',    'look',   'Planet dips',       0, 2.5, .05, 1.15],
+  ['cling',   'look',   'Cling',             0, 1, .01, .4],
+  ['sheen',   'look',   'Sheen',             0, 2, .01, 1],
+  ['glow',    'look',   'Sunlight in the gel', 0, 2, .01, 1],
+  ['haze',    'look',   'Mist',              0, 1, .01, .15],
+  ['irid',    'look',   'Iridescence',       0, 1, .01, .2],
+  ['shadow',  'look',   'Shadows',           0, 1, .01, .55],
+  ['refr',    'look',   'Bending of starlight', 0, 2, .01, 1],
+  ['disp',    'look',   'Color fringing',    0, 1, .01, .3],
+  ['stars',   'look',   'Stars',             0, 2, .01, 1],
+  ['trails',  'look',   'Trails',            0, 1, .01, .3],
+  ['speed',   'motion', 'Speed',             .1, 3, .05, .7],
+  ['ripple',  'motion', 'Ripples',           0, 3, .05, 1.4],
+  ['wave',    'motion', 'Ripple speed',      .4, 3, .05, 2.2],
+  ['spring',  'motion', 'Springiness',       0, 2.5, .05, .8],
+  ['settle',  'motion', 'Settling',          0, 1, .01, .3],
+  ['volume',  'sound',  'Volume',            0, 1, .01, .5],
+  ['low',     'sound',  'Lowest note',       40, 330, 1, 98],
+  ['spread',  'sound',  'Pitch spread',      .1, 1.6, .05, .7],
+  ['bright',  'sound',  'Brightness',        200, 8000, 50, 1800],
+  ['reverb',  'sound',  'Space',             0, 1, .01, .5]
+].map(([key, tab, label, min, max, step, def]) => ({ key, tab, label, min, max, step, def }));
+const CHOICES = [
+  { key: 'tint', tab: 'look', label: 'Gel', def: 'clear', opts: [['clear', 'Clear'], ['ice', 'Ice'], ['rose', 'Rose'], ['amber', 'Amber']] },
+  { key: 'loupe', tab: 'look', label: 'Barycenter loupe', def: 'on', opts: [['on', 'On'], ['off', 'Off']] },
+  { key: 'quality', tab: 'look', label: 'Sharpness', def: 'auto', opts: [['auto', 'Auto'], ['full', 'Full'], ['half', 'Half']] },
+  { key: 'masses', tab: 'motion', label: 'Planet weights', def: 'toy', opts: [['toy', 'Toy'], ['real', 'Closer to real']] },
+  { key: 'merge', tab: 'motion', label: 'When two touch', def: 'on', opts: [['on', 'They merge'], ['off', 'They pass']] },
+  { key: 'sound', tab: 'sound', label: 'Sound', def: 'off', opts: [['off', 'Off'], ['on', 'On']] },
+  { key: 'voice', tab: 'sound', label: 'Voice', def: 'sine', opts: [['sine', 'Glass'], ['triangle', 'Flute'], ['sawtooth', 'Reed']] }
+];
+const TINTS = { clear: [.80, .87, .97], ice: [.58, .82, 1], rose: [1, .74, .82], amber: [1, .84, .60] };
+const NOTES = {
+  look: 'The eye in the dock looks straight down through the sheet, where it becomes a lens that bends the starlight behind it. Tilt is kept for each view.',
+  motion: 'Toy weights make the planets far heavier than real ones, so you can watch them drag the Sun around. Closer to real makes them about fifty times lighter: the giant is then near Jupiter’s true share, and the Sun barely stirs.',
+  sound: 'Each planet hums a note set by how fast it is circling, so close passes rise and far swings fall.'
+};
+
+/* ---------- settings ---------- */
+const S = {};
+PARAMS.forEach((p) => S[p.key] = p.def);
+CHOICES.forEach((c) => S[c.key] = c.def);
+S.view = 'sheet'; S.tiltLens = 0; S.hint = 1;
+try { Object.assign(S, JSON.parse(localStorage.getItem('gossamer') || '{}')); } catch (e) {}
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('gossamer', JSON.stringify(S)); } catch (e) {} }, 300); }
+
+/* ---------- bodies ---------- */
+// Colors are muted on purpose; stars carry a light color instead.
+const KINDS = [
+  { name: 'moon',        max: .0015, cols: [[.80, .78, .75], [.72, .73, .78], [.84, .78, .70]] },
+  { name: 'rocky world', max: .008,  cols: [[.52, .70, .86], [.85, .62, .52], [.60, .80, .68], [.82, .74, .56]] },
+  { name: 'ice giant',   max: .025,  cols: [[.62, .86, .90], [.68, .72, .94], [.74, .88, .84]] },
+  { name: 'gas giant',   max: .2,    cols: [[.90, .76, .58], [.86, .68, .62], [.90, .84, .64]] },
+  { name: 'star',        max: 1e9,   cols: [[1, .91, .74], [1, .80, .62], [.80, .88, 1], [1, .95, .86]] }
+];
+const kindOf = (m) => KINDS.findIndex((k) => m < k.max);
+const isStar = (b) => b.m >= .2;
+const radiusOf = (m) => .016 + .058 * Math.cbrt(m);
+const colorOf = (b) => { const k = KINDS[kindOf(b.m)]; return k.cols[b.seed % k.cols.length]; };
+const massOf = (b) => (S.masses === 'real' && !isStar(b)) ? b.m * .02 : b.m;   // the weight gravity uses
+const TR = 420;
+let B = [], gone = [], nextId = 1, paused = false;
+function mk(x, y, vx, vy, m, seed){
+  return { id: nextId++, x, y, vx, vy, m, seed: seed == null ? (Math.random() * 1e3 | 0) : seed, held: false, ghost: false,
+    ax: 0, ay: 0, me: m, w: 0, s: .1, rc: radiusOf(m), z: 0, lx: x, ly: y, lw: 0, ls: .1,
+    tr: new Float32Array(TR * 2), tn: 0, ti: 0, fade: 0 };
+}
+function com(skip){
+  let M = 0, x = 0, y = 0, vx = 0, vy = 0;
+  for (const b of B){ if (b.ghost || b === skip) continue; M += b.me; x += b.me * b.x; y += b.me * b.y; vx += b.me * b.vx; vy += b.me * b.vy; }
+  return M ? { M, x: x / M, y: y / M, vx: vx / M, vy: vy / M } : { M: 0, x: 0, y: 0, vx: 0, vy: 0 };
+}
+// Take out any overall drift, so the barycenter stays put and the view doesn't slide away.
+function settleFrame(){ const c = com(); for (const b of B) if (!b.ghost && !b.held){ b.vx -= c.vx; b.vy -= c.vy; } }
+function refreshMasses(){ for (const b of B){ b.me = massOf(b); b.rc = radiusOf(b.m); } }
+// Speed for a round orbit about `host` (softened the same way the force is).
+function roundSpeed(M, d){ return Math.sqrt(M * d * d / Math.pow(d * d + EPS2, 1.5)); }
+function setRound(b){
+  const c = com(b);
+  // inside a planet's own reach (its Hill sphere), circle that planet as a moon instead
+  let host = null, best = 1e9;
+  for (const q of B){
+    if (q === b || q.ghost) continue;
+    const dc = Math.hypot(q.x - c.x, q.y - c.y), d = Math.hypot(b.x - q.x, b.y - q.y);
+    const reach = dc < .02 ? 0 : dc * Math.cbrt(q.me / (3 * c.M)) * .7;
+    if (d < reach && d < best && q.me > b.me * 3){ best = d; host = q; }
+  }
+  let hx = c.x, hy = c.y, hvx = c.vx, hvy = c.vy, M = 0;
+  if (host){ hx = host.x; hy = host.y; hvx = host.vx; hvy = host.vy; M = host.me; }
+  else { const r = Math.hypot(b.x - c.x, b.y - c.y); for (const q of B) if (q !== b && !q.ghost && Math.hypot(q.x - c.x, q.y - c.y) < r) M += q.me; if (!M) M = c.M; }
+  const dx = b.x - hx, dy = b.y - hy, d = Math.hypot(dx, dy) || 1e-6, v = M ? roundSpeed(M + b.me, d) : 0;
+  b.vx = hvx - dy / d * v; b.vy = hvy + dx / d * v;
+}
+
+/* ---------- systems ---------- */
+function ring(list, r, ang, m, seed, hostM){ const v = roundSpeed(hostM + m, r); list.push(mk(Math.cos(ang) * r, Math.sin(ang) * r, -Math.sin(ang) * v, Math.cos(ang) * v, m, seed)); }
+const SYSTEMS = [
+  { id: 'dance', name: 'The dance', blurb: 'One heavy giant leads the Sun in a slow circle.', make(){
+      const L = [mk(0, 0, 0, 0, 1, 0)];
+      ring(L, .34, 1.1, .003, 0, 1); ring(L, .56, 3.6, .004, 1, 1); ring(L, .98, .2, .07, 0, 1.01); ring(L, 1.5, 4.4, .014, 0, 1.08);
+      return L; } },
+  { id: 'solar', name: 'Our eight', blurb: 'The planets in order, pulled in closer, weights times thirty.', make(){
+      const L = [mk(0, 0, 0, 0, 1, 0)], au = [.39, .72, 1, 1.52, 5.2, 9.58, 19.2, 30.05], m = [.0006, .0028, .003, .0011, .03, .009, .0042, .005], sd = [0, 3, 0, 1, 0, 2, 0, 1];
+      let inner = 1; au.forEach((a, k) => { ring(L, .3 * Math.sqrt(a), k * 2.4 + .6, m[k], sd[k], inner); inner += m[k]; });
+      return L; } },
+  { id: 'hot', name: 'Hot giant', blurb: 'A giant skimming its star. Fast wobble, tight spiral of ripples.', make(){
+      const L = [mk(0, 0, 0, 0, 1, 3)];
+      ring(L, .36, 0, .08, 1, 1); ring(L, 1.0, 2.2, .003, 2, 1.08); ring(L, 1.45, 4.6, .012, 1, 1.09);
+      return L; } },
+  { id: 'twin', name: 'Twin suns', blurb: 'Two stars circle the empty point between them.', make(){
+      const L = [], a = .5, v = Math.sqrt(1 / a) / 2;
+      L.push(mk(-a / 2, 0, 0, -v, .5, 0), mk(a / 2, 0, 0, v, .5, 2));
+      ring(L, 1.3, 1, .012, 0, 1); ring(L, 1.85, 3.9, .004, 2, 1.02);
+      return L; } },
+  { id: 'chain', name: 'In step', blurb: 'Five worlds whose years keep a 3 to 2 rhythm.', make(){
+      const L = [mk(0, 0, 0, 0, 1, 0)]; let r = .36;
+      [.003, .004, .006, .004, .012].forEach((m, k) => { ring(L, r, k * 1.9, m, k, 1); r *= Math.pow(1.5, 2 / 3); });
+      return L; } },
+  { id: 'moons', name: 'Moons', blurb: 'A giant keeps three moons of its own.', make(){
+      const L = [mk(0, 0, 0, 0, 1, 0)]; ring(L, .42, 2.5, .003, 1, 1); ring(L, 1.15, 0, .06, 2, 1);
+      const g = L[2]; [[.075, 0], [.115, 2.2], [.165, 4.4]].forEach(([d, a], k) => { const v = roundSpeed(.06, d); L.push(mk(g.x + Math.cos(a) * d, g.y + Math.sin(a) * d, g.vx - Math.sin(a) * v, g.vy + Math.cos(a) * v, .0006, k)); });
+      return L; } },
+  { id: 'eight', name: 'Figure eight', blurb: 'Three equal stars chase each other along one looping path.', make(){
+      // Chenciner and Montgomery's choreography, scaled to this sheet
+      const s = .72, m = .4, k = Math.sqrt(m / s), x = .97000436 * s, y = -.24308753 * s, vx = -.93240737 * k, vy = -.86473146 * k;
+      return [mk(x, y, -vx / 2, -vy / 2, m, 0), mk(-x, -y, -vx / 2, -vy / 2, m, 1), mk(0, 0, vx, vy, m, 2)]; } },
+  { id: 'alone', name: 'Just the Sun', blurb: 'An empty sheet to fill yourself.', make(){ return [mk(0, 0, 0, 0, 1, 0)]; } }
+];
+let currentSystem = '';
+function loadSystem(id, quiet){
+  const sys = SYSTEMS.find((q) => q.id === id) || SYSTEMS[0];
+  for (const b of B) gone.push(b);
+  B = sys.make(); currentSystem = sys.id; rel.n = 0;
+  refreshMasses(); settleFrame(); centre(); fit(); markPresets(); if (!quiet) saveScene();
+}
+// Put the barycenter at the middle of the sheet.
+function centre(){ const c = com(); for (const b of B){ b.x -= c.x; b.y -= c.y; b.tn = 0; } }
+
+/* ---------- saving the scene ---------- */
+function encodeScene(){
+  const r = (v) => Math.round(v * 1e4) / 1e4;
+  return 'GS1:' + btoa(JSON.stringify({ b: B.filter((b) => !b.ghost).map((b) => [r(b.x), r(b.y), r(b.vx), r(b.vy), Math.round(b.m * 1e5) / 1e5, b.seed]) }));
+}
+function decodeScene(code){
+  const o = JSON.parse(atob(String(code).trim().replace(/^GS1:/, '')));
+  if (!o || !Array.isArray(o.b) || !o.b.length) throw new Error('empty');
+  return o.b.slice(0, MAXB).map((q) => { if (!q.every(Number.isFinite)) throw new Error('bad'); return mk(q[0], q[1], q[2], q[3], Math.min(Math.max(q[4], 1e-5), 3), q[5] | 0); });
+}
+function saveScene(){ try { localStorage.setItem('gossamer-scene', JSON.stringify({ code: encodeScene(), sys: currentSystem })); } catch (e) {} }
+
+/* ---------- gravity ---------- */
+function accel(){
+  const n = B.length;
+  for (let i = 0; i < n; i++){ B[i].ax = 0; B[i].ay = 0; }
+  for (let i = 0; i < n; i++){
+    const a = B[i]; if (a.ghost) continue;
+    for (let j = i + 1; j < n; j++){
+      const b = B[j]; if (b.ghost) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + EPS2, inv = 1 / (d2 * Math.sqrt(d2));
+      a.ax += b.me * dx * inv; a.ay += b.me * dy * inv; b.ax -= a.me * dx * inv; b.ay -= a.me * dy * inv;
+    }
+  }
+}
+function stepGravity(dt){
+  const h = dt / 2;
+  for (const b of B) if (!b.held && !b.ghost){ b.vx += b.ax * h; b.vy += b.ay * h; b.x += b.vx * dt; b.y += b.vy * dt; }
+  accel();
+  for (const b of B) if (!b.held && !b.ghost){ b.vx += b.ax * h; b.vy += b.ay * h; }
+}
+function collide(){
+  if (S.merge !== 'on') return;
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++){
+    const a = B[i], b = B[j]; if (a.ghost || b.ghost) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) > (a.rc + b.rc) * .72) continue;
+    const big = a.m >= b.m ? a : b, small = big === a ? b : a, M = a.me + b.me;
+    big.x = (a.me * a.x + b.me * b.x) / M; big.y = (a.me * a.y + b.me * b.y) / M;
+    if (!big.held){ big.vx = (a.me * a.vx + b.me * b.vx) / M; big.vy = (a.me * a.vy + b.me * b.vy) / M; }
+    big.m += small.m; big.me = massOf(big); big.rc = radiusOf(big.m);
+    removeBody(small); chime(big, true);
+    if (drag && drag.body === small) drag = null;
+    return collide();
+  }
+}
+function removeBody(b){ const k = B.indexOf(b); if (k >= 0){ B.splice(k, 1); gone.push(b); if (!b.ghost) rel.n = 0; } }
+
+/* ---------- the sheet ---------- */
+// How deep and how wide each body presses. Depth grows slowly with weight so small worlds still show.
+function shapeBodies(){
+  for (const b of B){
+    b.w = S.depth * Math.pow(b.me, .4) * (isStar(b) ? 1 : S.dips) * (b.fade < 1 ? b.fade : 1);
+    b.s = .06 + .16 * Math.cbrt(b.me);
+  }
+}
+// Height of the resting sheet at a point (the same sum the shader does).
+function restH(x, y, skip){
+  let h = 0;
+  for (const b of B){ if (b === skip) continue; const dx = x - b.x, dy = y - b.y; h -= b.w / Math.sqrt(1 + (dx * dx + dy * dy) / (b.s * b.s)); }
+  return h;
+}
+// The moving part: a membrane on a grid. u holds how far the real sheet is from its resting shape.
+const N = 320, EXT = 3.2, DX = 2 * EXT / N;
+let u = new Float32Array(N * N), up = new Float32Array(N * N);
+const sponge = new Float32Array(N * N);
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+  const e = Math.min(i, j, N - 1 - i, N - 1 - j) / 22;
+  sponge[j * N + i] = e >= 1 ? 1 : .86 + .14 * e * e * (3 - 2 * e);
+}
+// When a dip moves, appears or deepens, the sheet has not followed yet: record the gap in u, and let
+// the waves carry it away. `sign` +1 lays in the new dip, -1 takes out the old one.
+function press(x, y, w, s, sign){
+  if (w <= 0) return;
+  const R = 5 * s, i0 = Math.max(1, Math.floor((x - R + EXT) / DX)), i1 = Math.min(N - 2, Math.ceil((x + R + EXT) / DX));
+  const j0 = Math.max(1, Math.floor((y - R + EXT) / DX)), j1 = Math.min(N - 2, Math.ceil((y + R + EXT) / DX)), a = sign * w * S.ripple;
+  for (let j = j0; j <= j1; j++){
+    const dy = (j + .5) * DX - EXT - y;
+    for (let i = i0; i <= i1; i++){
+      const dx = (i + .5) * DX - EXT - x, q = (dx * dx + dy * dy) / (s * s);
+      if (q >= 25) continue;
+      const win = 1 - q / 25, v = a * win * win / Math.sqrt(1 + q), k = j * N + i;
+      u[k] += v; up[k] += v;
+    }
+  }
+}
+function pressAll(){
+  for (const b of gone) press(b.lx, b.ly, b.lw, b.ls, -1);
+  gone.length = 0;
+  for (const b of B){
+    if (b.x === b.lx && b.y === b.ly && b.w === b.lw && b.s === b.ls) continue;
+    press(b.lx, b.ly, b.lw, b.ls, -1); press(b.x, b.y, b.w, b.s, 1);
+    b.lx = b.x; b.ly = b.y; b.lw = b.w; b.ls = b.s;
+  }
+}
+function stepSheet(dt){
+  // enough small steps to stay stable; on a slow frame the ripples just travel a little slower
+  const n = Math.max(1, Math.min(8, Math.ceil(S.wave * dt / DX / .6))), c2 = Math.min(.38, Math.pow(S.wave * dt / n / DX, 2));
+  const keep = 1 - (.0015 + S.settle * .03) / n * (dt * 60), home = Math.pow(TAU * S.spring * dt / n, 2);
+  for (let step = 0; step < n; step++){
+    for (let j = 1; j < N - 1; j++){
+      let k = j * N + 1;
+      for (let i = 1; i < N - 1; i++, k++){
+        const c = u[k];
+        // nine-point Laplacian, so ripples stay round
+        const lap = (4 * (u[k - 1] + u[k + 1] + u[k - N] + u[k + N]) + u[k - N - 1] + u[k - N + 1] + u[k + N - 1] + u[k + N + 1] - 20 * c) / 6;
+        up[k] = (c + (c - up[k]) * keep + c2 * lap - home * c) * sponge[k];
+      }
+    }
+    const t = u; u = up; up = t;
+  }
+}
+function rippleAt(x, y){
+  const fx = (x + EXT) / DX - .5, fy = (y + EXT) / DX - .5, i = Math.floor(fx), j = Math.floor(fy);
+  if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return 0;
+  const a = fx - i, b = fy - j, k = j * N + i;
+  return (u[k] * (1 - a) + u[k + 1] * a) * (1 - b) + (u[k + N] * (1 - a) + u[k + N + 1] * a) * b;
+}
+
+/* ---------- camera ---------- */
+const cam = { zoom: 1, x: 0, y: 0, fitD: 6, tilt: 0, lens: S.view === 'lens' ? 1 : 0, D: 6, sx: 0, sy: 0,
+  VP: new Float32Array(16), INV: new Float32Array(16), eye: [0, 0, 1], R: new Float32Array(9), p00: 1, p11: 1 };
+let W = 1, H = 1, glScale = 1;
+let fitR = 1.6;
+function fit(){
+  const c = com(); let r = .8;
+  for (const b of B) if (!b.ghost) r = Math.max(r, Math.hypot(b.x - c.x, b.y - c.y));
+  fitR = Math.min(r * 1.1 + .1, 2.7); cam.zoom = 1; cam.x = c.x; cam.y = c.y; refit();
+}
+function refit(){ cam.fitD = fitR / (Math.tan(FOV / 2) * Math.min(W / H, 1)); }
+function mul4(a, b, o){
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return o;
+}
+function inv4(m, o){
+  const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7], a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+  const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+  const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+  const d = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+  o[0] = (a11 * b11 - a12 * b10 + a13 * b09) * d; o[1] = (a02 * b10 - a01 * b11 - a03 * b09) * d; o[2] = (a31 * b05 - a32 * b04 + a33 * b03) * d; o[3] = (a22 * b04 - a21 * b05 - a23 * b03) * d;
+  o[4] = (a12 * b08 - a10 * b11 - a13 * b07) * d; o[5] = (a00 * b11 - a02 * b08 + a03 * b07) * d; o[6] = (a32 * b02 - a30 * b05 - a33 * b01) * d; o[7] = (a20 * b05 - a22 * b02 + a23 * b01) * d;
+  o[8] = (a10 * b10 - a11 * b08 + a13 * b06) * d; o[9] = (a01 * b08 - a00 * b10 - a03 * b06) * d; o[10] = (a30 * b04 - a31 * b02 + a33 * b00) * d; o[11] = (a21 * b02 - a20 * b04 - a23 * b00) * d;
+  o[12] = (a11 * b07 - a10 * b09 - a12 * b06) * d; o[13] = (a00 * b09 - a01 * b07 + a02 * b06) * d; o[14] = (a31 * b01 - a30 * b03 - a32 * b00) * d; o[15] = (a20 * b03 - a21 * b01 + a22 * b00) * d;
+  return o;
+}
+const PM = new Float32Array(16), VM = new Float32Array(16);
+function updateCamera(){
+  const t = cam.tilt * Math.PI / 180, sn = Math.sin(t), cs = Math.cos(t), D = cam.D = cam.fitD / cam.zoom;
+  const ex = cam.x, ey = cam.y - D * sn, ez = D * cs;
+  cam.eye = [ex, ey, ez];
+  // view axes: x = (1,0,0), y = (0,cos,sin), z = (0,-sin,cos)
+  VM.set([1, 0, 0, 0, 0, cs, -sn, 0, 0, sn, cs, 0, -ex, -(ey * cs + ez * sn), -(-ey * sn + ez * cs), 1]);
+  cam.R.set([1, 0, 0, 0, cs, -sn, 0, sn, cs]);
+  const f = 1 / Math.tan(FOV / 2), near = Math.max(.02, D * .02), far = D * 8 + 20;
+  PM.fill(0); PM[0] = f / (W / H); PM[5] = f; PM[8] = cam.sx; PM[9] = -cam.sy; PM[10] = (far + near) / (near - far); PM[11] = -1; PM[14] = 2 * far * near / (near - far);
+  cam.p00 = PM[0]; cam.p11 = PM[5];
+  mul4(PM, VM, cam.VP); inv4(cam.VP, cam.INV);
+}
+function project(x, y, z){
+  const m = cam.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15];
+  return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * W, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5 + .5)) * H, w];
+}
+// Where a screen point lands on the sheet (following the dips).
+function toSheet(sx, sy, skip){
+  const nx = sx / W * 2 - 1, ny = 1 - sy / H * 2, m = cam.INV;
+  const un = (z) => { const w = m[3] * nx + m[7] * ny + m[11] * z + m[15]; return [(m[0] * nx + m[4] * ny + m[8] * z + m[12]) / w, (m[1] * nx + m[5] * ny + m[9] * z + m[13]) / w, (m[2] * nx + m[6] * ny + m[10] * z + m[14]) / w]; };
+  const a = un(-1), b = un(1), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  if (dz > -1e-6) return null;
+  let t = -a[2] / dz, x = a[0] + dx * t, y = a[1] + dy * t;
+  for (let k = 0; k < 3; k++){ t = (restH(x, y, skip) - a[2]) / dz; x = a[0] + dx * t; y = a[1] + dy * t; }
+  return [x, y];
+}
+
+/* ---------- WebGL ---------- */
+const glc = document.getElementById('gl'), ink = document.getElementById('ink'), ictx = ink.getContext('2d');
+const gl = glc.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+const FIELD = `
+#define MAXB ${MAXB}
+uniform vec4 uB[MAXB];   // x, y, depth, width of each dip
+uniform vec4 uC[MAXB];   // body radius, cling height, is it a light, unused
+uniform highp int uNB;
+uniform sampler2D uRip;
+float ripAt(vec2 p){ return texture(uRip, p / ${(2 * EXT).toFixed(2)} + .5).r; }
+float sheetH(vec2 p){
+  float h = ripAt(p);
+  for (int i = 0; i < MAXB; i++){
+    if (i >= uNB) break;
+    vec4 b = uB[i]; vec2 d = p - b.xy; float r2 = dot(d, d);
+    h -= b.z * inversesqrt(1. + r2 / (b.w * b.w));
+    // the gel hugs each body: a slight lip just outside where they touch
+    float e = (sqrt(r2) - uC[i].x * 1.7) / uC[i].x;
+    h += uC[i].y * exp(-e * e);
+  }
+  return h;
+}
+vec2 sheetG(vec2 p){
+  const float e = ${(DX * 1.25).toFixed(5)};
+  vec2 g = vec2(ripAt(p + vec2(e, 0.)) - ripAt(p - vec2(e, 0.)), ripAt(p + vec2(0., e)) - ripAt(p - vec2(0., e))) / (2. * e);
+  for (int i = 0; i < MAXB; i++){
+    if (i >= uNB) break;
+    vec4 b = uB[i]; vec2 d = p - b.xy; float r2 = dot(d, d), q = 1. + r2 / (b.w * b.w);
+    g += b.z * d / (b.w * b.w) * inversesqrt(q) / q;
+    float r = sqrt(r2) + 1e-5, sg = uC[i].x, e2 = (r - uC[i].x * 1.7) / sg;
+    g += uC[i].y * exp(-e2 * e2) * (-2. * e2 / sg) * d / r;
+  }
+  return g;
+}`;
+// The sky is one full-screen pass; the sheet is a fine mesh pushed down by the dips, shaded per pixel.
+const TONE = `col = 1. - exp(-col * 1.3); col += (fract(sin(dot(gl_FragCoord.xy + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;`;
+const SKY = `
+uniform sampler2D uSky, uCloudTex; uniform vec2 uSkyK; uniform float uStars, uCloud, uTime;
+vec3 sky(vec2 px, vec2 fr){
+  vec2 uv = px * uSkyK.x;
+  vec3 c = vec3(texture(uSky, uv + fr * uSkyK.x).r, texture(uSky, uv).g, texture(uSky, uv - fr * uSkyK.x).b) * uStars;
+  return c * 1.25 + texture(uCloudTex, uv * uSkyK.y + .31).rgb * uCloud;
+}`;
+const VS_SKY = `#version 300 es
+in vec2 aP; void main(){ gl_Position = vec4(aP, 0., 1.); }`;
+const FS_SKY = `#version 300 es
+precision highp float;
+${SKY}
+uniform vec2 uPar; out vec4 o;
+void main(){ vec3 col = sky(gl_FragCoord.xy + uPar, vec2(0.)); ${TONE} o = vec4(col, 1.); }`;
+const VS_SHEET = `#version 300 es
+precision highp float;
+${FIELD}
+in vec2 aP; uniform mat4 uVP; out vec3 vP;
+void main(){ float h = sheetH(aP); vP = vec3(aP, h); gl_Position = uVP * vec4(aP, h, 1.); }`;
+const FS_SHEET = `#version 300 es
+precision highp float;
+${FIELD}
+${SKY}
+uniform mat3 uViewR; uniform vec3 uEye; uniform vec2 uPar;
+uniform float uBend, uSheen, uGlow, uHaze, uIrid, uShadow, uDisp, uLens;
+uniform vec3 uTint; uniform vec4 uL[3]; uniform vec3 uLc[3]; uniform int uNL;
+in vec3 vP; out vec4 o;
+// what the surface mirrors: a long soft light low on the far horizon, and a dim glow overhead
+vec3 room(vec3 R){
+  float el = asin(clamp(R.z, -1., 1.)), az = R.y / max(length(R.xy), 1e-4);
+  float low = exp(-max(el, 0.) * 2.4) * smoothstep(-.3, .04, el), strip = exp(-pow((el - .3) / .2, 2.));
+  float over = exp(-(1. - R.z) * 7.);
+  return vec3(.92, .96, 1.) * (strip * .55 + low * .5) * smoothstep(-.5, .8, az) + uTint * (over * .2 + .02);
+}
+void main(){
+  vec3 p = vP, rd = normalize(p - uEye), V = -rd;
+  float rr = length(p.xy), alpha = smoothstep(${SHEET_R.toFixed(2)}, ${(SHEET_R - 1.3).toFixed(2)}, rr);
+  if (alpha <= 0.) discard;
+  vec2 g = sheetG(p.xy);
+  vec3 n = normalize(vec3(-g, 1.));
+  // starlight, bent by the slope of the gel it passes through
+  vec2 bend = (uViewR * vec3(g, 0.)).xy * uBend * alpha;
+  vec3 col = sky(gl_FragCoord.xy + uPar - bend, bend * uDisp * .07) * (1. - uHaze * .08);
+  float nv = max(dot(n, V), 0.), fres = .05 + .95 * pow(1. - nv, 3.2);
+  // a breath of mist in the gel
+  col += uTint * uHaze * .012 / max(nv, .3);
+  // the mirrored light, tinted like a soap film where the gel is seen edge-on
+  vec3 film = .5 + .5 * cos(6.2832 * ((1.2 + rr * .1) / max(nv, .25) * .5 + vec3(0., .33, .67)));
+  vec3 R = reflect(rd, n);
+  col += room(R) * mix(vec3(1.), .7 + .6 * film, uIrid) * fres * uSheen * 1.5;
+  // seen from straight above the sheet is a lens: one soft light off to the side picks out each
+  // dimple the way it would on poured glass, bright on the slope that faces it and dim on the other
+  const vec3 K = vec3(-.4527, .5533, .7042);
+  col += vec3(.93, .96, 1.) * (exp(-(1. - dot(R, K)) * 3.5) - exp(-(1. - K.z) * 3.5)) * uLens * uSheen * .4;
+  // each star lights the gel around it, brighter on the slopes that face it
+  for (int i = 0; i < 3; i++){
+    if (i >= uNL) break;
+    vec2 Lh = uL[i].xy - p.xy; float d2 = dot(Lh, Lh) + .0004, sh = 1.;
+    if (uShadow > 0.) for (int j = 0; j < MAXB; j++){
+      if (j >= uNB) break;
+      if (uC[j].z > .5) continue;
+      vec2 c = uB[j].xy; float tt = clamp(dot(c - p.xy, Lh) / d2, 0., 1.);
+      float dd = length(c - (p.xy + Lh * tt)), rc = uC[j].x, away = length(p.xy - c);
+      sh *= 1. - uShadow * smoothstep(rc * 1.7, rc * .4, dd) * exp(-away * 2.6) * smoothstep(rc * .7, rc * 1.7, away);
+    }
+    // the star sits down in its well: its light falls full on the walls around it, and only
+    // glances along the sheet beyond, picking out every slope that leans its way
+    float att = uL[i].w / (pow(d2, .82) + .06);
+    vec3 L3 = normalize(uL[i].xyz - p);
+    float lean = dot(n.xy, Lh * inversesqrt(d2));
+    col += uLc[i] * att * sh * uGlow * (.3 + 1.3 * max(dot(n, L3), 0.) + 1.3 * clamp(lean, -.22, 1.));
+  }
+  col = max(col, 0.);
+  ${TONE}
+  o = vec4(col, alpha);
+}`;
+const VS_BODY = `#version 300 es
+in vec2 aQ; in vec3 aP; in vec2 aR; in vec3 aCol; in vec4 aLt;
+uniform mat4 uVP; uniform vec2 uProj;
+out vec2 vQ; out vec3 vCol; out vec4 vLt; out float vG;
+void main(){
+  vec4 c = uVP * vec4(aP, 1.);
+  c.xy += aQ * aR.x * aR.y * uProj;
+  vQ = aQ * aR.y; vCol = aCol; vLt = aLt; vG = aR.y; gl_Position = c;
+}`;
+const FS_BODY = `#version 300 es
+precision highp float;
+in vec2 vQ; in vec3 vCol; in vec4 vLt; in float vG; out vec4 o;
+void main(){
+  float r = length(vQ), fw = fwidth(r) * 1.2;
+  if (vLt.w > .5){
+    // a star: a soft bright disc and a quiet corona
+    float core = smoothstep(1., .7, r), out_ = max(r - .84, 0.);
+    float cor = exp(-out_ * 3.4) * .4 + .03 / (out_ * out_ + .16);
+    float edge = smoothstep(vG, vG * .45, r);
+    o = vec4((vCol * cor + mix(vCol, vec3(1.), .55) * core * 1.25) * edge, core * .9 * edge);
+  } else {
+    // a planet: a small matte ball lit from the star's side
+    float disc = smoothstep(1., 1. - fw, r);
+    vec3 n = vec3(vQ, sqrt(max(1. - r * r, 0.)));
+    float dif = max(dot(n, normalize(vLt.xyz)), 0.);
+    vec3 c = vCol * (.2 + .9 * dif) + vec3(1.) * pow(dif, 12.) * .06;
+    float halo = exp(-max(r - 1., 0.) * 5.) * .05 * (1. - disc);
+    o = vec4(c * disc + vCol * halo, disc);
+  }
+}`;
+const VS_TRAIL = `#version 300 es
+${FIELD}
+in vec2 aP; in vec4 aCol; uniform mat4 uVP; out vec4 vCol;
+void main(){ vCol = aCol; gl_Position = uVP * vec4(aP, sheetH(aP) + .004, 1.); }`;
+const FS_TRAIL = `#version 300 es
+precision highp float; in vec4 vCol; out vec4 o; void main(){ o = vec4(vCol.rgb * vCol.a, 0.); }`;
+
+let P = {}, ripTex, skyTex, cloudTex, quadVAO, meshes = [], bodyVAO, bodyBuf, trailVAO, trailBuf;
+const SKY_PX = 1024;   // CSS pixels one sky tile covers
+const bodyData = new Float32Array(MAXB * 12), trailData = new Float32Array(MAXB * TR * 12);
+function program(vs, fs){
+  const mkS = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, mkS(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkS(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const out = { p, u: {}, a: {} };
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++){ const inf = gl.getActiveUniform(p, i), nm = inf.name.replace('[0]', ''); out.u[nm] = gl.getUniformLocation(p, inf.name); }
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i < n; i++){ const inf = gl.getActiveAttrib(p, i); out.a[inf.name] = gl.getAttribLocation(p, inf.name); }
+  return out;
+}
+function initGL(){
+  P.sky = program(VS_SKY, FS_SKY); P.sheet = program(VS_SHEET, FS_SHEET); P.body = program(VS_BODY, FS_BODY); P.trail = program(VS_TRAIL, FS_TRAIL);
+  quadVAO = gl.createVertexArray(); gl.bindVertexArray(quadVAO);
+  const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(P.sky.a.aP); gl.vertexAttribPointer(P.sky.a.aP, 2, gl.FLOAT, false, 0, 0);
+
+  // the sheet: a square grid of triangles (a fine one, and a coarse one for slow devices);
+  // the shader lets it dissolve into a soft round edge
+  meshes = [224, 112].map((M) => {
+    const mv = new Float32Array((M + 1) * (M + 1) * 2), mi = new Uint32Array(M * M * 6);
+    for (let j = 0, k = 0; j <= M; j++) for (let i = 0; i <= M; i++){ mv[k++] = (i / M * 2 - 1) * SHEET_R; mv[k++] = (j / M * 2 - 1) * SHEET_R; }
+    for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++){ const a = j * (M + 1) + i, b = a + M + 1; mi[k++] = a; mi[k++] = a + 1; mi[k++] = b; mi[k++] = a + 1; mi[k++] = b + 1; mi[k++] = b; }
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, mv, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(P.sheet.a.aP); gl.vertexAttribPointer(P.sheet.a.aP, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mi, gl.STATIC_DRAW);
+    return { vao, count: mi.length };
+  });
+
+  bodyVAO = gl.createVertexArray(); gl.bindVertexArray(bodyVAO);
+  const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(P.body.a.aQ); gl.vertexAttribPointer(P.body.a.aQ, 2, gl.FLOAT, false, 0, 0);
+  bodyBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuf); gl.bufferData(gl.ARRAY_BUFFER, bodyData.byteLength, gl.DYNAMIC_DRAW);
+  [['aP', 3, 0], ['aR', 2, 12], ['aCol', 3, 20], ['aLt', 4, 32]].forEach(([nm, sz, off]) => {
+    const loc = P.body.a[nm]; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, 48, off); gl.vertexAttribDivisor(loc, 1);
+  });
+
+  trailVAO = gl.createVertexArray(); gl.bindVertexArray(trailVAO);
+  trailBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, trailBuf); gl.bufferData(gl.ARRAY_BUFFER, trailData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(P.trail.a.aP); gl.vertexAttribPointer(P.trail.a.aP, 2, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(P.trail.a.aCol); gl.vertexAttribPointer(P.trail.a.aCol, 4, gl.FLOAT, false, 24, 8);
+  gl.bindVertexArray(null);
+
+  ripTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ripTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, N, N, 0, gl.RED, gl.FLOAT, u);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  // the far sky, painted once: a scatter of small stars, and a separate soft wash of color
+  const tex = (unit, cv) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  };
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const paint = (T, n, blob) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = T; const x = cv.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, T, T); x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < n; i++){
+      const q = blob(i), px = rnd() * T, py = rnd() * T;
+      // drawn again across each edge so the picture tiles without a seam
+      for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]){
+        const cx = px + ox, cy = py + oy; if (cx < -q.r || cx > T + q.r || cy < -q.r || cy > T + q.r) continue;
+        const gr = x.createRadialGradient(cx, cy, 0, cx, cy, q.r);
+        gr.addColorStop(0, 'rgba(' + q.c + ',' + q.a + ')'); gr.addColorStop(q.mid || .4, 'rgba(' + q.c + ',' + q.a * .3 + ')'); gr.addColorStop(1, 'rgba(' + q.c + ',0)');
+        x.fillStyle = gr; x.fillRect(cx - q.r, cy - q.r, q.r * 2, q.r * 2);
+      }
+    }
+    return cv;
+  };
+  const tints = ['255,244,228', '226,236,255', '255,255,255', '255,228,204'];
+  skyTex = tex(1, paint(2048, 820, (i) => { const big = i < 26, b = Math.pow(rnd(), big ? 1.5 : 5); return { r: big ? 3 + rnd() * 2 : 1.5 + rnd() * 1.3, c: tints[i % 4], a: big ? .55 + .45 * b : .2 + .8 * b, mid: big ? .22 : .5 }; }));
+  const washes = ['20,34,66', '44,24,58', '14,40,50', '30,28,64'];
+  cloudTex = tex(2, paint(256, 7, (i) => ({ r: 40 + rnd() * 50, c: washes[i % 4], a: .5 + rnd() * .4, mid: .45 })));
+}
+const uBv = new Float32Array(MAXB * 4), uCv = new Float32Array(MAXB * 4), uLv = new Float32Array(12), uLcv = new Float32Array(9);
+function fieldUniforms(pr){
+  gl.uniform4fv(pr.u.uB, uBv); gl.uniform4fv(pr.u.uC, uCv); gl.uniform1i(pr.u.uNB, B.length); gl.uniform1i(pr.u.uRip, 0);
+}
+let lights = [];
+function draw(now){
+  const n = B.length;
+  for (let i = 0; i < n; i++){
+    const b = B[i], cl = S.cling * b.rc * .22 * Math.min(1, b.fade);
+    uBv.set([b.x, b.y, b.w, b.s], i * 4); uCv.set([b.rc, cl, isStar(b) ? 1 : 0, 0], i * 4);
+  }
+  lights = B.filter((b) => isStar(b) && !b.ghost).sort((a, b) => b.m - a.m).slice(0, 3);
+  lights.forEach((b, i) => { const c = colorOf(b); uLv.set([b.x, b.y, b.z, .1 * Math.pow(b.m, .8)], i * 4); uLcv.set(c, i * 3); });
+
+  gl.viewport(0, 0, glc.width, glc.height);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ripTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RED, gl.FLOAT, u);
+
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, skyTex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, cloudTex);
+  const L = cam.lens, half = glc.height / 2, par = [cam.x * .02 * half, cam.y * .02 * half];
+  const skyUniforms = (pr) => {
+    gl.uniform1i(pr.u.uSky, 1); gl.uniform1i(pr.u.uCloudTex, 2); gl.uniform2f(pr.u.uSkyK, 1 / (SKY_PX * glScale), .23);
+    gl.uniform1f(pr.u.uStars, S.stars * (1 + .5 * L)); gl.uniform1f(pr.u.uCloud, S.stars * (.12 + .5 * L)); gl.uniform1f(pr.u.uTime, now * .001); gl.uniform2fv(pr.u.uPar, par);
+  };
+  // the far sky
+  let pr = P.sky; gl.useProgram(pr.p); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); skyUniforms(pr);
+  gl.bindVertexArray(quadVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // the sheet
+  pr = P.sheet; gl.useProgram(pr.p); fieldUniforms(pr); skyUniforms(pr);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP); gl.uniformMatrix3fv(pr.u.uViewR, false, cam.R); gl.uniform3fv(pr.u.uEye, cam.eye);
+  gl.uniform1f(pr.u.uBend, S.refr * cam.p11 / cam.D * (.08 + .3 * L) * half); gl.uniform1f(pr.u.uLens, L);
+  gl.uniform1f(pr.u.uSheen, S.sheen); gl.uniform1f(pr.u.uGlow, S.glow); gl.uniform1f(pr.u.uHaze, S.haze * (1 - .5 * L)); gl.uniform1f(pr.u.uIrid, S.irid);
+  gl.uniform1f(pr.u.uShadow, S.shadow); gl.uniform1f(pr.u.uDisp, S.disp);
+  gl.uniform3fv(pr.u.uTint, TINTS[S.tint] || TINTS.clear);
+  gl.uniform4fv(pr.u.uL, uLv); gl.uniform3fv(pr.u.uLc, uLcv); gl.uniform1i(pr.u.uNL, lights.length);
+  const mesh = meshes[coarse ? 1 : 0]; gl.bindVertexArray(mesh.vao); gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+  gl.disable(gl.DEPTH_TEST);
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // trails
+  if (S.trails > .01){
+    let k = 0; const len = Math.round(S.trails * TR);
+    for (const b of B){
+      const c = colorOf(b), m = Math.min(b.tn, len); if (m < 2) continue;
+      const amp = .3 * Math.min(1, b.fade);
+      for (let q = 0; q < m - 1; q++){
+        const i0 = ((b.ti - 1 - q) % TR + TR) % TR, i1 = ((b.ti - 2 - q) % TR + TR) % TR, a0 = 1 - q / m, a1 = 1 - (q + 1) / m;
+        trailData[k++] = b.tr[i0 * 2]; trailData[k++] = b.tr[i0 * 2 + 1]; trailData[k++] = c[0]; trailData[k++] = c[1]; trailData[k++] = c[2]; trailData[k++] = a0 * a0 * amp;
+        trailData[k++] = b.tr[i1 * 2]; trailData[k++] = b.tr[i1 * 2 + 1]; trailData[k++] = c[0]; trailData[k++] = c[1]; trailData[k++] = c[2]; trailData[k++] = a1 * a1 * amp;
+      }
+    }
+    if (k){
+      pr = P.trail; gl.useProgram(pr.p); fieldUniforms(pr); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP);
+      gl.bindVertexArray(trailVAO); gl.bindBuffer(gl.ARRAY_BUFFER, trailBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, trailData.subarray(0, k));
+      gl.drawArrays(gl.LINES, 0, k / 6);
+    }
+  }
+  // bodies, far ones first
+  const order = B.slice().sort((a, b) => b.y - a.y), main = lights[0];
+  order.forEach((b, i) => {
+    const c = colorOf(b), star = isStar(b), o = i * 12, f = Math.min(1, b.fade);
+    let lx = 0, ly = 0, lz = 1;
+    if (!star && main){ const dx = main.x - b.x, dy = main.y - b.y, dz = main.z - b.z + .12, R = cam.R; lx = R[0] * dx + R[3] * dy + R[6] * dz; ly = R[1] * dx + R[4] * dy + R[7] * dz; lz = R[2] * dx + R[5] * dy + R[8] * dz; }
+    bodyData.set([b.x, b.y, b.z, b.rc * (b.ghost ? 1 : (.4 + .6 * f)), star ? 5 : 2.2, c[0], c[1], c[2], lx, ly, lz, star ? 1 : 0], o);
+  });
+  pr = P.body; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP); gl.uniform2f(pr.u.uProj, cam.p00, cam.p11);
+  gl.bindVertexArray(bodyVAO); gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bodyData.subarray(0, n * 12));
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+  gl.bindVertexArray(null);
+}
+
+/* ---------- drawn marks: aim line, barycenter, loupe ---------- */
+const rel = { p: new Float32Array(1400 * 2), n: 0, i: 0, span: .02 };
+let aimPath = null, caption = null;
+function drawInk(){
+  const dpr = ink.width / W;
+  ictx.setTransform(dpr, 0, 0, dpr, 0, 0); ictx.clearRect(0, 0, W, H);
+  if (document.body.classList.contains('ui-hidden') && !grow) return;
+  const c = com(), sun = lights[0];
+  // the barycenter: a small cross on the sheet
+  if (c.M && B.length > 1){
+    const q = project(c.x, c.y, restH(c.x, c.y) + rippleAt(c.x, c.y));
+    ictx.strokeStyle = 'rgba(233,237,243,.62)'; ictx.lineWidth = 1;
+    ictx.beginPath(); ictx.moveTo(q[0] - 5, q[1]); ictx.lineTo(q[0] + 5, q[1]); ictx.moveTo(q[0], q[1] - 5); ictx.lineTo(q[0], q[1] + 5); ictx.stroke();
+  }
+  // the path a new world would take
+  if (grow && aimPath){
+    ictx.fillStyle = 'rgba(233,237,243,.6)';
+    for (let k = 0; k < aimPath.length; k += 2){
+      const q = project(aimPath[k], aimPath[k + 1], restH(aimPath[k], aimPath[k + 1])), a = 1 - k / aimPath.length;
+      ictx.globalAlpha = a * a; ictx.beginPath(); ictx.arc(q[0], q[1], 1.1, 0, TAU); ictx.fill();
+    }
+    ictx.globalAlpha = 1;
+  }
+  if (caption){
+    ictx.font = 'italic 400 17px "Cormorant Garamond", Georgia, serif'; ictx.textAlign = 'center';
+    ictx.fillStyle = 'rgba(233,237,243,' + Math.min(1, caption.a).toFixed(3) + ')';
+    ictx.fillText(caption.text, Math.min(Math.max(caption.x, 60), W - 60), Math.max(caption.y - 46, 70));
+  }
+  // the loupe: the Sun's path around the barycenter, magnified
+  if (S.loupe === 'on' && sun && B.length > 1 && !document.body.classList.contains('ui-hidden')){
+    const R = W < 520 ? 40 : 52, cx = W - R - 18 - safe.r, cy = R + 18 + safe.t;
+    let far = 0; for (let k = 0; k < rel.n; k++) far = Math.max(far, Math.hypot(rel.p[k * 2], rel.p[k * 2 + 1]));
+    rel.span += (Math.max(far, sun.rc * .02) - rel.span) * .04;
+    const sc = R * .74 / rel.span;
+    ictx.save(); ictx.beginPath(); ictx.arc(cx, cy, R, 0, TAU); ictx.fillStyle = 'rgba(8,10,15,.5)'; ictx.fill();
+    ictx.strokeStyle = 'rgba(214,226,244,.2)'; ictx.lineWidth = 1; ictx.stroke(); ictx.clip();
+    ictx.lineWidth = 1.2;
+    for (let k = 0; k < rel.n - 1; k++){
+      const i0 = ((rel.i - 1 - k) % 1400 + 1400) % 1400, i1 = ((rel.i - 2 - k) % 1400 + 1400) % 1400, a = 1 - k / rel.n;
+      ictx.strokeStyle = 'rgba(246,227,189,' + (a * a * .85).toFixed(3) + ')';
+      ictx.beginPath(); ictx.moveTo(cx + rel.p[i0 * 2] * sc, cy - rel.p[i0 * 2 + 1] * sc); ictx.lineTo(cx + rel.p[i1 * 2] * sc, cy - rel.p[i1 * 2 + 1] * sc); ictx.stroke();
+    }
+    ictx.fillStyle = '#fff3d6'; ictx.beginPath(); ictx.arc(cx + (sun.x - c.x) * sc, cy - (sun.y - c.y) * sc, 2.4, 0, TAU); ictx.fill();
+    ictx.strokeStyle = 'rgba(233,237,243,.7)'; ictx.lineWidth = 1;
+    ictx.beginPath(); ictx.moveTo(cx - 4, cy); ictx.lineTo(cx + 4, cy); ictx.moveTo(cx, cy - 4); ictx.lineTo(cx, cy + 4); ictx.stroke();
+    ictx.restore();
+    ictx.font = '10px -apple-system, "Segoe UI", system-ui, sans-serif'; ictx.textAlign = 'center'; ictx.fillStyle = 'rgba(138,147,163,.9)';
+    ictx.fillText((lights.length > 1 ? 'brightest star' : 'the Sun') + ' about the barycenter', Math.min(cx, W - 78 - safe.r), cy + R + 15);
+  }
+}
+
+/* ---------- touch ---------- */
+const pts = new Map();
+let grow = null, drag = null, pinch = null, pan = null, lastTap = { t: 0, id: 0 };
+function hit(sx, sy){
+  let best = null, bd = 1e9;
+  for (const b of B){ if (b.ghost) continue; const q = project(b.x, b.y, b.z), d = Math.hypot(q[0] - sx, q[1] - sy), r = Math.max(24, b.rc * cam.p11 / q[2] * H * .5 + 10); if (d < r && d < bd){ bd = d; best = b; } }
+  return best;
+}
+function dismissHint(){ if (S.hint){ S.hint = 0; save(); } document.getElementById('hint').classList.add('gone'); }
+function cancelGrow(){ if (grow){ removeBody(grow.body); grow = null; aimPath = null; caption = null; } }
+function releaseDrag(){
+  if (!drag) return;
+  const b = drag.body; b.held = false;
+  const sp = Math.hypot(drag.vx, drag.vy);
+  if (sp < .12) setRound(b); else { b.vx = drag.vx / S.speed; b.vy = drag.vy / S.speed; }
+  drag = null; settleFrame(); saveScene();
+}
+glc.addEventListener('pointerdown', (e) => {
+  audioWake();
+  if (e.pointerType === 'mouse' && e.button !== 0){ pan = { x: e.clientX, y: e.clientY }; glc.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { glc.setPointerCapture(e.pointerId); } catch (err) {}
+  if (pts.size === 2){
+    cancelGrow(); releaseDrag();
+    const [a, b] = [...pts.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, zoom: cam.zoom, x: cam.x, y: cam.y };
+    return;
+  }
+  if (pts.size > 2) return;
+  const b = hit(e.clientX, e.clientY), now = performance.now();
+  if (b){
+    if (now - lastTap.t < 340 && lastTap.id === b.id && B.filter((q) => !q.ghost).length > 1){ removeBody(b); lastTap.t = 0; settleFrame(); saveScene(); chime(b, false); return; }
+    b.held = true; drag = { id: e.pointerId, body: b, vx: 0, vy: 0, t: now, moved: false, sx: e.clientX, sy: e.clientY, t0: now };
+    dismissHint(); return;
+  }
+  const p = toSheet(e.clientX, e.clientY);
+  if (!p || Math.hypot(p[0], p[1]) > SHEET_R - .2) return;
+  if (B.length >= MAXB){ say('The sheet is full. Tap a world twice to lift it off.'); return; }
+  const g = mk(p[0], p[1], 0, 0, .002); g.ghost = true; g.held = true; g.fade = 1; refreshMasses();
+  B.push(g); grow = { id: e.pointerId, body: g, sx: e.clientX, sy: e.clientY, t0: now, aiming: false, x: e.clientX, y: e.clientY };
+  dismissHint();
+});
+glc.addEventListener('pointermove', (e) => {
+  if (pan){
+    const wpp = 2 * cam.D * Math.tan(FOV / 2) / H;
+    cam.x -= (e.clientX - pan.x) * wpp; cam.y += (e.clientY - pan.y) * wpp / Math.cos(cam.tilt * Math.PI / 180);
+    pan.x = e.clientX; pan.y = e.clientY; return;
+  }
+  const q = pts.get(e.pointerId); if (!q) return;
+  q.x = e.clientX; q.y = e.clientY;
+  if (pinch && pts.size >= 2){
+    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    cam.zoom = Math.min(6, Math.max(.4, pinch.zoom * d / pinch.d));
+    const wpp = 2 * cam.fitD / cam.zoom * Math.tan(FOV / 2) / H;
+    cam.x = pinch.x - (mx - pinch.mx) * wpp; cam.y = pinch.y + (my - pinch.my) * wpp / Math.cos(cam.tilt * Math.PI / 180);
+    return;
+  }
+  if (drag && drag.id === e.pointerId){
+    const b = drag.body, p = toSheet(e.clientX, e.clientY, b); if (!p) return;
+    const now = performance.now(), dt = Math.max(.004, (now - drag.t) / 1000);
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    const k = Math.min(1, dt / .07);
+    drag.vx += ((p[0] - b.x) / dt - drag.vx) * k; drag.vy += ((p[1] - b.y) / dt - drag.vy) * k;
+    b.x = p[0]; b.y = p[1]; b.vx = drag.vx / S.speed; b.vy = drag.vy / S.speed; drag.t = now;
+    return;
+  }
+  if (grow && grow.id === e.pointerId){
+    grow.x = e.clientX; grow.y = e.clientY;
+    if (!grow.aiming && Math.hypot(e.clientX - grow.sx, e.clientY - grow.sy) > 12) grow.aiming = true;
+  }
+});
+function pointerEnd(e){
+  if (pan){ pan = null; return; }
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  const now = performance.now();
+  if (drag && drag.id === e.pointerId){
+    const b = drag.body;
+    if (!drag.moved){ b.held = false; drag = null; lastTap = { t: now, id: b.id }; return; }
+    if (now - drag.t > 120){ drag.vx = 0; drag.vy = 0; }
+    releaseDrag(); return;
+  }
+  if (grow && grow.id === e.pointerId){
+    const b = grow.body, quick = now - grow.t0 < 230 && !grow.aiming;
+    b.ghost = false; b.held = false;
+    if (quick){ b.m = .003; }
+    refreshMasses();
+    if (grow.aiming){ const v = aimVelocity(); b.vx = v[0]; b.vy = v[1]; }
+    else {
+      setRound(b);
+      // a quick tap inside a planet's reach leaves a small moon there
+      if (quick){ const c = com(b); let near = false; for (const q of B) if (q !== b && !isStar(q) && Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(q.x - c.x, q.y - c.y) * Math.cbrt(q.me / (3 * c.M)) * .7) near = true; if (near){ b.m = .0006; refreshMasses(); setRound(b); } }
+    }
+    b.fade = 1; grow = null; aimPath = null; rel.n = 0; if (caption) caption.hold = false;
+    settleFrame(); saveScene(); chime(b, false); currentSystem = ''; markPresets();
+  }
+}
+glc.addEventListener('pointerup', pointerEnd);
+glc.addEventListener('pointercancel', (e) => { if (grow && grow.id === e.pointerId) cancelGrow(); pointerEnd(e); });
+glc.addEventListener('contextmenu', (e) => e.preventDefault());
+glc.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.min(6, Math.max(.4, cam.zoom * Math.exp(-e.deltaY * .0015))); }, { passive: false });
+// A throw: drag away from the new world in the direction it should leave.
+function aimVelocity(){
+  const b = grow.body, a = toSheet(grow.x, grow.y, b);
+  return a ? [(a[0] - b.x) * 1.5, (a[1] - b.y) * 1.5] : [0, 0];
+}
+function updateGrow(now){
+  const g = grow, b = g.body, t = (now - g.t0) / 1000;
+  if (!g.aiming){ b.m = Math.min(.6, .002 * Math.exp(2.05 * Math.max(0, t - .12))); refreshMasses(); }
+  caption = { text: KINDS[kindOf(b.m)].name, x: g.sx, y: g.sy, a: Math.min(1, Math.max(0, (t - .3) * 3)), hold: true };
+  if (g.aiming){
+    // look ahead: run a copy of the system forward with the new world thrown in
+    const v = aimVelocity(), sim = B.map((q) => ({ x: q.x, y: q.y, vx: q.vx, vy: q.vy, m: q.me, held: q.held && q !== b }));
+    const me = sim[B.indexOf(b)]; me.vx = v[0]; me.vy = v[1];
+    const out = [], dt = .008;
+    for (let s = 0; s < 520; s++){
+      for (const q of sim){ if (q.held) continue; let ax = 0, ay = 0; for (const o of sim){ if (o === q) continue; const dx = o.x - q.x, dy = o.y - q.y, d2 = dx * dx + dy * dy + EPS2, inv = o.m / (d2 * Math.sqrt(d2)); ax += dx * inv; ay += dy * inv; } q.vx += ax * dt; q.vy += ay * dt; }
+      for (const q of sim) if (!q.held){ q.x += q.vx * dt; q.y += q.vy * dt; }
+      if (s % 6 === 5) out.push(me.x, me.y);
+      if (Math.hypot(me.x, me.y) > SHEET_R + .5) break;
+    }
+    aimPath = out;
+  } else aimPath = null;
+}
+
+/* ---------- sound: each planet is one soft voice ---------- */
+const AU = { ctx: null, voices: new Map() };
+function audioWake(){ if (S.sound === 'on'){ if (!AU.ctx) audioStart(); else if (AU.ctx.state === 'suspended') AU.ctx.resume(); } }
+function audioStart(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const c = AU.ctx = new AC();
+  AU.out = c.createGain(); AU.lp = c.createBiquadFilter(); AU.lp.type = 'lowpass'; AU.wet = c.createGain(); AU.rev = c.createConvolver();
+  const len = c.sampleRate * 3.2, buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++){ const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  AU.rev.buffer = buf;
+  AU.lp.connect(AU.out); AU.lp.connect(AU.rev); AU.rev.connect(AU.wet); AU.wet.connect(AU.out); AU.out.connect(c.destination);
+  audioSettings();
+}
+function audioSettings(){
+  if (!AU.ctx) return;
+  const t = AU.ctx.currentTime;
+  AU.out.gain.setTargetAtTime(S.sound === 'on' ? S.volume : 0, t, .08); AU.lp.frequency.setTargetAtTime(S.bright, t, .05); AU.wet.gain.setTargetAtTime(S.reverb * 1.2, t, .05);
+  AU.voices.forEach((v) => { v.osc.type = S.voice; });
+}
+function pitchOf(b, c){
+  const rx = b.x - c.x, ry = b.y - c.y, r2 = rx * rx + ry * ry + 1e-4, om = Math.abs(rx * (b.vy - c.vy) - ry * (b.vx - c.vx)) / r2;
+  return Math.min(3000, Math.max(30, S.low * Math.pow(Math.max(om, .02) / .3, S.spread)));
+}
+function audioFrame(){
+  const c = AU.ctx; if (!c || S.sound !== 'on') return;
+  const t = c.currentTime, cm = com(), live = new Set(), planets = B.filter((b) => !b.ghost && !isStar(b));
+  for (const b of planets){
+    live.add(b.id);
+    let v = AU.voices.get(b.id);
+    if (!v){ v = { osc: c.createOscillator(), g: c.createGain(), pan: c.createStereoPanner ? c.createStereoPanner() : null }; v.osc.type = S.voice; v.g.gain.value = 0; v.osc.connect(v.g); if (v.pan){ v.g.connect(v.pan); v.pan.connect(AU.lp); } else v.g.connect(AU.lp); v.osc.frequency.value = pitchOf(b, cm); v.osc.start(); AU.voices.set(b.id, v); }
+    v.osc.frequency.setTargetAtTime(pitchOf(b, cm), t, .06);
+    v.g.gain.setTargetAtTime((paused ? 0 : .11) * Math.pow(b.m / .003, .16) / Math.sqrt(planets.length + 1), t, .25);
+    if (v.pan) v.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (b.x - cam.x) / 1.6)), t, .1);
+  }
+  AU.voices.forEach((v, id) => { if (!live.has(id)){ v.g.gain.setTargetAtTime(0, t, .15); v.osc.stop(t + 1.2); AU.voices.delete(id); } });
+}
+// A soft drop when a world lands or lifts, a lower one when two join.
+function chime(b, joined){
+  const c = AU.ctx; if (!c || S.sound !== 'on') return;
+  const t = c.currentTime, f = (joined ? 110 : 330) * Math.pow(.003 / Math.max(b.m, .0005), .14);
+  [1, 2.01].forEach((h, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * h, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k ? .05 : .16, t + .01); g.gain.exponentialRampToValueAtTime(.0004, t + (joined ? 2.6 : 1.3)); o.connect(g); g.connect(AU.lp); o.start(t); o.stop(t + 2.8); });
+}
+
+/* ---------- the loop ---------- */
+let last = 0, slow = 0, autoScale = 1, coarse = false, fpsShow = /[?&]fps/.test(location.search), fpsAvg = 16, readT = 0, sceneT = 0, sayT = 0;
+const safe = { t: 0, r: 0 };
+function resize(){
+  W = window.innerWidth; H = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1;
+  glScale = S.quality === 'full' ? Math.min(dpr, 2) : S.quality === 'half' ? Math.min(dpr, 2) * .5 : Math.min(dpr, 1.5) * autoScale;
+  glc.width = Math.max(2, Math.round(W * glScale)); glc.height = Math.max(2, Math.round(H * glScale));
+  ink.width = Math.round(W * Math.min(dpr, 2)); ink.height = Math.round(H * Math.min(dpr, 2));
+  const cs = getComputedStyle(document.querySelector('.brand')); safe.t = (parseFloat(cs.top) || 14) - 14; safe.r = (parseFloat(cs.left) || 18) - 18;
+}
+function say(text){
+  const h = document.getElementById('hint'); h.textContent = text; h.classList.remove('gone');
+  clearTimeout(sayT); sayT = setTimeout(() => h.classList.add('gone'), 3200);
+}
+// One step of the world: gravity, then the sheet. Kept apart from drawing.
+function tick(real){
+  if (!paused){
+    const adv = real * S.speed, n = Math.max(1, Math.min(40, Math.ceil(adv / .004))), dt = adv / n;
+    for (let k = 0; k < n; k++){ stepGravity(dt); collide(); }
+    for (let k = B.length - 1; k >= 0; k--){ const b = B[k]; if (!b.held && Math.hypot(b.x, b.y) > 5.5 && B.length > 1){ removeBody(b); settleFrame(); } }
+  } else accel();
+  for (const b of B) if (b.fade < 1) b.fade = Math.min(1, b.fade + real * 1.8);
+  shapeBodies(); pressAll(); stepSheet(real);
+
+  const c = com();
+  for (const b of B){
+    b.z = restH(b.x, b.y) + rippleAt(b.x, b.y) + b.rc * .62;
+    const li = ((b.ti - 1) % TR + TR) % TR;
+    if (!b.ghost && (!b.tn || Math.hypot(b.x - b.tr[li * 2], b.y - b.tr[li * 2 + 1]) > .012)){ b.tr[b.ti * 2] = b.x; b.tr[b.ti * 2 + 1] = b.y; b.ti = (b.ti + 1) % TR; b.tn = Math.min(TR, b.tn + 1); }
+  }
+  const sun = B.filter((b) => isStar(b) && !b.ghost).sort((a, b) => b.m - a.m)[0];
+  if (sun && !paused){ rel.p[rel.i * 2] = sun.x - c.x; rel.p[rel.i * 2 + 1] = sun.y - c.y; rel.i = (rel.i + 1) % 1400; rel.n = Math.min(1400, rel.n + 1); }
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const took = (now - last) / 1000 || .016, real = Math.min(.05, took); last = now;
+  fpsAvg += (Math.min(took, 1) * 1000 - fpsAvg) * .06;
+  // if frames run long, soften the picture a step rather than stutter
+  if (S.quality === 'auto' && now > 4000){ slow = fpsAvg > 25 ? slow + took : 0; if (slow > 2 && autoScale > .5){ autoScale *= .8; slow = 0; resize(); } }
+  coarse = S.quality === 'half' || (S.quality === 'auto' && autoScale < .7);
+
+  // ease between the tilted sheet and the straight-down lens
+  const wantLens = S.view === 'lens' ? 1 : 0, wantTilt = wantLens ? S.tiltLens : S.tilt;
+  cam.lens += (wantLens - cam.lens) * Math.min(1, real * 4); cam.tilt += (wantTilt - cam.tilt) * Math.min(1, real * 4);
+
+  // while the settings are open, slide the picture into the part of the screen they leave free
+  const open = sheetEl.classList.contains('open') && !document.body.classList.contains('ui-hidden');
+  const wantX = open && W >= 760 ? 356 / W : 0, wantY = open && W < 760 ? Math.min(.58 * H, 560) / H * .92 : 0;
+  cam.sx += (wantX - cam.sx) * Math.min(1, real * 5); cam.sy += (wantY - cam.sy) * Math.min(1, real * 5);
+
+  if (grow) updateGrow(now);
+  if (caption && !caption.hold){ caption.a -= real * 1.6; if (caption.a <= 0) caption = null; }
+  tick(real);
+  updateCamera(); draw(now);
+  drawInk(); audioFrame();
+
+  if (now - readT > 250){
+    readT = now; const c = com(), sun = lights[0];
+    let txt = '';
+    if (sun && B.length > 1){ const d = Math.hypot(sun.x - c.x, sun.y - c.y) / sun.rc; txt = (lights.length > 1 ? 'Brightest star' : 'The Sun') + ' sits ' + (d < 10 ? d.toFixed(2) : d.toFixed(0)) + ' of its own radius from the barycenter'; }
+    else if (sun) txt = 'Nothing to pull the Sun off its mark';
+    if (fpsShow) txt = Math.round(1000 / fpsAvg) + ' fps · ' + glc.width + '×' + glc.height + ' · ' + B.length + ' bodies';
+    document.getElementById('readout').textContent = txt || ' ';
+  }
+  if (now - sceneT > 3000 && !grow && !drag){ sceneT = now; saveScene(); }
+}
+
+/* ---------- controls ---------- */
+const sheetEl = document.getElementById('sheet');
+function openSheet(tab){
+  const open = sheetEl.classList.contains('open'), cur = sheetEl.dataset.tab;
+  if (open && cur === tab){ closeSheet(); return; }
+  sheetEl.dataset.tab = tab; sheetEl.classList.add('open');
+  sheetEl.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  sheetEl.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== tab);
+  document.getElementById('btnSystems').setAttribute('aria-expanded', tab === 'systems'); document.getElementById('btnLook').setAttribute('aria-expanded', tab !== 'systems');
+}
+function closeSheet(){ sheetEl.classList.remove('open'); document.getElementById('btnSystems').setAttribute('aria-expanded', false); document.getElementById('btnLook').setAttribute('aria-expanded', false); }
+function fmt(p, v){ return p.key === 'tilt' ? v + '°' : (p.key === 'low' || p.key === 'bright') ? Math.round(v) + ' Hz' : p.step >= 1 ? String(v) : (+v).toFixed(2); }
+function onSetting(key){
+  if (key === 'masses'){ refreshMasses(); settleFrame(); }
+  if (key === 'quality'){ autoScale = 1; resize(); }
+  if (key === 'sound'){ if (S.sound === 'on') audioWake(); }
+  if (['sound', 'volume', 'voice', 'bright', 'reverb'].includes(key)) audioSettings();
+  save();
+}
+function buildPane(tab){
+  const pane = sheetEl.querySelector('[data-pane="' + tab + '"]'); pane.textContent = '';
+  CHOICES.filter((c) => c.tab === tab && (c.key === 'sound' || c.key === 'masses' || c.key === 'merge' || c.key === 'tint')).forEach((c) => addChoice(pane, c));
+  PARAMS.filter((p) => p.tab === tab).forEach((p) => {
+    const key = p.key === 'tilt' && S.view === 'lens' ? 'tiltLens' : p.key;
+    const row = document.createElement('div'); row.className = 'row';
+    const lab = document.createElement('label'); lab.textContent = p.label; lab.htmlFor = 'p-' + p.key;
+    const inp = document.createElement('input'); inp.type = 'range'; inp.id = 'p-' + p.key; inp.min = p.min; inp.max = p.max; inp.step = p.step; inp.value = S[key];
+    const out = document.createElement('output'); out.textContent = fmt(p, S[key]);
+    inp.addEventListener('input', () => { S[key] = +inp.value; out.textContent = fmt(p, S[key]); onSetting(p.key); });
+    row.append(lab, inp, out); pane.append(row);
+  });
+  CHOICES.filter((c) => c.tab === tab && !(c.key === 'sound' || c.key === 'masses' || c.key === 'merge' || c.key === 'tint')).forEach((c) => addChoice(pane, c));
+  const note = document.createElement('p'); note.className = 'small'; note.textContent = NOTES[tab]; pane.append(note);
+  const act = document.createElement('div'); act.className = 'actions';
+  const rst = document.createElement('button'); rst.textContent = 'Reset ' + tab;
+  rst.addEventListener('click', () => { PARAMS.concat(CHOICES).filter((x) => x.tab === tab).forEach((x) => S[x.key] = x.def); if (tab === 'look') S.tiltLens = 0; onSetting('masses'); onSetting('quality'); onSetting('sound'); buildPane(tab); });
+  act.append(rst);
+  if (tab === 'look'){ const ft = document.createElement('button'); ft.textContent = 'Fit the view'; ft.addEventListener('click', () => { settleFrame(); fit(); }); act.append(ft); }
+  if (tab === 'look' && document.fullscreenEnabled){ const fs = document.createElement('button'); fs.textContent = 'Fullscreen'; fs.addEventListener('click', fullscreen); act.append(fs); }
+  pane.append(act);
+}
+function addChoice(pane, c){
+  const h = document.createElement('h3'); h.textContent = c.label; pane.append(h);
+  const box = document.createElement('div'); box.className = 'chips';
+  c.opts.forEach(([val, label]) => {
+    const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', S[c.key] === val);
+    b.addEventListener('click', () => { S[c.key] = val; box.querySelectorAll('button').forEach((q) => q.setAttribute('aria-pressed', q === b)); onSetting(c.key); });
+    box.append(b);
+  });
+  pane.append(box);
+}
+function markPresets(){ document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === currentSystem)); }
+function buildPresets(){
+  const box = document.getElementById('presets');
+  SYSTEMS.forEach((s) => {
+    const b = document.createElement('button'); b.className = 'preset'; b.dataset.id = s.id;
+    const n = document.createElement('b'); n.textContent = s.name; const d = document.createElement('span'); d.textContent = s.blurb;
+    b.append(n, d); b.addEventListener('click', () => { loadSystem(s.id); if (W < 760) closeSheet(); }); box.append(b);
+  });
+}
+function setView(v){
+  S.view = v; save();
+  const lens = v === 'lens', btn = document.getElementById('btnView');
+  btn.setAttribute('aria-pressed', lens); btn.setAttribute('aria-label', lens ? 'Tilt back to the sheet' : 'Look straight down through the sheet');
+  buildPane('look');
+}
+function setPaused(p){
+  paused = p; const b = document.getElementById('btnPlay');
+  b.setAttribute('aria-pressed', p); b.setAttribute('aria-label', p ? 'Play' : 'Pause');
+  document.getElementById('icoPlay').setAttribute('d', p ? 'M8 5.5v13l11-6.5z' : 'M9 6v12M15 6v12');
+}
+function setHidden(h){ document.body.classList.toggle('ui-hidden', h); document.getElementById('btnShow').hidden = !h; if (h) closeSheet(); }
+function fullscreen(){ if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+
+document.getElementById('btnSystems').addEventListener('click', () => openSheet('systems'));
+document.getElementById('btnLook').addEventListener('click', () => openSheet(sheetEl.dataset.tab && sheetEl.dataset.tab !== 'systems' ? sheetEl.dataset.tab : 'look'));
+document.getElementById('btnClose').addEventListener('click', closeSheet);
+document.getElementById('btnPlay').addEventListener('click', () => setPaused(!paused));
+document.getElementById('btnView').addEventListener('click', () => setView(S.view === 'lens' ? 'sheet' : 'lens'));
+document.getElementById('btnHide').addEventListener('click', () => setHidden(true));
+document.getElementById('btnShow').addEventListener('click', () => setHidden(false));
+sheetEl.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => { if (sheetEl.dataset.tab !== b.dataset.tab) openSheet(b.dataset.tab); }));
+document.getElementById('btnCopy').addEventListener('click', () => {
+  const code = encodeScene(), ta = document.getElementById('code'); ta.hidden = false; ta.value = code; ta.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => say('Setup code copied.'), () => {});
+});
+document.getElementById('btnPaste').addEventListener('click', () => {
+  const ta = document.getElementById('code');
+  if (ta.hidden || !ta.value.trim()){ ta.hidden = false; ta.value = ''; ta.focus(); return; }
+  try { const L = decodeScene(ta.value); for (const b of B) gone.push(b); B = L; currentSystem = ''; rel.n = 0; refreshMasses(); settleFrame(); fit(); markPresets(); saveScene(); say('Loaded.'); }
+  catch (e){ say('That code did not read as a Gossamer setup.'); }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' '){ e.preventDefault(); setPaused(!paused); }
+  else if (k === 'h') setHidden(!document.body.classList.contains('ui-hidden'));
+  else if (k === 'f') fullscreen();
+  else if (k === 'c') openSheet('look');
+  else if (k === 'g') setView(S.view === 'lens' ? 'sheet' : 'lens');
+  else if (k === 'r'){ settleFrame(); fit(); }
+  else if (k === 'p') fpsShow = !fpsShow;
+  else if (k === 'escape') closeSheet();
+});
+window.addEventListener('resize', () => { resize(); refit(); });
+window.addEventListener('pagehide', () => { saveScene(); try { localStorage.setItem('gossamer', JSON.stringify(S)); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { last = performance.now(); if (AU.ctx && S.sound === 'on') document.hidden ? AU.ctx.suspend() : AU.ctx.resume(); });
+
+/* ---------- start ---------- */
+if (!gl){ document.getElementById('nogl').hidden = false; }
+else {
+  resize(); initGL(); buildPresets(); ['look', 'motion', 'sound'].forEach(buildPane); setView(S.view);
+  cam.tilt = S.view === 'lens' ? S.tiltLens : S.tilt;
+  // a returning visitor gets their own system back; a newcomer gets the dance
+  let restored = false;
+  try { const sv = JSON.parse(localStorage.getItem('gossamer-scene') || 'null'); if (sv && sv.code){ B = decodeScene(sv.code); currentSystem = sv.sys || ''; refreshMasses(); settleFrame(); fit(); markPresets(); restored = true; } } catch (e) {}
+  if (!restored) loadSystem('dance', true);
+  if (!S.hint) document.getElementById('hint').classList.add('gone'); else setTimeout(dismissHint, 14000);
+  window.gossamer = { S, cam, bodies: () => B, loadSystem, setView, tick };   // a handle for poking at it from the console
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
