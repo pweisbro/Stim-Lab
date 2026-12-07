@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A home for small interactive apps: an optics bench, fluid ink, an ambient sound pad, a gravity toy, a falling-sand TV, a clay solar system, an oscilloscope, a hum-to-song sketchpad, a laser show planner, a mirror fractal, DOOM, a door stopper spring synth and a frequency explorer.">
+<meta name="description" content="A collection of small interactive web apps: optics, fluids, sound, fractals, orbits, oscilloscopes, painting and DOOM.">
 <meta name="theme-color" content="#1b1b1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Stim Lab">
+<meta name="apple-mobile-web-app-title" content="The Lab">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 </script>
-<title>Stim Lab</title>
+<title>The Lab</title>
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,7 +116,7 @@ body{
 <body>
 <div class="page">
   <header class="masthead">
-    <h1>Stim Lab</h1>
+    <h1>The Lab</h1>
     <p>Tap an app to open it. The grid button inside each one brings you back here.</p>
   </header>
 
@@ -159,7 +159,7 @@ const APPS = [
   {
     name: 'Ray Garden',
     href: 'spectrum-bench.html',
-    blurb: 'Shine light through prisms, lenses, liquid, mirrors, gratings and even a black hole, and watch it split into color. Play music and the three Music prisms tilt and swell with the bass, mids and highs. Drag parts onto the bench, pick an object style and a background in Look, and send setups to TouchDesigner.',
+    blurb: 'An optics bench: drag prisms, lenses, mirrors and black holes into a beam and watch it split into color. Pieces can react to music.',
     ground: '#0a0c10',
     accent: '#ffb340',
     titleClass: 't-bench',
@@ -168,7 +168,7 @@ const APPS = [
   {
     name: 'Resonant Ink',
     href: 'resonant-ink.html',
-    blurb: 'Stir glowing dye with your fingers, then turn it into oil paint, comic ink, chrome or neon with shader effects. It pulses to a song, a demo beat or the microphone, and your looks save as shareable presets.',
+    blurb: 'A fluid simulation you stir with your fingers, restyled by shaders like oil paint, comic ink and chrome. It can pulse to a song or the microphone, and looks save as shareable presets.',
     ground: '#05060a',
     accent: '#9fdcff',
     titleClass: 't-ink',
@@ -177,7 +177,7 @@ const APPS = [
   {
     name: 'Drift Pad',
     href: 'drift-pad.html',
-    blurb: 'Tap twenty glowing pads to play ambient tones on glass, steel drum, gong, choir and more, or build your own instrument. Set pads looping at their own lengths, or let it drift and play itself.',
+    blurb: 'Twenty pads of ambient tones, with a dozen instruments or one you build. Set pads looping at different lengths, or let it play itself.',
     ground: '#0b0a12',
     accent: '#c9b8ff',
     titleClass: 't-pad',
@@ -186,7 +186,7 @@ const APPS = [
   {
     name: 'Gravity Wells',
     href: 'gravity-wells.html',
-    blurb: 'Every finger is a little sun. Pull thousands of sparks into orbit, push or swirl them, tilt the device to pour them around, and let a heavy well collapse into a shockwave.',
+    blurb: 'Each finger is a gravity well that pulls thousands of particles into orbit. Tilt to pour them around; a heavy well collapses into a shockwave.',
     ground: '#04050b',
     accent: '#ffc56b',
     titleClass: 't-wells',
@@ -195,7 +195,7 @@ const APPS = [
   {
     name: 'Grainfall',
     href: 'grainfall.html',
-    blurb: 'Pour sand, water, lava, gunpowder and over a dozen more materials onto a clay TV in a moonlit bedroom, and watch them burn, melt, grow and explode. Lean the device to look around the room.',
+    blurb: 'Falling sand with over a dozen materials that burn, melt, grow and explode, shown on a clay TV in a moonlit room. Tilt the device to look around.',
     ground: '#2e2d57',
     accent: '#a6e3cc',
     titleClass: 't-grain',
@@ -204,7 +204,7 @@ const APPS = [
   {
     name: 'Little Orrery',
     href: 'little-orrery.html',
-    blurb: 'A clay solar system floating in a starfield, with dwarf planets, moons, space probes and landing sites. Spin it, tap anything to follow it, and switch to true scale for real sizes and stretched orbits.',
+    blurb: 'A clay solar system with moons, dwarf planets and space probes. Tap anything to follow it, or switch to true scale.',
     ground: '#262649',
     accent: '#ffd3b0',
     titleClass: 't-orrery',
@@ -213,7 +213,7 @@ const APPS = [
   {
     name: 'X-Y Scope',
     href: 'xy-scope.html',
-    blurb: 'Draw with sound on a glowing oscilloscope: Lissajous knots, a spinning cube, your own drawings or typed words. It opens on a YouTube song that draws mushrooms, and what you see is exactly what plays, so it can drive a real scope.',
+    blurb: 'An oscilloscope that draws with sound: Lissajous figures, a spinning cube, your drawings or typed text. Play a song, a file or your computer\'s audio; the output can drive a real scope.',
     ground: '#060b08',
     accent: '#8dff72',
     titleClass: 't-scope',
@@ -222,7 +222,7 @@ const APPS = [
   {
     name: 'Earworm',
     href: 'earworm.html',
-    blurb: 'Get the song out of your head. Hum the melody, the bass and a beat one at a time, watch each turn into notes, then swap instruments, arrange the sections into a song and export it as MIDI.',
+    blurb: 'Hum a melody, a bassline and a beat one at a time and each becomes notes. Swap instruments, arrange sections and export MIDI.',
     ground: '#17151d',
     accent: '#ff7a59',
     titleClass: 't-worm',
@@ -231,7 +231,7 @@ const APPS = [
   {
     name: 'Beamline',
     href: 'beamline.html',
-    blurb: 'Plan a laser show to music. Sketch shapes, words, waveforms and beam fans, make them react to the song or drop in EDM presets, and export ILDA files for a real laser.',
+    blurb: 'A laser show planner. Build looks from shapes, text and beam effects, set them to music on a timeline, and export ILDA files.',
     ground: '#05050a',
     accent: '#39ff7a',
     titleClass: 't-beam',
@@ -240,7 +240,7 @@ const APPS = [
   {
     name: 'Mirrorfold',
     href: 'mirrorfold.html',
-    blurb: 'Fly through fractals made of mirrors folded over and over, with glowing trails that feed back into themselves. Bend it with a finger, roll a surprise look, let sound push any setting, and bookmark or share what you find.',
+    blurb: 'A mirror-fold fractal you fly through, with feedback trails. Drag to bend it, let sound drive any setting, and bookmark or share what you find.',
     ground: '#07060d',
     accent: '#ff6fd8',
     titleClass: 't-fold',
@@ -249,7 +249,7 @@ const APPS = [
   {
     name: 'DOOM',
     href: 'doom.html',
-    blurb: 'The real 1993 DOOM engine, running right here. The shareware episode is built in, or add your own WAD for the full game, DOOM II or Freedoom, with saved games and touch controls on iPhone and iPad.',
+    blurb: 'The original 1993 DOOM engine with the shareware episode built in. Load your own WAD for the full game or DOOM II; saves and touch controls included.',
     ground: '#0b0302',
     accent: '#ff5a1f',
     titleClass: 't-doom',
@@ -258,7 +258,7 @@ const APPS = [
   {
     name: 'Boing',
     href: 'boing.html',
-    blurb: 'Door stopper springs to pull, flick, strum and shake. Each one is a little synth you can tune: pick the note, the voice, the wah and the glide, or line up a dozen as a spring harp.',
+    blurb: 'Door stopper springs to flick, strum and shake. Each spring is a tunable synth voice, and up to twelve can be tuned to a scale.',
     ground: '#0d0b16',
     accent: '#ff9f6b',
     titleClass: 't-boing',
@@ -267,7 +267,7 @@ const APPS = [
   {
     name: 'Overtone',
     href: 'overtone.html',
-    blurb: 'A neon frequency explorer for the microphone. Every frequency scrolls past as a heat map with loud ones burning as hotspots; it names the note, marks its overtones and finds steady resonances. Tap any frequency to inspect it or hear just that band.',
+    blurb: 'A microphone frequency analyzer: a scrolling heat map that names the note, marks overtones and finds steady resonances. Tap a frequency to inspect or isolate it.',
     ground: '#05040b',
     accent: '#ff2a6d',
     titleClass: 't-tone',
@@ -276,7 +276,7 @@ const APPS = [
   {
     name: 'Far Tide',
     href: 'far-tide.html',
-    blurb: 'A tiny freighter on dark, murky water that happens to be space. Drag to aim, let go to launch, and steer in to the port that wants your cargo. Earn a faster drive, take the wormhole, and haul across a star cluster, a galaxy and beyond.',
+    blurb: 'An orbit hauling game. Slingshot a small freighter to the port that wants your cargo, and work outward from one star system to the cosmic web.',
     ground: '#03070a',
     accent: '#7fe9ff',
     titleClass: 't-tide',
@@ -285,7 +285,7 @@ const APPS = [
   {
     name: 'Dab',
     href: 'dab.html',
-    blurb: 'Paint by numbers made for Apple Pencil. A fine pen, soft brush, chisel marker and crayon follow pressure and tilt, the paint glows on a night canvas, and each finished area rings its own note. Paint a planet, a rose window, dusk peaks, balloons, an endless supply of agate slices, or one of your own photos.',
+    blurb: 'Paint by numbers for Apple Pencil, with brushes that follow pressure and tilt. Paint the built-in pictures or turn your own photo into one.',
     ground: '#07080d',
     accent: '#ff9db0',
     titleClass: 't-dab',
@@ -294,7 +294,7 @@ const APPS = [
   {
     name: 'Cantilever',
     href: 'cantilever.html',
-    blurb: 'A beam clamped to a wall, with its real vibration modes. Push it with any force at any frequency and watch it bend into each mode shape as you cross a resonance peak, glowing where the stress is highest. Pluck it, sweep through every peak, and hear each mode ring.',
+    blurb: 'A clamped beam with its real vibration modes. Drive it at any frequency to see each mode shape and resonance peak, and hear it ring.',
     ground: '#07090e',
     accent: '#ffd23f',
     titleClass: 't-cant',
@@ -303,7 +303,7 @@ const APPS = [
   {
     name: 'Syzygy',
     href: 'syzygy.html',
-    blurb: 'Watch the planets circle the Sun on their real timing and find out when they line up. Track any of them, see how far apart they are right now, and jump to the next Mars opposition, great conjunction or planet parade, from the Sun or as seen in our sky. Drag a planet to wind time, and hear them chime together as they align.',
+    blurb: 'The planets in their real positions, with a time control and an alignment finder. Jump to the next opposition, conjunction or planet parade, seen from the Sun or from Earth.',
     ground: '#06060f',
     accent: '#c6b4ff',
     titleClass: 't-syz',
@@ -312,7 +312,7 @@ const APPS = [
   {
     name: 'Gossamer',
     href: 'gossamer.html',
-    blurb: 'A Sun resting in its well on a sheet of clear gel. Every planet presses a dip of its own, tugs the Sun around the point they all balance on, and sheds soft ripples as it goes. Touch and hold to grow a world under your finger, drag to send it on its way, or look straight down and the sheet becomes a lens.',
+    blurb: 'An N-body solar system on a clear gel sheet, where each planet makes its own dip and ripples. Hold to grow a planet, drag to launch it, or look straight down to see the sheet as a lens.',
     ground: '#05070b',
     accent: '#dfe7f2',
     titleClass: 't-goss',
@@ -868,10 +868,9 @@ ARTS.orrery = {
 ARTS.scope = {
   // strokes on a 4 x 6 grid, y down
   font: {
-    S: [[[4, 0], [0, 0], [0, 3], [4, 3], [4, 6], [0, 6]]],
     T: [[[0, 0], [4, 0]], [[2, 0], [2, 6]]],
-    I: [[[1, 0], [3, 0]], [[2, 0], [2, 6]], [[1, 6], [3, 6]]],
-    M: [[[0, 6], [0, 0], [2, 3], [4, 0], [4, 6]]],
+    H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+    E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
     L: [[[0, 0], [0, 6], [4, 6]]],
     A: [[[0, 6], [2, 0], [4, 6]], [[1, 3], [3, 3]]],
     B: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]], [[3, 3], [4, 4], [4, 5], [3, 6], [0, 6]]]
@@ -895,7 +894,7 @@ ARTS.scope = {
       for (let i = 0; i <= 400; i++){ const u = i / 400 * 6.2832; path.push([cx + R * Math.sin(2 * u), cy - R * Math.sin(3 * u + s.ph)]); }
     } else if (mode === 1){
       const sz = R * .1;
-      ['STIM', 'LAB'].forEach((word, row) => {
+      ['THE', 'LAB'].forEach((word, row) => {
         const x0 = cx - (word.length * 6 - 2) * sz / 2, y0 = cy - R * .71 + row * sz * 8.2;
         [...word].forEach((ch, k) => { for (const st of this.font[ch]) strokes.push(st.map(([x, y]) => [x0 + (k * 6 + x) * sz, y0 + y * sz])); });
       });
