@@ -520,6 +520,29 @@ function stepSheet(dt){
     const t = u; u = up; up = t;
   }
 }
+// Keep the barycenter at the middle of the sheet. When it wanders more than half a grid cell, the
+// whole world (bodies, their trails, the ripples and the camera) slides back by whole cells, so the
+// ripples move with it exactly and nothing on screen jumps.
+function recentre(){
+  const c = com(); if (!c.M) return;
+  const si = Math.round(c.x / DX), sj = Math.round(c.y / DX);
+  if (!si && !sj) return;
+  const ox = si * DX, oy = sj * DX;
+  for (const b of B.concat(gone)){
+    b.x -= ox; b.y -= oy; b.lx -= ox; b.ly -= oy;
+    for (let k = 0; k < TR; k++){ b.tr[k * 2] -= ox; b.tr[k * 2 + 1] -= oy; }
+  }
+  cam.x -= ox; cam.y -= oy;
+  if (pinch){ pinch.x -= ox; pinch.y -= oy; }
+  if (aimPath) for (let k = 0; k < aimPath.length; k += 2){ aimPath[k] -= ox; aimPath[k + 1] -= oy; }
+  for (const a of [u, up]){
+    const t = a.slice(); a.fill(0);
+    for (let j = 1; j < N - 1; j++){
+      const sj2 = j + sj; if (sj2 < 1 || sj2 > N - 2) continue;
+      for (let i = 1; i < N - 1; i++){ const si2 = i + si; if (si2 >= 1 && si2 <= N - 2) a[j * N + i] = t[sj2 * N + si2]; }
+    }
+  }
+}
 function rippleAt(x, y){
   const fx = (x + EXT) / DX - .5, fy = (y + EXT) / DX - .5, i = Math.floor(fx), j = Math.floor(fy);
   if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return 0;
@@ -1134,7 +1157,7 @@ function tick(real){
     for (let k = B.length - 1; k >= 0; k--){ const b = B[k]; if (!b.held && Math.hypot(b.x, b.y) > 7 && B.length > 1){ removeBody(b); settleFrame(); } }
   } else accel();
   for (const b of B) if (b.fade < 1) b.fade = Math.min(1, b.fade + real * 1.8);
-  shapeBodies(real); pressAll(); stepSheet(real);
+  recentre(); shapeBodies(real); pressAll(); stepSheet(real);
 
   const c = com();
   for (const b of B){
