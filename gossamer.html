@@ -199,7 +199,7 @@ textarea{width:100%;margin-top:10px;min-height:54px;resize:vertical;background:r
   <div class="sheet-body">
     <section data-pane="systems">
       <div class="presets" id="presets"></div>
-      <p class="small"><b>Touch and hold</b> the sheet to grow a world under your finger: the longer you hold, the heavier it gets, from a rocky world up to a second star. <b>Let go</b> and it settles into a round orbit, or <b>drag</b> first to send it your own way. <b>Drag any body</b>, the Sun included, to carry it, and <b>tap one twice</b> to lift it off. Pinch to zoom, two fingers to slide the view.</p>
+      <p class="small"><b>Touch and hold</b> the sheet to grow a world under your finger: the longer you hold, the heavier it gets, from a speck of a moonlet through planets and stars of every size. Hold on for a long while and it falls in on itself as a black hole. <b>Let go</b> and it settles into a round orbit, or <b>drag</b> first to send it your own way. <b>Drag any body</b>, the Sun included, to carry it, and <b>tap one twice</b> to lift it off. Pinch to zoom, two fingers to slide the view.</p>
       <h3>Setup code</h3>
       <div class="actions" style="margin-top:4px"><button id="btnCopy">Copy this system</button><button id="btnPaste">Load a code</button></div>
       <textarea id="code" hidden placeholder="Paste a GS1: code here, then press Load a code again" aria-label="Setup code"></textarea>
@@ -225,7 +225,7 @@ textarea{width:100%;margin-top:10px;min-height:54px;resize:vertical;background:r
       shades it as clear gel: starlight bent through it, the Sun's light pooled in it, a faint sheen.
    To add a setting, add one row to PARAMS; it gets a slider, is saved, and is read as S.<key>.
    ================================================================== */
-const TAU = Math.PI * 2, MAXB = 20, EPS2 = 4e-4, SHEET_R = 3.0, FOV = 36 * Math.PI / 180;
+const TAU = Math.PI * 2, MAXB = 20, EPS2 = 4e-4, SHEET_R = 4.0, FOV = 36 * Math.PI / 180;
 
 const PARAMS = [
   // key, tab, label, min, max, step, default
@@ -280,18 +280,42 @@ function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStor
 
 /* ---------- bodies ---------- */
 // Colors are muted on purpose; stars carry a light color instead.
+// The Sun weighs 1. Anything from STAR_M up is a star (or a black hole), and lights the sheet.
+const STAR_M = .2, HOLE_M = 8;
 const KINDS = [
+  { name: 'moonlet',     max: .0006, cols: [[.70, .68, .66], [.64, .65, .70], [.74, .70, .64]] },
   { name: 'moon',        max: .0015, cols: [[.80, .78, .75], [.72, .73, .78], [.84, .78, .70]] },
   { name: 'rocky world', max: .008,  cols: [[.52, .70, .86], [.85, .62, .52], [.60, .80, .68], [.82, .74, .56]] },
   { name: 'ice giant',   max: .025,  cols: [[.62, .86, .90], [.68, .72, .94], [.74, .88, .84]] },
-  { name: 'gas giant',   max: .2,    cols: [[.90, .76, .58], [.86, .68, .62], [.90, .84, .64]] },
-  { name: 'star',        max: 1e9,   cols: [[1, .91, .74], [1, .80, .62], [.80, .88, 1], [1, .95, .86]] }
+  { name: 'gas giant',   max: .1,    cols: [[.90, .76, .58], [.86, .68, .62], [.90, .84, .64]] },
+  { name: 'brown dwarf', max: STAR_M, cols: [[.66, .44, .38], [.60, .42, .46], [.70, .50, .40]] },
+  { name: 'red dwarf',   max: .35,   cols: [[1, .62, .44], [1, .56, .42]] },
+  { name: 'yellow star', max: 1.4,   cols: [[1, .91, .74], [1, .80, .62], [.80, .88, 1], [1, .95, .86]] },
+  { name: 'white star',  max: 3,     cols: [[.88, .92, 1], [.96, .96, .98]] },
+  { name: 'blue giant',  max: HOLE_M, cols: [[.50, .66, 1], [.58, .72, 1]] },
+  { name: 'black hole',  max: 1e9,   cols: [[1, .80, .56]] }
 ];
+// Holding grows a new world along this path: [seconds held, weight]. Each step up takes about a
+// second for worlds and a little longer for stars; a blue giant then sits at its largest until,
+// held long enough, it falls in on itself and becomes a black hole.
+const GROW = [[0, .0001], [1, .0006], [2, .0015], [3, .008], [4, .025], [5, .1], [6.2, STAR_M], [7.4, .35], [8.6, 1.4], [9.8, 3], [11.4, 6]];
+const HOLE_T = 16;
+function grownMass(t){
+  if (t >= HOLE_T) return HOLE_M;
+  const last = GROW[GROW.length - 1];
+  if (t >= last[0]) return last[1];
+  let k = 0; while (t > GROW[k + 1][0]) k++;
+  const a = GROW[k], b = GROW[k + 1], f = (t - a[0]) / (b[0] - a[0]);
+  return a[1] * Math.pow(b[1] / a[1], f);
+}
 const kindOf = (m) => KINDS.findIndex((k) => m < k.max);
-const isStar = (b) => b.m >= .2;
-const radiusOf = (m) => .016 + .058 * Math.cbrt(m);
+const isStellar = (b) => b.m >= STAR_M;                      // stars and black holes
+const isHole = (b) => b.m >= HOLE_M;
+const isStar = (b) => b.m >= STAR_M && b.m < HOLE_M;         // the ones that shine
+// Small worlds shrink toward nothing; from a rocky world up the size follows the cube root of weight.
+const radiusOf = (m) => m >= HOLE_M ? .07 : .058 * Math.cbrt(m) + .016 * Math.min(1, Math.cbrt(m / .003));
 const colorOf = (b) => { const k = KINDS[kindOf(b.m)]; return k.cols[b.seed % k.cols.length]; };
-const massOf = (b) => (S.masses === 'real' && !isStar(b)) ? b.m * .02 : b.m;   // the weight gravity uses
+const massOf = (b) => (S.masses === 'real' && !isStellar(b)) ? b.m * .02 : b.m;   // the weight gravity uses
 const TR = 420;
 let B = [], gone = [], nextId = 1, paused = false;
 function mk(x, y, vx, vy, m, seed){
@@ -378,7 +402,7 @@ function encodeScene(){
 function decodeScene(code){
   const o = JSON.parse(atob(String(code).trim().replace(/^GS1:/, '')));
   if (!o || !Array.isArray(o.b) || !o.b.length) throw new Error('empty');
-  return o.b.slice(0, MAXB).map((q) => { if (!q.every(Number.isFinite)) throw new Error('bad'); return mk(q[0], q[1], q[2], q[3], Math.min(Math.max(q[4], 1e-5), 3), q[5] | 0); });
+  return o.b.slice(0, MAXB).map((q) => { if (!q.every(Number.isFinite)) throw new Error('bad'); return mk(q[0], q[1], q[2], q[3], Math.min(Math.max(q[4], 1e-5), 40), q[5] | 0); });
 }
 function saveScene(){ try { localStorage.setItem('gossamer-scene', JSON.stringify({ code: encodeScene(), sys: currentSystem })); } catch (e) {} }
 
@@ -419,10 +443,17 @@ function removeBody(b){ const k = B.indexOf(b); if (k >= 0){ B.splice(k, 1); gon
 
 /* ---------- the sheet ---------- */
 // How deep and how wide each body presses. Depth grows slowly with weight so small worlds still show.
-function shapeBodies(){
+// A black hole is a far deeper, narrower funnel. Depth and width ease toward their new values (about
+// a third of a second), so a world that grows, merges or collapses settles in instead of jumping.
+function shapeBodies(dt){
+  const k = dt == null ? 1 : Math.min(1, dt * 3);
   for (const b of B){
-    b.w = S.depth * Math.pow(b.me, .4) * (isStar(b) ? 1 : S.dips) * (b.fade < 1 ? b.fade : 1);
-    b.s = .06 + .16 * Math.cbrt(b.me);
+    const hole = isHole(b);
+    const w = S.depth * Math.pow(b.me, .4) * (hole ? 1.1 : isStellar(b) ? 1 : S.dips) * (b.fade < 1 ? b.fade : 1);
+    const s = hole ? .14 + .03 * Math.cbrt(b.me) : .06 + .16 * Math.cbrt(b.me);
+    if (b.w0 == null){ b.w0 = w; b.s0 = s; }
+    else { b.w0 += (w - b.w0) * k; b.s0 += (s - b.s0) * k; }
+    b.w = b.w0; b.s = b.s0;
   }
 }
 // Height of the resting sheet at a point (the same sum the shader does).
@@ -432,12 +463,15 @@ function restH(x, y, skip){
   return h;
 }
 // The moving part: a membrane on a grid. u holds how far the real sheet is from its resting shape.
-const N = 320, EXT = 3.2, DX = 2 * EXT / N;
+const N = 384, EXT = 4.25, DX = 2 * EXT / N;
 let u = new Float32Array(N * N), up = new Float32Array(N * N);
-const sponge = new Float32Array(N * N);
+// The open edge: past SPONGE_R the sheet's motion is slowly drained away, more and more toward the rim,
+// so ripples run out into nothing instead of bouncing back. Only the motion is drained, never the
+// shape itself: draining the shape made a hard wall that still reflected most of each ripple.
+const SPONGE_R = 3.0, sponge = new Float32Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
-  const e = Math.min(i, j, N - 1 - i, N - 1 - j) / 22;
-  sponge[j * N + i] = e >= 1 ? 1 : .86 + .14 * e * e * (3 - 2 * e);
+  const r = Math.hypot((i + .5) * DX - EXT, (j + .5) * DX - EXT), e = Math.min(1, Math.max(0, (r - SPONGE_R) / (EXT - SPONGE_R)));
+  sponge[j * N + i] = 1 - .05 * e * e;
 }
 // When a dip moves, appears or deepens, the sheet has not followed yet: record the gap in u, and let
 // the waves carry it away. `sign` +1 lays in the new dip, -1 takes out the old one.
@@ -480,7 +514,7 @@ function stepSheet(dt){
         const c = u[k];
         // nine-point Laplacian, so ripples stay round
         const lap = (4 * (u[k - 1] + u[k + 1] + u[k - N] + u[k + N]) + u[k - N - 1] + u[k - N + 1] + u[k + N - 1] + u[k + N + 1] - 20 * c) / 6;
-        up[k] = (c + (c - up[k]) * keep + c2 * lap - home * c) * sponge[k];
+        up[k] = c + (c - up[k]) * keep * sponge[k] + c2 * lap - home * c;
       }
     }
     const t = u; u = up; up = t;
@@ -501,7 +535,7 @@ let fitR = 1.6;
 function fit(){
   const c = com(); let r = .8;
   for (const b of B) if (!b.ghost) r = Math.max(r, Math.hypot(b.x - c.x, b.y - c.y));
-  fitR = Math.min(r * 1.1 + .1, 2.7); cam.zoom = 1; cam.x = c.x; cam.y = c.y; refit();
+  fitR = Math.min(r * 1.1 + .1, 3.4); cam.zoom = 1; cam.x = c.x; cam.y = c.y; refit();
 }
 function refit(){ cam.fitD = fitR / (Math.tan(FOV / 2) * Math.min(W / H, 1)); }
 function mul4(a, b, o){
@@ -619,7 +653,7 @@ vec3 room(vec3 R){
 }
 void main(){
   vec3 p = vP, rd = normalize(p - uEye), V = -rd;
-  float rr = length(p.xy), alpha = smoothstep(${SHEET_R.toFixed(2)}, ${(SHEET_R - 1.3).toFixed(2)}, rr);
+  float rr = length(p.xy), alpha = smoothstep(${SHEET_R.toFixed(2)}, ${(SHEET_R - 1.6).toFixed(2)}, rr);
   if (alpha <= 0.) discard;
   vec2 g = sheetG(p.xy);
   vec3 n = normalize(vec3(-g, 1.));
@@ -673,7 +707,14 @@ precision highp float;
 in vec2 vQ; in vec3 vCol; in vec4 vLt; in float vG; out vec4 o;
 void main(){
   float r = length(vQ), fw = fwidth(r) * 1.2;
-  if (vLt.w > .5){
+  if (vLt.w > 1.5){
+    // a black hole: a disc of nothing ringed by a thin band of bent light, brighter on one side
+    float dark = smoothstep(.6, .6 - fw * 1.5, r), d = (r - .74) / .07;
+    float ring = exp(-d * d) * (.75 + .35 * vQ.x / max(r, 1e-3));
+    float halo = exp(-max(r - .74, 0.) * 2.6) * .16 * smoothstep(.6, .75, r);
+    float edge = smoothstep(vG, vG * .55, r);
+    o = vec4(vCol * (ring * 1.2 + halo) * (1. - dark) * edge, max(dark, ring * .5) * edge);
+  } else if (vLt.w > .5){
     // a star: a soft bright disc and a quiet corona
     float core = smoothstep(1., .7, r), out_ = max(r - .84, 0.);
     float cor = exp(-out_ * 3.4) * .4 + .03 / (out_ * out_ + .16);
@@ -716,9 +757,11 @@ function initGL(){
 
   // the sheet: a square grid of triangles (a fine one, and a coarse one for slow devices);
   // the shader lets it dissolve into a soft round edge
-  meshes = [224, 112].map((M) => {
+  // its rows are packed closer in the middle and spread out toward the faded rim
+  const warp = (q) => q * (.72 + .28 * Math.abs(q)) * SHEET_R;
+  meshes = [256, 128].map((M) => {
     const mv = new Float32Array((M + 1) * (M + 1) * 2), mi = new Uint32Array(M * M * 6);
-    for (let j = 0, k = 0; j <= M; j++) for (let i = 0; i <= M; i++){ mv[k++] = (i / M * 2 - 1) * SHEET_R; mv[k++] = (j / M * 2 - 1) * SHEET_R; }
+    for (let j = 0, k = 0; j <= M; j++) for (let i = 0; i <= M; i++){ mv[k++] = warp(i / M * 2 - 1); mv[k++] = warp(j / M * 2 - 1); }
     for (let j = 0, k = 0; j < M; j++) for (let i = 0; i < M; i++){ const a = j * (M + 1) + i, b = a + M + 1; mi[k++] = a; mi[k++] = a + 1; mi[k++] = b; mi[k++] = a + 1; mi[k++] = b + 1; mi[k++] = b; }
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, mv, gl.STATIC_DRAW);
@@ -785,7 +828,7 @@ function draw(now){
     uBv.set([b.x, b.y, b.w, b.s], i * 4); uCv.set([b.rc, cl, isStar(b) ? 1 : 0, 0], i * 4);
   }
   lights = B.filter((b) => isStar(b) && !b.ghost).sort((a, b) => b.m - a.m).slice(0, 3);
-  lights.forEach((b, i) => { const c = colorOf(b); uLv.set([b.x, b.y, b.z, .1 * Math.pow(b.m, .8)], i * 4); uLcv.set(c, i * 3); });
+  lights.forEach((b, i) => { const c = colorOf(b); uLv.set([b.x, b.y, b.z, .1 * (b.m > 1 ? Math.pow(b.m, .45) : Math.pow(b.m, .8))], i * 4); uLcv.set(c, i * 3); });
 
   gl.viewport(0, 0, glc.width, glc.height);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ripTex);
@@ -835,10 +878,10 @@ function draw(now){
   // bodies, far ones first
   const order = B.slice().sort((a, b) => b.y - a.y), main = lights[0];
   order.forEach((b, i) => {
-    const c = colorOf(b), star = isStar(b), o = i * 12, f = Math.min(1, b.fade);
+    const c = colorOf(b), star = isStar(b), hole = isHole(b), o = i * 12, f = Math.min(1, b.fade);
     let lx = 0, ly = 0, lz = 1;
     if (!star && main){ const dx = main.x - b.x, dy = main.y - b.y, dz = main.z - b.z + .12, R = cam.R; lx = R[0] * dx + R[3] * dy + R[6] * dz; ly = R[1] * dx + R[4] * dy + R[7] * dz; lz = R[2] * dx + R[5] * dy + R[8] * dz; }
-    bodyData.set([b.x, b.y, b.z, b.rc * (b.ghost ? 1 : (.4 + .6 * f)), star ? 5 : 2.2, c[0], c[1], c[2], lx, ly, lz, star ? 1 : 0], o);
+    bodyData.set([b.x, b.y, b.z, b.rc * (b.ghost ? 1 : (.4 + .6 * f)), star ? 5 : hole ? 3.2 : 2.2, c[0], c[1], c[2], lx, ly, lz, star ? 1 : hole ? 2 : 0], o);
   });
   pr = P.body; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP); gl.uniform2f(pr.u.uProj, cam.p00, cam.p11);
   gl.bindVertexArray(bodyVAO); gl.bindBuffer(gl.ARRAY_BUFFER, bodyBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bodyData.subarray(0, n * 12));
@@ -935,7 +978,7 @@ glc.addEventListener('pointerdown', (e) => {
   const p = toSheet(e.clientX, e.clientY);
   if (!p || Math.hypot(p[0], p[1]) > SHEET_R - .2) return;
   if (B.length >= MAXB){ say('The sheet is full. Tap a world twice to lift it off.'); return; }
-  const g = mk(p[0], p[1], 0, 0, .002); g.ghost = true; g.held = true; g.fade = 1; refreshMasses();
+  const g = mk(p[0], p[1], 0, 0, GROW[0][1]); g.ghost = true; g.held = true; g.fade = 1; refreshMasses();
   B.push(g); grow = { id: e.pointerId, body: g, sx: e.clientX, sy: e.clientY, t0: now, aiming: false, x: e.clientX, y: e.clientY };
   dismissHint();
 });
@@ -990,7 +1033,7 @@ function pointerEnd(e){
     else {
       setRound(b);
       // a quick tap inside a planet's reach leaves a small moon there
-      if (quick){ const c = com(b); let near = false; for (const q of B) if (q !== b && !isStar(q) && Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(q.x - c.x, q.y - c.y) * Math.cbrt(q.me / (3 * c.M)) * .7) near = true; if (near){ b.m = .0006; refreshMasses(); setRound(b); } }
+      if (quick){ const c = com(b); let near = false; for (const q of B) if (q !== b && !isStellar(q) && Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(q.x - c.x, q.y - c.y) * Math.cbrt(q.me / (3 * c.M)) * .7) near = true; if (near){ b.m = .0006; refreshMasses(); setRound(b); } }
     }
     b.fade = 1; grow = null; aimPath = null; rel.n = 0; if (caption) caption.hold = false;
     settleFrame(); saveScene(); chime(b, false); currentSystem = ''; markPresets();
@@ -1007,7 +1050,8 @@ function aimVelocity(){
 }
 function updateGrow(now){
   const g = grow, b = g.body, t = (now - g.t0) / 1000;
-  if (!g.aiming){ b.m = Math.min(.6, .002 * Math.exp(2.05 * Math.max(0, t - .12))); refreshMasses(); }
+  if (!g.aiming){ g.age = (g.age || 0) + Math.min(.25, (now - (g.last || now)) / 1000); b.m = grownMass(g.age); refreshMasses(); }
+  g.last = now;
   caption = { text: KINDS[kindOf(b.m)].name, x: g.sx, y: g.sy, a: Math.min(1, Math.max(0, (t - .3) * 3)), hold: true };
   if (g.aiming){
     // look ahead: run a copy of the system forward with the new world thrown in
@@ -1049,7 +1093,7 @@ function pitchOf(b, c){
 }
 function audioFrame(){
   const c = AU.ctx; if (!c || S.sound !== 'on') return;
-  const t = c.currentTime, cm = com(), live = new Set(), planets = B.filter((b) => !b.ghost && !isStar(b));
+  const t = c.currentTime, cm = com(), live = new Set(), planets = B.filter((b) => !b.ghost && !isStellar(b));
   for (const b of planets){
     live.add(b.id);
     let v = AU.voices.get(b.id);
@@ -1087,10 +1131,10 @@ function tick(real){
   if (!paused){
     const adv = real * S.speed, n = Math.max(1, Math.min(40, Math.ceil(adv / .004))), dt = adv / n;
     for (let k = 0; k < n; k++){ stepGravity(dt); collide(); }
-    for (let k = B.length - 1; k >= 0; k--){ const b = B[k]; if (!b.held && Math.hypot(b.x, b.y) > 5.5 && B.length > 1){ removeBody(b); settleFrame(); } }
+    for (let k = B.length - 1; k >= 0; k--){ const b = B[k]; if (!b.held && Math.hypot(b.x, b.y) > 7 && B.length > 1){ removeBody(b); settleFrame(); } }
   } else accel();
   for (const b of B) if (b.fade < 1) b.fade = Math.min(1, b.fade + real * 1.8);
-  shapeBodies(); pressAll(); stepSheet(real);
+  shapeBodies(real); pressAll(); stepSheet(real);
 
   const c = com();
   for (const b of B){
