@@ -1,9 +1,9 @@
-// Stim Lab offline support, shared by the homepage and every app page.
+// The Lab offline support, shared by the homepage and every app page.
 // Pages are fetched fresh when you're online (so updates show up) and served from the cache when you're not.
 // When you add an app page, list it in CORE and bump the CACHE number.
 // DOOM's engine and shareware WAD (doom/, about 6.5 MB) are left out of CORE so the homepage stays light;
 // they're cached the first time you press Play, and bumping CACHE also refreshes them.
-const CACHE = 'artifacts-v49';
+const CACHE = 'artifacts-v50';
 const CORE = [
   './',
   './index.html',
