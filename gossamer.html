@@ -464,11 +464,16 @@ function pressAll(){
     b.lx = b.x; b.ly = b.y; b.lw = b.w; b.ls = b.s;
   }
 }
+// The sheet always steps in the same small slice of time, whatever the screen's frame rate. Letting
+// the slice follow each frame's length pumped energy in whenever frame times jumped around (an iPad
+// at 120 Hz with the odd slow frame), and the ripples grew without end.
+const SHEET_H = 1 / 240;
+let sheetAcc = 0;
 function stepSheet(dt){
-  // enough small steps to stay stable; on a slow frame the ripples just travel a little slower
-  const n = Math.max(1, Math.min(8, Math.ceil(S.wave * dt / DX / .6))), c2 = Math.min(.38, Math.pow(S.wave * dt / n / DX, 2));
-  const keep = 1 - (.0015 + S.settle * .03) / n * (dt * 60), home = Math.pow(TAU * S.spring * dt / n, 2);
-  for (let step = 0; step < n; step++){
+  sheetAcc = Math.min(sheetAcc + dt, SHEET_H * 12);   // at most 12 slices a frame; past that the ripples just travel a little slower
+  const c2 = Math.min(.38, Math.pow(S.wave * SHEET_H / DX, 2));
+  const keep = 1 - (.0015 + S.settle * .03) * SHEET_H * 60, home = Math.pow(TAU * S.spring * SHEET_H, 2);
+  for (; sheetAcc >= SHEET_H; sheetAcc -= SHEET_H){
     for (let j = 1; j < N - 1; j++){
       let k = j * N + 1;
       for (let i = 1; i < N - 1; i++, k++){
@@ -608,7 +613,7 @@ in vec3 vP; out vec4 o;
 // what the surface mirrors: a long soft light low on the far horizon, and a dim glow overhead
 vec3 room(vec3 R){
   float el = asin(clamp(R.z, -1., 1.)), az = R.y / max(length(R.xy), 1e-4);
-  float low = exp(-max(el, 0.) * 2.4) * smoothstep(-.3, .04, el), strip = exp(-pow((el - .3) / .2, 2.));
+  float low = exp(-max(el, 0.) * 2.4) * smoothstep(-.3, .04, el), sd = (el - .3) / .2, strip = exp(-sd * sd);
   float over = exp(-(1. - R.z) * 7.);
   return vec3(.92, .96, 1.) * (strip * .55 + low * .5) * smoothstep(-.5, .8, az) + uTint * (over * .2 + .02);
 }
@@ -621,7 +626,7 @@ void main(){
   // starlight, bent by the slope of the gel it passes through
   vec2 bend = (uViewR * vec3(g, 0.)).xy * uBend * alpha;
   vec3 col = sky(gl_FragCoord.xy + uPar - bend, bend * uDisp * .07) * (1. - uHaze * .08);
-  float nv = max(dot(n, V), 0.), fres = .05 + .95 * pow(1. - nv, 3.2);
+  float nv = max(dot(n, V), 0.), fres = .05 + .95 * pow(max(1. - nv, 0.), 3.2);
   // a breath of mist in the gel
   col += uTint * uHaze * .012 / max(nv, .3);
   // the mirrored light, tinted like a soap film where the gel is seen edge-on
