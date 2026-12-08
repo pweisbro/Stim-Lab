@@ -147,6 +147,14 @@ body.bare .ghost{display:grid}
 /* ---------- patch notes: shown under "What's new" in the crate panel. For each update, add one entry at the TOP
    with a new version number and a few plain lines. Players who had an older version get a one-line nudge to look. ---------- */
 const PATCH_NOTES = [
+  { v: '1.2', date: '8 Dec 2026', notes: [
+    'Slingshots: swing close past a planet you do not need and its pull flings you onward. A good one is called out with the speed you gained, and pays a little.',
+    'Only the ports you need catch you now. Everything else is there to swing around.',
+    'Fuel: steering burns it, so let gravity do the work. Ports refuel you for free, and the shipyard sells a bigger tank.',
+    'Four more suns to fly to, each with its own ports and resources. Jobs between suns pay far more, and time runs fast out in the deep between them.',
+    'New look: planets and suns are lit globes with weather, bands, ice and lava, and the camera frames wherever your route goes.',
+    'The route line glows on the water, marks about a second of flying per dot, and shows what each flyby will do to your speed. Arrows point to ports off screen.',
+    'Later shipyard levels ask for a resource from another sun.' ] },
   { v: '1.1', date: '7 Dec 2026', notes: [
     'Jobs: three at a time, listed top left. Each wants a resource from one port taken to another.',
     'Every port makes its own resource, and your hold carries more than one thing at once.',
@@ -161,7 +169,8 @@ const UPGRADES = [
   { key: 'steer', name: 'Thrusters', max: 4, what: 'Turn harder while steering', cost: (l) => 120 * Math.pow(2.4, l) },
   { key: 'hold', name: 'Hold', max: 3, what: 'Carry one more thing', cost: (l) => 160 * Math.pow(2.6, l) },
   { key: 'tractor', name: 'Tractor beam', max: 3, what: 'Ports you need catch you from farther out', cost: (l) => 140 * Math.pow(2.5, l) },
-  { key: 'drive', name: 'Drive', max: 4, what: 'Faster launches, and opens the next wormhole', cost: (l) => 250 * Math.pow(3, l) }
+  { key: 'drive', name: 'Drive', max: 4, what: 'Faster launches, and opens the next wormhole', cost: (l) => 250 * Math.pow(3, l) },
+  { key: 'tank', name: 'Fuel tank', max: 3, what: 'Steer for longer before running dry', cost: (l) => 110 * Math.pow(2.4, l) }
 ];
 const RANKS = [[0, 'Deckhand'], [4, 'Hauler'], [12, 'Navigator'], [28, 'Captain'], [55, 'Commodore'], [100, 'Tidewalker']];
 /* ---------- settings: one table drives the Look panel, saving and the defaults. To add a setting, add a row. ---------- */
@@ -194,7 +203,7 @@ const ease = (u) => u * u * (3 - 2 * u);
 /* ---------- the scales. Each one is the same game drawn bigger: things circle a centre, and you haul between them.
    The story is that a faster drive makes everything seem to circle faster, so even a galaxy visibly turns. ---------- */
 const TIERS = [
-  { name: 'Star system', unit: '1 AU', kind: 'planet', center: 'sun', pal: ['#ffb38a', '#9dffd6', '#9fc2ff', '#ffe6a3', '#b7f0ff'],
+  { name: 'Home stars', unit: '1 AU', kind: 'planet', center: 'sun', pal: ['#ffb38a', '#9dffd6', '#9fc2ff', '#ffe6a3', '#b7f0ff'],
     goods: ['Ice', 'Ore', 'Grain', 'Fuel', 'Glass', 'Spice', 'Tools'] },
   { name: 'Star cluster', unit: '1 light-year', kind: 'star', center: 'core', home: "Haven's star", pal: ['#ffd9a0', '#ffb08a', '#bfd6ff', '#fff3c9', '#ff9a8a', '#a9c8ff'],
     goods: ['Starlight', 'Plasma', 'Alloys', 'Seeds', 'Maps', 'Songs', 'Relics'] },
@@ -207,15 +216,21 @@ const TIERS = [
 ];
 const GM = 5e-3, TILT = .72, STEP = 1 / 40, VCAP = .11;   // arrive slower than VCAP to land; faster and you skim past
 const SYL = ['ka', 've', 'lo', 'ri', 'an', 'tu', 'me', 'sha', 'do', 'el', 'ny', 'or', 'ix', 'ba', 'th', 'ume', 'za', 'qui', 'no', 'ar'];
+const EXTRA_GOODS = ['Amber', 'Salt', 'Copper', 'Silk', 'Moss', 'Coral', 'Resin', 'Flint', 'Honey', 'Pearl', 'Tin', 'Clay', 'Ink', 'Wool', 'Lenses', 'Reeds'];
+const NEIGHBOURS = [   // the other suns of the first scale: where they sit, how heavy they are (the home sun is 1) and their colour
+  { name: 'Tavi', x: 4.6, y: -1.9, gm: .7, col: '#ffb070', size: 9 }, { name: 'Oruma', x: -3.9, y: -3.3, gm: 1.5, col: '#bcd4ff', size: 15 },
+  { name: 'Kesh', x: -4.9, y: 2.7, gm: .5, col: '#ff8a6a', size: 8 }, { name: 'Lumen', x: 3.3, y: 4.2, gm: 1, col: '#fff3c9', size: 11 } ];
 function makeName(r){ let s = ''; const n = 2 + Math.floor(r() * 2); for (let i = 0; i < n; i++) s += SYL[Math.floor(r() * SYL.length)]; return s[0].toUpperCase() + s.slice(1); }
 
+const TYPE_COL = [['#b9a48c', '#c9b8a8'], ['#8fd0ff', '#9dffd6'], ['#ffdca0', '#d8b4ff', '#9fd8c8'], ['#cfefff'], ['#ff8a5a']];   // rock, living world, gas giant, ice, lava
 function makeLevel(tier){
   const T = TIERS[tier], rnd = rng(77 + tier * 131), bodies = [], rocks = [];
+  const stars = [{ name: tier ? '' : 'Home sun', x: 0, y: 0, gm: GM, col: '#fff0cf', size: 12, seed: 1 }];
   if (tier === 0){
-    bodies.push({ name: 'Cinder', r: .2, size: 3, ph: 1.2, col: '#ffb38a' }, { name: 'Verdance', r: .35, size: 4.4, ph: 3.9, col: '#9dffd6', moons: [{ d: .03, per: 5 }] },
-      { name: 'Relay', r: .47, size: 2, ph: .3, station: true }, { name: 'Haven', r: .6, size: 4, ph: 5.2, col: '#9fc2ff' },
-      { name: 'Jovan', r: .8, size: 7, ph: 2.5, col: '#ffe6a3', ring: true, moons: [{ d: .042, per: 6 }, { d: .062, per: 11 }] },
-      { name: 'Kettle', r: .95, size: 2, ph: 4.4, station: true }, { name: 'Glacia', r: 1.1, size: 5.4, ph: .9, col: '#b7f0ff' });
+    bodies.push({ name: 'Cinder', r: .2, size: 3, ph: 1.2, col: '#ff8a5a', type: 4, seed: 3 }, { name: 'Verdance', r: .35, size: 4.4, ph: 3.9, col: '#9dffd6', type: 1, seed: 11, moons: [{ d: .03, per: 5 }] },
+      { name: 'Relay', r: .47, size: 2, ph: .3, station: true }, { name: 'Haven', r: .6, size: 4, ph: 5.2, col: '#9fc2ff', type: 1, seed: 27 },
+      { name: 'Jovan', r: .8, size: 7, ph: 2.5, col: '#ffe6a3', type: 2, seed: 5, ring: true, moons: [{ d: .042, per: 6 }, { d: .062, per: 11 }] },
+      { name: 'Kettle', r: .95, size: 2, ph: 4.4, station: true }, { name: 'Glacia', r: 1.1, size: 5.4, ph: .9, col: '#b7f0ff', type: 3, seed: 8 });
     for (const f of [{ r: .7, w: .05, a0: .6, span: 1.0, n: 80 }, { r: 1.02, w: .05, a0: 3.0, span: .8, n: 70 }])
       for (let i = 0; i < f.n; i++){ const u = rnd() + rnd() - 1; rocks.push({ r: f.r + u * f.w, a: f.a0 + (rnd() + rnd()) * .5 * f.span, s: .4 + rnd() * .9 }); }
   } else {
@@ -225,26 +240,38 @@ function makeLevel(tier){
     else for (let i = 0; i < 150; i++){ const c = Math.floor(rnd() * 3); rocks.push({ r: .3 + c * .3 + (rnd() + rnd() - 1) * .12, a: c * 2.1 + (rnd() + rnd()) * .6, s: .4 + rnd() * 1.2 }); }
   }
   if (tier < TIERS.length - 1) bodies.push({ name: 'Wormhole', r: 1.3, size: 5, ph: rnd() * TAU, gate: true, col: '#b9a6ff' });
-  const ports = [];
-  bodies.forEach((b, i) => { b.per = TAU * Math.sqrt(b.r * b.r * b.r / GM); b.rc = b.gate ? .09 : .065 + b.size * .004; if (!b.gate) ports.push(i); });
-  const n = ports.length;
-  ports.forEach((bi, k) => { bodies[bi].makes = T.goods[k]; bodies[bi].sendTo = ports[(k - 3 + n) % n]; });
-  rocks.forEach((k) => k.per = k.rigid || TAU * Math.sqrt(k.r * k.r * k.r / GM));
-  const npcs = [];
-  for (let i = 0; i < 8; i++) npcs.push({ at: ports[i % n], state: 'orbit', until: 1 + rnd() * 14, a: rnd() * TAU, trail: [], x: 0, y: 0, h: 0, boost: 0 });
-  return { tier, T, bodies, rocks, ports, npcs, rnd, gate: bodies.findIndex((b) => b.gate), home: bodies.findIndex((b) => b.home) };
+  // the neighbouring suns, each with a few ports of its own, far across the water
+  if (tier === 0) NEIGHBOURS.forEach((nb, k) => {
+    const st = k + 1, count = 3 + k % 2; stars.push({ name: nb.name, x: nb.x, y: nb.y, gm: GM * nb.gm, col: nb.col, size: nb.size, seed: 7 + k * 5 });
+    for (let j = 0; j < count; j++){ const r = .24 + j * .2 + (rnd() - .5) * .05;
+      if (j === 1 && k % 2 === 0) bodies.push({ name: makeName(rnd) + ' Dock', r, size: 2, ph: rnd() * TAU, station: true, st });
+      else { const type = (k * 2 + j * 3 + Math.floor(rnd() * 2)) % 5, pal = TYPE_COL[type]; bodies.push({ name: makeName(rnd), r, size: type === 2 ? 5.5 + rnd() * 2 : 3 + rnd() * 2, ph: rnd() * TAU, st, type, seed: rnd() * 40, col: pal[Math.floor(rnd() * pal.length)], ring: type === 2 && rnd() < .5 }); } }
+    for (let i = 0; i < 36; i++) rocks.push({ r: .24 + count * .2 + (rnd() + rnd() - 1) * .05, a: rnd() * TAU, s: .4 + rnd() * .9, st });
+  });
+  const ports = [], goods = T.goods.concat(EXTRA_GOODS);
+  stars.forEach((q) => q.ext = .1);
+  bodies.forEach((b, i) => { b.st = b.st || 0; const q = stars[b.st]; b.sx = q.x; b.sy = q.y; q.ext = Math.max(q.ext, b.r + .08);
+    b.per = TAU * Math.sqrt(b.r * b.r * b.r / q.gm); b.rc = b.gate ? .09 : .065 + b.size * .004;
+    b.m = b.gate ? GM * .02 : b.station ? GM * .004 : GM * .06 * b.size / 5;          // heavy enough to bend a flight right round
+    b.soi = b.gate || b.station ? 0 : .06 + b.size * .018;                              // how close counts as a flyby
+    if (!b.gate) ports.push(i); });
+  ports.forEach((bi, k) => { bodies[bi].makes = goods[k % goods.length]; });
+  rocks.forEach((k) => { const q = stars[k.st || 0]; k.sx = q.x; k.sy = q.y; k.per = k.rigid || TAU * Math.sqrt(k.r * k.r * k.r / q.gm); });
+  const npcs = [], hp = ports.filter((i) => !bodies[i].st);
+  for (let i = 0; i < 8; i++) npcs.push({ at: hp[i % hp.length], state: 'orbit', until: 1 + rnd() * 14, a: rnd() * TAU, trail: [], x: 0, y: 0, h: 0, boost: 0 });
+  return { tier, T, bodies, rocks, ports, hp, npcs, rnd, stars, R: tier ? 1.85 : 8.8, open: false, gate: bodies.findIndex((b) => b.gate), home: bodies.findIndex((b) => b.home) };
 }
-const bodyPos = (b, t) => { const a = b.ph + TAU * t / b.per; return [Math.cos(a) * b.r, Math.sin(a) * b.r, a]; };
+const bodyPos = (b, t) => { const a = b.ph + TAU * t / b.per; return [b.sx + Math.cos(a) * b.r, b.sy + Math.sin(a) * b.r, a]; };
 const bodyVel = (b, a) => { const w = TAU / b.per * b.r; return [-Math.sin(a) * w, Math.cos(a) * w]; };
 
 /* ---------- game state ---------- */
-const freshGame = () => ({ tier: 0, credits: 0, drive: 0, at: 3, deliveries: 0, seen: false, hold: [], jobs: [], up: { steer: 0, hold: 0, tractor: 0 }, clock: 0, notes: PATCH_NOTES[0].v });
+const freshGame = () => ({ tier: 0, credits: 0, drive: 0, at: 3, deliveries: 0, seen: false, hold: [], jobs: [], up: { steer: 0, hold: 0, tractor: 0, tank: 0 }, fuel: 100, slings: 0, clock: 0, notes: PATCH_NOTES[0].v });
 let G = freshGame(), nudge = false;
 try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (o && typeof o.tier === 'number' && TIERS[o.tier]){ const up = Object.assign(G.up, o.up || {}); G = Object.assign(G, o, { up }); delete G.cargo;
     if (!Array.isArray(G.hold)) G.hold = []; if (!Array.isArray(G.jobs)) G.jobs = []; nudge = o.notes !== PATCH_NOTES[0].v; G.notes = PATCH_NOTES[0].v; } } catch (e) {}
 const saveGame = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} };
 let L = makeLevel(G.tier), t = 30;
-const ship = { mode: 'orbit', body: 0, a: 0, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, h: 0, trail: [], boost: 0, cleared: false, age: 0, tow: 0 };
+const ship = { mode: 'orbit', body: 0, a: 0, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, h: 0, trail: [], boost: 0, cleared: false, age: 0, tow: 0, far: 0, si: -1, hh: STEP, ev: null, ns: 0, dn: -1 };
 const rings = [];           // ripples in the water: {x, y, t0, s}
 let charge = 0, holding = false, aim = null, preview = null, reveal = 0, trans = null, zf = 1, fade = 0;
 const lvl = (k) => k === 'drive' ? G.drive : G.up[k] || 0;
@@ -252,7 +279,11 @@ const cap = () => 2 + lvl('hold');
 const count = (good) => G.hold.filter((g) => g === good).length;
 const rank = () => { let r = 0; RANKS.forEach((x, i) => { if (G.deliveries >= x[0]) r = i; }); return r; };
 // what the next level of an upgrade costs: credits, plus a resource from this scale's ports
-function price(u){ const l = lvl(u.key), k = UPGRADES.indexOf(u), gi = (k * 2 + l * 3 + 1) % 7; return { credits: Math.round(u.cost(l)), good: L.T.goods[gi], n: l < 2 ? 1 : 2, port: L.bodies[L.ports[gi]].name }; }
+// a port's name, with its sun when that is not the one you are at
+const place = (i) => { const b = L.bodies[i], here = L.bodies[G.at] ? L.bodies[G.at].st : 0; return b.name + (b.st !== here ? ' (' + L.stars[b.st].name + ')' : ''); };
+// later levels send you to another sun for the part
+function price(u){ const l = lvl(u.key), k = UPGRADES.indexOf(u); let gi = (k * 2 + l * 3 + 1) % 7; if (L.ports.length > 7 && l >= 2) gi = 7 + (k * 3 + l * 5) % (L.ports.length - 7);
+  return { credits: Math.round(u.cost(l)), good: L.bodies[L.ports[gi]].makes, n: l < 2 ? 1 : 2, port: place(L.ports[gi]) }; }
 const canBuy = (u) => { if (lvl(u.key) >= u.max) return false; const c = price(u); return G.credits >= c.credits && count(c.good) >= c.n; };
 function buy(u){
   if (!canBuy(u) || ship.mode !== 'orbit') return; const c = price(u);
@@ -263,11 +294,13 @@ function buy(u){
 }
 /* jobs: three open at a time. Each wants n of one port's resource taken to another port. */
 function newJob(from){
+  const cur = L.bodies[ship.body] ? L.bodies[ship.body].st : 0, loc = L.ports.filter((i) => L.bodies[i].st === cur), far = L.ports.filter((i) => L.bodies[i].st !== cur), pick = (a) => a[Math.floor(Math.random() * a.length)];
   for (let tries = 0; tries < 30; tries++){
-    const f = from !== undefined ? from : L.ports[Math.floor(Math.random() * L.ports.length)], to = L.ports[Math.floor(Math.random() * L.ports.length)];
+    const f = from !== undefined ? from : pick(loc), to = far.length && G.deliveries >= 3 && Math.random() < .3 ? pick(far) : pick(loc);
     if (f === to || G.jobs.some((j) => j.from === f && j.to === to)) { if (tries > 20) from = undefined; continue; }
     const A = L.bodies[f], B = L.bodies[to], n = cap() >= 3 && Math.random() < .3 ? 2 : 1, rush = from === undefined && G.deliveries > 1 && Math.random() < .34;
-    return { good: A.makes, from: f, to, n, pay: Math.round((40 + 130 * Math.abs(A.r - B.r)) * Math.pow(3, G.tier) * n / 5) * 5, rush: rush ? Math.round(45 + 70 * Math.abs(A.r - B.r)) : 0, t0: -1 };
+    const D = A.st === B.st ? 0 : Math.hypot(A.sx - B.sx, A.sy - B.sy), base = D ? 140 + 85 * D : 40 + 130 * Math.abs(A.r - B.r);   // between suns pays far more
+    return { good: A.makes, from: f, to, n, pay: Math.round(base * Math.pow(3, G.tier) * n / 5) * 5, rush: rush ? Math.round(D ? 75 + 9 * D : 45 + 70 * Math.abs(A.r - B.r)) : 0, t0: -1 };
   }
   return null;
 }
@@ -287,57 +320,70 @@ function markWants(){
   for (const j of G.jobs){ if (count(j.good) >= j.n) L.bodies[j.to].want = 2; else if (G.hold.length < cap() && !L.bodies[j.from].want) L.bodies[j.from].want = 1; }
   for (const u of UPGRADES) if (lvl(u.key) < u.max){ const c = price(u), b = L.bodies.find((x) => x.makes === c.good); if (b && !b.want && G.credits >= c.credits && count(c.good) < c.n && G.hold.length < cap() - 1) b.want = 1; }
   if (L.gate >= 0 && G.drive > G.tier) L.bodies[L.gate].want = 1;
+  L.open = !L.bodies.some((b) => b.want && !b.gate);   // nothing is wanted anywhere: then any port will take you
 }
-const vMax = () => .052 * (1 + .08 * G.drive);
+const vMax = () => .065 * (1 + .08 * G.drive);
+const tankMax = () => 100 + 45 * lvl('tank');
 const money = (n) => '◆ ' + Math.round(n).toLocaleString('en-US');
 
 function park(i){
   if (!L.bodies[i]) i = L.ports[0];
-  ship.mode = 'orbit'; ship.body = i; ship.cleared = false; ship.boost = 0; G.at = i;
+  ship.mode = 'orbit'; ship.body = i; ship.cleared = false; ship.boost = 0; G.at = i; G.fuel = tankMax();
   const b = L.bodies[i];
   fillJobs(G.deliveries || b.gate ? undefined : i); loadFor(i); markWants();
 }
 park(G.at);
 
 /* ---------- flight: the star and every body pull on the ship; the same step runs the real flight and the aiming line ---------- */
-function simStep(s, tt, tx, ty, pass){   // pass: steering through, so only the delivery port may catch the ship
-  const r2 = s.x * s.x + s.y * s.y + 2.5e-3, r = Math.sqrt(r2);
-  let ax = -GM * s.x / (r2 * r), ay = -GM * s.y / (r2 * r), hit = -1;
-  for (let i = 0; i < L.bodies.length; i++){
-    const b = L.bodies[i], a = b.ph + TAU * tt / b.per, dx = Math.cos(a) * b.r - s.x, dy = Math.sin(a) * b.r - s.y, d2 = dx * dx + dy * dy, e2 = d2 + 4e-4, d = Math.sqrt(e2);
-    const m = GM * .012 * b.size / 5 * (b.gate ? 2 : 1); ax += m * dx / (e2 * d); ay += m * dy / (e2 * d);
-    const rc = b.rc * (b.want ? 1.5 + .3 * lvl('tractor') : 1);
-    if (d2 < rc * rc * 6.25 && (i !== s.from || s.cleared) && (!pass || b.want)){
-      // close to a port the current reels the ship in: it is pulled toward the port's own speed plus a gentle drift inward
-      const wv = TAU / b.per * b.r, dd = Math.sqrt(d2) + 1e-6, bx = -Math.sin(a) * wv, by = Math.cos(a) * wv, ix = bx + dx / dd * .07, iy = by + dy / dd * .07, kd = Math.min(1, 4.5 * STEP * (1 - Math.sqrt(d2) / (rc * 2.5)));
+function simStep(s, tt, tx, ty){
+  const h = s.hh || STEP, v2 = s.vx * s.vx + s.vy * s.vy;
+  let ax = 0, ay = 0, hit = -1, dn = 1e9, ns = 0, pot = 0;
+  for (let k = 0; k < L.stars.length; k++){ const q = L.stars[k], dx = q.x - s.x, dy = q.y - s.y, r2 = dx * dx + dy * dy + 2.5e-3, r = Math.sqrt(r2);
+    ax += q.gm * dx / (r2 * r); ay += q.gm * dy / (r2 * r); pot -= q.gm / r; if (r - q.ext < dn){ dn = r - q.ext; ns = k; } }
+  const E = v2 / 2 + pot;   // the ship's energy around the suns: a slingshot is a flyby that raises it
+  if (dn < .4) for (let i = 0; i < L.bodies.length; i++){
+    const b = L.bodies[i]; if (b.st !== ns) continue;
+    const a = b.ph + TAU * tt / b.per, bx = b.sx + Math.cos(a) * b.r, by = b.sy + Math.sin(a) * b.r, dx = bx - s.x, dy = by - s.y, d2 = dx * dx + dy * dy, e2 = d2 + 1.5e-4, d = Math.sqrt(e2);
+    let m = b.m;
+    if (i === s.from){ if (d2 > s.far) s.far = d2; m *= clamp((Math.sqrt(s.far) - 2 * b.rc) / (3 * b.rc), 0, 1); if (s.far > b.rc * b.rc * 9) s.cleared = true; }   // the port you left lets go of you gently
+    ax += m * dx / (e2 * d); ay += m * dy / (e2 * d);
+    const want = b.want || L.open, rc = b.rc * (1.5 + .3 * lvl('tractor')) * (L.bodies[s.from].st !== b.st ? 2 : 1);   // arriving from another sun, the port reaches out twice as far
+    if (want && d2 < rc * rc * 6.25 && (i !== s.from || s.cleared)){
+      // close to a port you need, the current reels the ship in: it is pulled toward the port's own speed plus a gentle drift inward
+      const wv = TAU / b.per * b.r, dd = Math.sqrt(d2) + 1e-6, vx = -Math.sin(a) * wv, vy = Math.cos(a) * wv, ix = vx + dx / dd * .07, iy = vy + dy / dd * .07, kd = Math.min(1, 4.5 * STEP * (1 - Math.sqrt(d2) / (rc * 2.5)));
       s.vx += (ix - s.vx) * kd; s.vy += (iy - s.vy) * kd;
-      if (d2 < rc * rc && Math.hypot(s.vx - bx, s.vy - by) < VCAP) hit = i;
-    } if (i === s.from && d2 > b.rc * b.rc * 9) s.cleared = true;
+      if (d2 < rc * rc && Math.hypot(s.vx - vx, s.vy - vy) < VCAP) hit = i;
+    }
+    if (b.soi && !want && (i !== s.from || s.cleared)){
+      if (d2 < b.soi * b.soi){ if (s.si !== i){ s.si = i; s.e0 = E; s.v0 = Math.sqrt(v2) || 1e-6; s.dm = 1e9; } if (d2 < s.dm){ s.dm = d2; s.mx = bx; s.my = by; } }
+      else if (s.si === i){ s.si = -1; s.ev = { i, x: s.mx, y: s.my, gain: Math.sqrt(Math.max(0, s.v0 * s.v0 + 2 * (E - s.e0))) / s.v0 - 1 }; }
+    }
   }
   if (tx || ty){ ax += tx; ay += ty; }
-  s.vx += ax * STEP; s.vy += ay * STEP; s.x += s.vx * STEP; s.y += s.vy * STEP;
-  if (s.x * s.x + s.y * s.y > 1.85 * 1.85) return -3;   // off the edge
+  // arriving at another sun, its tide slows you until you are held in its system instead of shooting through
+  if (dn < .25 && L.bodies[s.from].st !== ns){ const q = L.stars[ns], vc = 1.1 * Math.sqrt(q.gm / (dn + q.ext + .05)); if (v2 > vc * vc){ s.vx *= 1 - 2.5 * h; s.vy *= 1 - 2.5 * h; } }
+  s.vx += ax * h; s.vy += ay * h; s.x += s.vx * h; s.y += s.vy * h;
+  s.ns = ns; s.dn = dn; s.hh = L.stars.length > 1 ? STEP * (1 + 7 * clamp(dn - .5, 0, 1)) : STEP;   // out between the stars, time runs fast
+  if (s.x * s.x + s.y * s.y > L.R * L.R) return -3;   // off the edge
   return hit;
 }
 function launchState(power){
-  const b = L.bodies[ship.body], p = bodyPos(b, t), v = bodyVel(b, p[2]), rp = b.rc * .45, sp = vMax() * power;
+  const b = L.bodies[ship.body], p = bodyPos(b, t), v = bodyVel(b, p[2]), rp = b.rc * .7, sp = vMax() * power;
   const c = Math.cos(ship.a), n = Math.sin(ship.a), dx = aim ? c : -n, dy = aim ? n : c;   // dragged: straight out along the aim. Space: off the tangent
-  return { x: p[0] + c * rp, y: p[1] + n * rp, vx: v[0] + dx * sp, vy: v[1] + dy * sp, from: ship.body, cleared: false };
+  return { x: p[0] + c * rp, y: p[1] + n * rp, vx: v[0] + dx * sp, vy: v[1] + dy * sp, from: ship.body, cleared: false, far: 0, si: -1, hh: STEP, ev: null, ns: b.st, dn: -1 };
 }
-function makePreview(){
-  const s = launchState(charge), pts = [s.x, s.y]; let tt = t, end = -1;
-  for (let i = 0; i < 1100; i++){ const r = simStep(s, tt, 0, 0); tt += STEP; if (i % 3 === 2) pts.push(s.x, s.y); if (r !== -1){ end = r; break; } }
-  return { pts, end, t: tt };
+function runPreview(s, tt, steps, faint){
+  const pts = [s.x, s.y], evs = []; let end = -1;
+  for (let i = 0; i < steps; i++){ const h0 = s.hh || STEP, r = simStep(s, tt, 0, 0); tt += h0; if (i % 3 === 2) pts.push(s.x, s.y); if (s.ev){ evs.push(s.ev); s.ev = null; } if (r !== -1){ end = r; break; } }
+  return { pts, evs, end, t: tt, faint };
 }
-function coastPreview(){
-  const s = { x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy, from: ship.from, cleared: ship.cleared, dest: ship.dest }, pts = [s.x, s.y]; let tt = t - acc, end = -1;
-  for (let i = 0; i < 520; i++){ const r = simStep(s, tt, 0, 0, holding); tt += STEP; if (i % 3 === 2) pts.push(s.x, s.y); if (r !== -1){ end = r; break; } }
-  return { pts, end, t: tt, faint: true };
-}
+const makePreview = () => runPreview(launchState(charge), t, 1100, false);
+const coastPreview = () => runPreview({ x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy, from: ship.from, cleared: ship.cleared, far: ship.far, si: ship.si, e0: ship.e0, v0: ship.v0, dm: ship.dm, mx: ship.mx, my: ship.my, hh: ship.hh, ev: null }, t, 520, true);
 function launch(){
   const s = launchState(charge);
-  Object.assign(ship, { mode: 'coast', x: s.x, y: s.y, px: s.x, py: s.y, vx: s.vx, vy: s.vy, from: ship.body, cleared: false, age: 0, boost: 1 });
-  rings.push({ x: s.x, y: s.y, t0: t, s: 1 }); sfx('launch'); G.seen = true; setHint(G.deliveries < 2 ? 'Flying: drag to steer. Let go near a port to land there.' : '');
+  Object.assign(ship, s, { mode: 'coast', px: s.x, py: s.y, age: 0, boost: 1 });
+  rings.push({ x: s.x, y: s.y, t0: t, s: 1 }); sfx('launch'); G.seen = true;
+  setHint(G.deliveries < 2 ? 'Flying: drag to steer (it burns fuel). Only the ports you need will catch you.' : G.deliveries < 6 && !G.slings ? 'Tip: swing close past a planet you do not need. It flings you onward for free.' : '');
 }
 function arrive(i){
   const b = L.bodies[i], p = bodyPos(b, t);
@@ -376,10 +422,10 @@ function stepNpcs(){
   for (let k = 0; k < n; k++){
     const sh = L.npcs[k]; let p;
     if (sh.state === 'orbit'){
-      const b = L.bodies[sh.at], bp = bodyPos(b, t), pr = b.rc * .32;
+      const b = L.bodies[sh.at], bp = bodyPos(b, t), pr = b.rc * .6;
       sh.a += .05; sh.boost = .1; p = [bp[0] + Math.cos(sh.a) * pr, bp[1] + Math.sin(sh.a) * pr];
       if (t > sh.until){
-        let to; do { to = L.ports[Math.floor(L.rnd() * L.ports.length)]; } while (to === sh.at);
+        let to; do { to = L.hp[Math.floor(L.rnd() * L.hp.length)]; } while (to === sh.at);
         const A = b, B = L.bodies[to];
         sh.T = 7 + 14 * Math.abs(A.r - B.r) + 3 * L.rnd(); sh.a0 = bp[2]; sh.r0 = A.r; sh.r1 = B.r;
         let da = (bodyPos(B, t + sh.T)[2] - sh.a0) % TAU; if (da < 0) da += TAU; if (da < .55 * Math.PI) da += TAU;
@@ -394,10 +440,16 @@ function stepNpcs(){
   }
 }
 
-let acc = 0, destPulse = 0;
+let acc = 0, destPulse = 0, vt = 0;   // vt: a clock for the water and lights that never speeds up
+function slung(ev){
+  const b = L.bodies[ev.i], pc = Math.round(ev.gain * 100); if (pc < 4) return;
+  const bonus = Math.round(pc * .5 * Math.pow(3, G.tier)); G.credits += bonus; G.slings = (G.slings || 0) + 1;
+  toast('Slingshot off ' + b.name + ': ' + pc + '% faster  +' + money(bonus)); sfx('sling'); rings.push({ x: ev.x, y: ev.y, t0: t, s: .8 }); hud();
+}
 function update(dt){
+  vt += dt;
   if (holding && ship.mode === 'orbit' && !trans) dt *= .2;      // time slows while you aim
-  t += dt;
+  if (ship.mode !== 'coast') t += dt;                             // in flight, time moves with the ship's own steps (faster out between the stars)
   if (trans){
     trans.u += dt / 1.1;
     if (trans.u >= 1 && !trans.swapped){ swapLevel(trans.dir); trans.swapped = true; }
@@ -406,25 +458,29 @@ function update(dt){
   if (trans){ const u = trans.u < 1 ? ease(trans.u) : 1 - ease(trans.u - 1), out = trans.u < 1 ? trans.dir > 0 : trans.dir < 0; zf = out ? Math.pow(.05, u) : Math.pow(9, u); fade = u; } else { zf = 1; fade = 0; }
   stepNpcs();
   if (ship.mode === 'orbit'){
-    const b = L.bodies[ship.body], p = bodyPos(b, t), rp = b.rc * .45;
+    const b = L.bodies[ship.body], p = bodyPos(b, t), rp = b.rc * .7;
     if (aim && holding) ship.a = aim.a; else ship.a += dt * 2.1;
     ship.x = p[0] + Math.cos(ship.a) * rp; ship.y = p[1] + Math.sin(ship.a) * rp; ship.px = ship.x; ship.py = ship.y;
     ship.h = ship.a + (aim && holding ? 0 : Math.PI / 2); ship.boost = Math.max(.1, ship.boost - dt);
     if (holding && !trans){ charge = aim ? aim.p : Math.min(1, charge + dt / 1.3); preview = charge > .08 ? makePreview() : null; } else { charge = 0; preview = null; }
   } else if (ship.mode === 'coast'){
-    acc += dt; ship.boost = Math.max(holding ? 1 : .25, ship.boost - dt * .9);
+    acc += dt; ship.boost = Math.max(holding && G.fuel > 0 ? 1 : .25, ship.boost - dt * .9);
     while (acc >= STEP){
       acc -= STEP; ship.px = ship.x; ship.py = ship.y; ship.age += STEP;
       let tx = 0, ty = 0;
-      if (holding){ if (aim && aim.p > 0){ const th = .03 * (1 + .3 * lvl('steer')); tx = Math.cos(aim.a) * th; ty = Math.sin(aim.a) * th;
+      if (holding && G.fuel > 0){
+        if (aim && aim.p > 0){ const th = .03 * (1 + .3 * lvl('steer')); tx = Math.cos(aim.a) * th; ty = Math.sin(aim.a) * th; G.fuel -= 10 * STEP;
           // steering also swings the ship's heading toward the finger, so it turns instead of only being pushed
           const va = Math.atan2(ship.vy, ship.vx), sp = Math.hypot(ship.vx, ship.vy); let d = aim.a - va; d = Math.atan2(Math.sin(d), Math.cos(d));
-          const na = va + clamp(d, -1, 1) * (1.1 + .55 * lvl('steer')) * STEP; ship.vx = Math.cos(na) * sp; ship.vy = Math.sin(na) * sp; } else { const v = Math.hypot(ship.vx, ship.vy) || 1; tx = ship.vx / v * .014; ty = ship.vy / v * .014; } }
-      const r = simStep(ship, t - acc, tx, ty, holding);
+          const na = va + clamp(d, -1, 1) * (1.1 + .55 * lvl('steer')) * STEP; ship.vx = Math.cos(na) * sp; ship.vy = Math.sin(na) * sp; } else { const v = Math.hypot(ship.vx, ship.vy) || 1; tx = ship.vx / v * .014; ty = ship.vy / v * .014; G.fuel -= 4 * STEP; }
+        if (G.fuel <= 0){ G.fuel = 0; toast('Out of fuel. Ride the gravity, or call a tow.'); }
+      }
+      const h0 = ship.hh || STEP, r = simStep(ship, t, tx, ty); t += h0;
+      if (ship.ev){ slung(ship.ev); ship.ev = null; }
       if (r >= 0){ arrive(r); break; }
-      if (r === -3 || ship.age > 80){ towBack('Drifted off the edge.'); break; }
+      if (r === -3 || ship.age > 100){ towBack(r === -3 ? 'Drifted off the edge.' : 'Adrift too long.'); break; }
     }
-    ship.h = holding && aim && aim.p > 0 ? aim.a : Math.atan2(ship.vy, ship.vx);
+    ship.h = holding && G.fuel > 0 && aim && aim.p > 0 ? aim.a : Math.atan2(ship.vy, ship.vx);
     preview = ship.mode === 'coast' ? coastPreview() : null;
   } else {
     ship.tow += dt; if (ship.tow > 1.3){ ship.trail.length = 0; park(ship.from); refresh(); }
@@ -454,11 +510,66 @@ if (gl){
   prog = gl.createProgram();
   gl.attachShader(prog, mk(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
   gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, `precision highp float;
-    varying vec2 uv; uniform sampler2D uS, uH; uniform vec2 uPx, uC, uSc; uniform float uT, uAmt, uRe, uMurk, uBr;
+    varying vec2 uv; uniform sampler2D uS, uH; uniform vec2 uPx, uC, uSc, uRes; uniform float uT, uAmt, uRe, uMurk, uBr, uNB, uNS;
+    uniform vec4 uB[12], uBc[12], uSn[8]; uniform vec3 uSnC[8], uNav;
     float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
     float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.2); a *= .5; } return s; }
+    // suns: a boiling surface that darkens toward the limb, sunspots, and a ragged corona
+    vec3 suns(vec2 px, vec3 bg){
+      for (int i = 0; i < 8; i++){
+        if (float(i) >= uNS) break;
+        vec4 s = uSn[i]; vec2 d = px - s.xy; float r = s.z, rr = length(d) / r; if (rr > 9.) continue;
+        vec3 col = uSnC[i]; vec2 dir = d / (length(d) + 1e-4);
+        float rays = fbm(dir * 2.6 + vec2(s.w * 3.1, rr * .45 - uT * .06));
+        float cor = exp(-max(rr - 1., 0.) * (1.5 + rays * 2.2)) * .6 + .1 / (1. + rr * rr * .5);
+        bg += mix(col, vec3(1.), .25) * cor * smoothstep(.9, 1.02, rr) * smoothstep(9., 5., rr);
+        if (rr < 1.03){
+          float mu = sqrt(max(0., 1. - rr * rr)); vec2 q = d / r * (1.15 + .6 * (1. - mu)) + s.w;
+          float g1 = fbm(q * 4. + vec2(uT * .035, -uT * .028)), g2 = fbm(q * 12. - vec2(uT * .08, uT * .06));
+          float gran = .55 + .55 * g2 + .3 * g1, spot = smoothstep(.27, .21, fbm(q * 2.3 + vec2(uT * .01, 4.)));
+          vec3 c = mix(col * vec3(1., .5, .22), mix(col, vec3(1.), .6), clamp(gran * (.38 + .62 * mu), 0., 1.)) * (1.3 - spot * .45);
+          bg = mix(bg, c, smoothstep(1.03, .96, rr));
+        }
+      }
+      return bg;
+    }
+    // planets: globes lit from their own sun, each kind with its own surface
+    vec3 planets(vec2 px, vec3 bg){
+      for (int i = 0; i < 12; i++){
+        if (float(i) >= uNB) break;
+        vec4 b = uB[i]; vec2 d = px - b.xy; float r = b.z;
+        if (abs(d.x) > r * 2.5 || abs(d.y) > r * 2.5) continue;
+        float w0 = b.w, la = floor(w0 / 16.); w0 -= la * 16.; float ring = step(7.5, w0), ty = w0 - ring * 8.; la *= 6.2831853 / 1024.;
+        vec3 Ld = normalize(vec3(cos(la), sin(la), .5)), col = uBc[i].rgb; float seed = uBc[i].a, rr = length(d) / r, aa = 1.1 / r;
+        vec2 rd = vec2(d.x * .955 + d.y * .296, (d.y * .955 - d.x * .296) / .32) / r; float rl = length(rd);
+        float rg = ring * smoothstep(1.3, 1.42, rl) * smoothstep(2.3, 2.18, rl) * (.5 + .35 * sin(rl * 26.) + .15 * sin(rl * 61.));
+        if (rg > 0. && rd.y <= 0.) bg = mix(bg, col * .8, rg * .75);
+        if (ty > .5 && ty < 3.5 && rr >= 1.) bg += col * .3 * exp(-(rr - 1.) * 8.) * clamp(dot(d / (length(d) + 1e-4), Ld.xy) + .55, 0., 1.);
+        if (rr < 1. + aa){
+          vec3 n = vec3(d / r, sqrt(max(0., 1. - rr * rr)));
+          float lit = max(dot(n, Ld), 0.), day = smoothstep(0., .3, dot(n, Ld));
+          vec2 sp = vec2((atan(n.x, n.z) + uT * .03) * 1.3, n.y * 2.) + seed;
+          float f1 = fbm(sp * 2.), f2 = fbm(sp * 5.3 + 3.); vec3 c, em = vec3(0.);
+          if (ty < .5){ c = col * (.4 + .8 * f1) * (.75 + .5 * f2); c *= 1. - .35 * smoothstep(.56, .6, f2); }
+          else if (ty < 1.5){ float land = smoothstep(.5, .55, f1 + f2 * .18);
+            c = mix(mix(vec3(.03, .13, .32), vec3(.06, .3, .46), f2), mix(vec3(.13, .36, .16), vec3(.5, .42, .26), smoothstep(.4, .75, f2)), land);
+            c = mix(c, vec3(.93), smoothstep(.74, .9, abs(n.y) + f2 * .18));
+            c = mix(c, vec3(.96), smoothstep(.5, .7, fbm(sp * 3.1 + vec2(uT * .02, 7.))) * .8);
+            em = vec3(1., .8, .45) * land * step(.66, fbm(sp * 9.)) * (1. - day) * .3; }
+          else if (ty < 2.5){ float bd = sin(n.y * 11. + f1 * 3. + seed) * .5 + .5; c = mix(col * .5, col * 1.05 + .06, bd);
+            c = mix(c, col * vec3(1.1, .62, .45), smoothstep(.58, .75, f2) * .45); }
+          else if (ty < 3.5){ float cr = 1. - smoothstep(0., .05, abs(f2 - .5)); c = mix(col, vec3(.5, .72, .92), f1 * .6) - cr * .28; }
+          else { float cr = 1. - smoothstep(0., .08, abs(f1 - .5)); c = vec3(.13, .08, .07) * (.5 + f2); em = vec3(1., .4, .08) * cr * (.7 + .3 * sin(uT * 1.3 + f2 * 20.)); }
+          vec3 pc = c * (.03 + 1.15 * lit) + em;
+          if (ty > .5 && ty < 3.5) pc += col * pow(1. - n.z, 2.5) * .55 * (.1 + day);
+          bg = mix(bg, pc, smoothstep(1. + aa, 1. - aa, rr));
+        }
+        if (rg > 0. && rd.y > 0.) bg = mix(bg, col * (.45 + .5 * step(1., rr)), rg * .8);
+      }
+      return bg;
+    }
     void main(){
       vec4 hm = texture2D(uH, uv); float hc = hm.r, wd = hm.g;
       vec4 dx = texture2D(uH, uv + vec2(uPx.x, 0.)) - texture2D(uH, uv - vec2(uPx.x, 0.));
@@ -482,6 +593,9 @@ if (gl){
       vec3 nrm = normalize(vec3(gw * 9. * uRe + (vec2(fine, n) - .5) * .5, 1.));
       w += vec3(.03, .045, .05) * pow(max(0., dot(nrm, normalize(vec3(-.35, .5, .8)))), 24.) * .6;   // a matte sheen, never a sparkle
       w *= .5 + uBr;
+      w += uNav * hm.b * (.7 + .3 * fine);                         // the route line lights the water under it
+      vec2 pxd = vec2(uv.x + off.x, 1. - uv.y - off.y) * uRes;
+      w = planets(pxd, suns(pxd, w));
       vec4 sc = texture2D(uS, uv + off);
       vec3 c = vec3(texture2D(uS, uv + off * 1.08).r, sc.g, texture2D(uS, uv + off * .92).b);
       gl_FragColor = vec4(w * (1. - sc.a) + c + hc * .02 * uAmt, 1.);
@@ -497,7 +611,7 @@ if (gl){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   for (const unit of [0, 1]){ gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
-  for (const n of ['uS', 'uH', 'uPx', 'uC', 'uSc', 'uT', 'uAmt', 'uRe', 'uMurk', 'uBr']) uni[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uS', 'uH', 'uPx', 'uC', 'uSc', 'uT', 'uAmt', 'uRe', 'uMurk', 'uBr', 'uRes', 'uNB', 'uNS', 'uB', 'uBc', 'uSn', 'uSnC', 'uNav']) uni[n] = gl.getUniformLocation(prog, n);
   gl.uniform1i(uni.uS, 0); gl.uniform1i(uni.uH, 1);
 }
 const flat = gl ? null : view.getContext('2d');   // no GPU: plain dark water, no haze
@@ -515,9 +629,13 @@ const baseU = () => Math.min(w / 2, h / 2 / TILT) / 1.42;
 function glow(x, y, r, col, a){ const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
 function drawBody(b, x, y, r, U){
   const kind = b.station ? 'station' : b.gate ? 'gate' : b.kind || 'planet';
-  if (kind === 'station'){
-    ctx.strokeStyle = ctx.fillStyle = '#dfe9fb'; ctx.lineWidth = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(t * .25);
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.fillRect(-r - 1.5, -.5, r * 2 + 3, 1); ctx.fillRect(-.5, -r - 1.5, 1, r * 2 + 3); ctx.restore(); return;
+  if (kind === 'station'){   // a turning ring with spokes, a lit hub and two solar wings
+    const a = vt * .3; ctx.lineWidth = 1.1; ctx.strokeStyle = '#dfe9fb';
+    ctx.fillStyle = '#3f6ea8'; for (const s of [-1, 1]){ ctx.fillRect(x + s * r * 1.5 - r * .55, y - r * .28, r * 1.1, r * .56); }
+    ctx.strokeStyle = 'rgba(223,233,251,.6)'; ctx.beginPath(); ctx.moveTo(x - r * 2, y); ctx.lineTo(x + r * 2, y); ctx.stroke();
+    ctx.strokeStyle = '#dfe9fb'; ctx.beginPath(); ctx.ellipse(x, y, r, r * TILT, 0, 0, TAU); ctx.stroke();
+    ctx.lineWidth = .7; ctx.beginPath(); for (let i = 0; i < 4; i++){ const b2 = a + i * Math.PI / 2; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(b2) * r, y + Math.sin(b2) * r * TILT); } ctx.stroke();
+    ctx.fillStyle = '#ffe9b8'; ctx.beginPath(); ctx.arc(x, y, Math.max(.9, r * .28), 0, TAU); ctx.fill(); return;
   }
   if (kind === 'gate'){
     glow(x, y, r * 4, '#000000', .7); glow(x, y, r * 3.2, b.col, .22);
@@ -552,10 +670,13 @@ function drawCenter(x, y, k){
   else if (c === 'bulge'){ ctx.save(); ctx.translate(x, y); ctx.scale(1, TILT); glow(0, 0, 110 * k, '#ffe2bd', .34); glow(0, 0, 34 * k, '#fff6e6', .7); ctx.restore(); }
   else { glow(x, y, 70 * k, '#000000', .8); glow(x, y, 40 * k, '#8f7cff', .12); }
 }
-function drawShip(x, y, hd, L0, col){
+function drawShip(x, y, hd, L0, col){   // a small freighter: hull, cargo band, two engine pods, a lit cockpit
   const ux0 = Math.cos(hd), uy0 = Math.sin(hd) * TILT, n = Math.hypot(ux0, uy0) || 1, ux = ux0 / n, uy = uy0 / n;
-  ctx.fillStyle = col; ctx.beginPath();
-  ctx.moveTo(x + ux * L0, y + uy * L0); ctx.lineTo(x - ux * L0 * .7 - uy * L0 * .6, y - uy * L0 * .7 + ux * L0 * .6); ctx.lineTo(x - ux * L0 * .7 + uy * L0 * .6, y - uy * L0 * .7 - ux * L0 * .6); ctx.closePath(); ctx.fill();
+  const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); for (let i = 0; i < pts.length; i += 2){ const px = x + (ux * pts[i] - uy * pts[i + 1]) * L0, py = y + (uy * pts[i] + ux * pts[i + 1]) * L0; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); };
+  poly([-.35, .42, -1, .5, -1, .74, -.3, .7], col); poly([-.35, -.42, -1, -.5, -1, -.74, -.3, -.7], col);
+  poly([1.15, 0, .45, .3, -.55, .38, -.85, .2, -.85, -.2, -.55, -.38, .45, -.3], col);
+  poly([.25, .31, -.5, .37, -.5, -.37, .25, -.31], 'rgba(20,40,60,.42)');
+  poly([.8, 0, .5, .13, .5, -.13], '#7fe9ff');
   return [ux, uy];
 }
 function drawTrail(tr, P, col, k){
@@ -567,28 +688,54 @@ function drawTrail(tr, P, col, k){
   }
 }
 
+const uB = new Float32Array(48), uBc = new Float32Array(48), uSn = new Float32Array(32), uSnC = new Float32Array(24);
+let camU = 0, curU = 100;
+// what the camera should frame: the system you are in, or the ship and its route once you are out between the stars
+function viewBox(){
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const add = (x, y, r) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
+  const inSys = ship.mode !== 'coast' || ship.dn < .3;
+  const cur = ship.mode === 'coast' ? ship.ns : L.bodies[ship.body].st, q = L.stars[cur];
+  if (inSys) add(q.x, q.y, q.ext + .12); else add(ship.x, ship.y, 1);
+  if (preview && !(preview.faint && inSys)){
+    // a route that stays near home keeps the view close; one that reaches another sun opens the view out to show it
+    const p = preview.pts; let wide = !inSys || (preview.end >= 0 && L.bodies[preview.end].st !== cur);
+    if (!wide) for (let i = 0; i < p.length && !wide; i += 8) for (let k = 0; k < L.stars.length; k++) if (k !== cur && Math.hypot(p[i] - L.stars[k].x, p[i + 1] - L.stars[k].y) < 1.7){ wide = true; break; }
+    for (let i = 0; i < p.length; i += 8) if (wide || Math.hypot(p[i] - q.x, p[i + 1] - q.y) < q.ext + 1.1) add(p[i], p[i + 1], .12);
+  }
+  return [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0];
+}
 function frame(){
-  const follow = clamp((zoom - 1.2) / .8, 0, 1), al = acc / STEP;
+  const al = acc / STEP, now = performance.now() / 1000;
   const sx = ship.mode === 'coast' ? ship.px + (ship.x - ship.px) * al : ship.x, sy = ship.mode === 'coast' ? ship.py + (ship.y - ship.py) * al : ship.y;
-  let tx = pan[0] + sx * follow, ty = pan[1] + sy * follow;
+  const vb = viewBox(), Ut = Math.min(w / vb[2], h / (vb[3] * TILT)) * .92;
+  camU = camU ? camU * Math.pow(Ut / camU, .06) : Ut;
+  const follow = clamp((zoom - 1.2) / .8, 0, 1);
+  let tx = vb[0] + pan[0] + (sx - vb[0]) * follow, ty = vb[1] + pan[1] + (sy - vb[1]) * follow;
   if (trans){ const b = L.bodies[ship.body], p = bodyPos(b, t); tx = p[0]; ty = p[1]; }
   cam[0] += (tx - cam[0]) * (trans ? .2 : .08); cam[1] += (ty - cam[1]) * (trans ? .2 : .08);
-  const U = baseU() * zoom * zf, cx = cam[0], cy = cam[1], k = clamp(Math.sqrt(zoom * zf), .45, 2.6);
+  const U = curU = camU * zoom * zf, cx = cam[0], cy = cam[1], k = clamp(Math.sqrt(U / baseU()), .22, 2.6);
   const P = (x, y) => [w / 2 + (x - cx) * U, h / 2 + (y - cy) * U * TILT];
-  const bp = L.bodies.map((b) => bodyPos(b, t)), c0 = P(0, 0), nN = Math.round(S.traffic);
+  const bp = L.bodies.map((b) => bodyPos(b, t)), nN = Math.round(S.traffic);
+  const sp = L.stars.map((q) => P(q.x, q.y)), c0 = sp[0];
+  let nB = 0, nS = 0;
+  const sun = (x, y, r, col, seed) => { if (nS >= 8 || x < -r * 9 || x > w + r * 9 || y < -r * 9 || y > h + r * 9) return; const c = hex(col); uSn.set([x, y, r, seed], nS * 4); uSnC.set([c[0] / 255, c[1] / 255, c[2] / 255], nS * 3); nS++; };
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.clearRect(0, 0, w, h); ctx.lineCap = 'round';
 
   if (S.stars > .01){ ctx.fillStyle = '#cfe3ff'; const ns = Math.round(stars.length * S.stars);
     for (let i = 0; i < ns; i++){ const s = stars[i], par = 8 + s.l * 16, x = ((s.x * w - cx * par * 6) % w + w) % w, y = ((s.y * h - cy * par * 6) % h + h) % h;
-      ctx.globalAlpha = s.b * (.5 + .5 * Math.sin(t * s.f + s.p)); ctx.fillRect(x - s.s / 2, y - s.s / 2, s.s, s.s); }
+      ctx.globalAlpha = s.b * (.5 + .5 * Math.sin(vt * s.f + s.p)); ctx.fillRect(x - s.s / 2, y - s.s / 2, s.s, s.s); }
     ctx.globalAlpha = 1; }
   if (S.guides > .01){ ctx.lineWidth = 1; ctx.setLineDash([1, 5]); ctx.strokeStyle = 'rgba(150,200,215,' + (.14 * S.guides + .08 * reveal) + ')';
-    for (const b of L.bodies){ ctx.beginPath(); ctx.ellipse(c0[0], c0[1], b.r * U, b.r * U * TILT, 0, 0, TAU); ctx.stroke(); }
+    for (const b of L.bodies){ const c = sp[b.st]; ctx.beginPath(); ctx.ellipse(c[0], c[1], b.r * U, b.r * U * TILT, 0, 0, TAU); ctx.stroke(); }
     ctx.setLineDash([]); }
   ctx.fillStyle = L.tier ? '#a9bfd6' : '#6f86a8'; ctx.globalAlpha = L.tier === 2 ? .5 : .7;
-  for (const r of L.rocks){ const a = r.a + TAU * t / r.per, q = P(Math.cos(a) * r.r, Math.sin(a) * r.r), s = r.s * Math.min(1.6, k); ctx.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
+  for (const r of L.rocks){ const a = r.a + TAU * t / r.per, q = P(r.sx + Math.cos(a) * r.r, r.sy + Math.sin(a) * r.r), s = r.s * Math.min(1.6, k); ctx.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
   ctx.globalAlpha = 1;
-  drawCenter(c0[0], c0[1], k);
+  ctx.font = '500 9px "IBM Plex Mono",ui-monospace,monospace';
+  L.stars.forEach((q, i) => { const c = sp[i];
+    if (gl && L.T.center === 'sun') sun(c[0], c[1], Math.max(2.5, q.size * .0065 * U), q.col, q.seed); else drawCenter(c[0], c[1], k);
+    if (q.name && S.names !== 2 && (reveal > .02 || k < .6)){ ctx.fillStyle = 'rgba(190,215,225,' + (.62 * Math.max(reveal, k < .6 ? .8 : 0)) + ')'; ctx.fillText(q.name.toUpperCase(), c[0] + q.size * .0065 * U + 8, c[1] + 3); } });
 
   for (let i = 0; i < nN; i++){ const sh = L.npcs[i];
     if (sh.state === 'fly' && S.guides > .01){ ctx.strokeStyle = 'rgba(127,233,255,' + (.4 * S.guides) + ')'; ctx.setLineDash([1, 6]); ctx.lineWidth = 1; ctx.beginPath();
@@ -597,28 +744,50 @@ function frame(){
     drawTrail(sh.trail, P, '#7fe9ff', .7); }
   drawTrail(ship.trail, P, '#ffffff', 1);
 
-  // the aiming line: where a launch right now would carry you
+  // the route line: where you will go from here. Dots are about a second of flying apart; flybys show what they do to your speed
+  let navCol = '#000000', navA = 0;
   if (preview){
-    const n = preview.pts.length / 2, good = preview.end >= 0, col = good ? (L.bodies[preview.end].want === 2 ? '#ffd98a' : '#7fe9ff') : '#ff9c8a';
-    ctx.setLineDash([2, 5]); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(col, preview.faint ? .4 : .8); ctx.beginPath();
+    const n = preview.pts.length / 2, good = preview.end >= 0, col = good ? (L.bodies[preview.end].want === 2 ? '#ffd98a' : '#7fe9ff') : (preview.end === -3 ? '#ff9c8a' : '#bcd6e6');
+    navCol = col; navA = preview.faint ? .25 : .6;
+    ctx.setLineDash([3, 6]); ctx.lineDashOffset = -now * 14; ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(col, preview.faint ? .4 : .85); ctx.beginPath();
     for (let i = 0; i < n; i++){ const q = P(preview.pts[i * 2], preview.pts[i * 2 + 1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    ctx.fillStyle = rgba(col, preview.faint ? .5 : .95);
+    for (let i = 13; i < n; i += 13){ const q = P(preview.pts[i * 2], preview.pts[i * 2 + 1]); ctx.beginPath(); ctx.arc(q[0], q[1], 1.5, 0, TAU); ctx.fill(); }
+    ctx.font = '500 10px "IBM Plex Mono",ui-monospace,monospace';
+    for (const ev of preview.evs){ const b = L.bodies[ev.i], q = P(ev.x, ev.y), pc = Math.round(ev.gain * 100), r = b.soi * U * .55, c2 = pc >= 4 ? '#b6ffb0' : pc <= -4 ? '#ff9c8a' : '#bcd6e6';
+      ctx.strokeStyle = rgba(c2, .7); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * TILT, 0, now * 1.5, now * 1.5 + 4.4); ctx.stroke();
+      if (Math.abs(pc) >= 4){ ctx.fillStyle = rgba(c2, .95); ctx.fillText((pc > 0 ? 'SLING +' : 'SLOWS ') + pc + '%', q[0] + r + 5, q[1] + r * TILT + 9); } }
     if (good){ const b = L.bodies[preview.end], p = bodyPos(b, preview.t), q = P(p[0], p[1]); ctx.strokeStyle = rgba(col, .9); ctx.beginPath(); ctx.ellipse(q[0], q[1], b.rc * U, b.rc * U * TILT, 0, 0, TAU); ctx.stroke();
-      ctx.font = '500 10px "IBM Plex Mono",ui-monospace,monospace'; ctx.fillStyle = rgba(col, .95); ctx.fillText(b.name.toUpperCase(), q[0] + b.rc * U + 5, q[1] + 3); }
+      ctx.fillStyle = rgba(col, .95); ctx.fillText(b.name.toUpperCase(), q[0] + b.rc * U + 5, q[1] + 3); }
   }
   const order = L.bodies.map((b, i) => i).sort((a, b) => bp[a][1] - bp[b][1]);
   ctx.font = '500 9px "IBM Plex Mono",ui-monospace,monospace';
   for (const i of order){
-    const b = L.bodies[i], q = P(bp[i][0], bp[i][1]), r = b.size * k;
-    drawBody(b, q[0], q[1], r, U);
-    if (b.want){ const u = (t * .5) % 1; ctx.strokeStyle = rgba(b.want === 2 ? '#ffd98a' : '#7fe9ff', (b.want === 2 ? .5 : .3) * (1 - u)); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * (1.6 + u * 2.4), r * (1.6 + u * 2.4) * TILT, 0, 0, TAU); ctx.stroke(); }
-    if (S.names !== 2 && reveal > .02){ ctx.fillStyle = 'rgba(190,215,225,' + (.62 * reveal) + ')'; ctx.fillText(b.name.toUpperCase(), q[0] + r + 6, q[1] - r - 2); }
+    const b = L.bodies[i], q = P(bp[i][0], bp[i][1]), globe = !b.station && !b.gate && !b.kind, pr = clamp(b.size * .0065 * U, 1.6, 44), r = globe ? pr : b.size * k;
+    if (q[0] > -90 && q[0] < w + 90 && q[1] > -90 && q[1] < h + 90){
+      if (gl && globe && nB < 12){
+        ctx.save(); ctx.translate(q[0], q[1] + pr * 2.4); ctx.scale(1, 2.6); glow(0, 0, pr * 1.5, b.col, .1); ctx.restore();   // a smeared reflection on the water
+        const c = hex(b.col), s0 = sp[b.st], la = Math.round(((Math.atan2(s0[1] - q[1], s0[0] - q[0]) % TAU + TAU) % TAU) / TAU * 1024) % 1024;
+        uB.set([q[0], q[1], pr, (b.type || 0) + (b.ring ? 8 : 0) + 16 * la], nB * 4); uBc.set([c[0] / 255, c[1] / 255, c[2] / 255, b.seed || 0], nB * 4); nB++;
+        for (const m of b.moons || []){ const a = TAU * t / m.per; ctx.fillStyle = '#cfd6dc'; ctx.beginPath(); ctx.arc(q[0] + Math.cos(a) * m.d * U * 1.5, q[1] + Math.sin(a) * m.d * U * 1.5 * TILT, Math.max(.7, pr * .11), 0, TAU); ctx.fill(); }
+      } else if (gl && b.kind === 'star') sun(q[0], q[1], r * .55, b.col, b.seed);
+      else drawBody(b, q[0], q[1], globe ? pr / .62 : r, U);
+      if (b.want){ const u = (vt * .5) % 1; ctx.strokeStyle = rgba(b.want === 2 ? '#ffd98a' : '#7fe9ff', (b.want === 2 ? .5 : .3) * (1 - u)); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * (1.6 + u * 2.4), r * (1.6 + u * 2.4) * TILT, 0, 0, TAU); ctx.stroke(); }
+      if (S.names !== 2 && reveal > .02 && (k > .8 || b.want)){ ctx.fillStyle = 'rgba(190,215,225,' + (.62 * reveal) + ')'; ctx.fillText(b.name.toUpperCase(), q[0] + r + 6, q[1] - r - 2); }
+    }
+    // a port you need that is off the screen gets an arrow at the edge
+    if (b.want && !trans && (q[0] < 8 || q[0] > w - 8 || q[1] < 8 || q[1] > h - 8)){
+      const dx = q[0] - w / 2, dy = q[1] - h / 2, m = Math.min((w / 2 - 20) / Math.abs(dx || 1e-6), (h / 2 - 70) / Math.abs(dy || 1e-6)), ex = w / 2 + dx * m, ey = h / 2 + dy * m, a = Math.atan2(dy, dx), col = b.want === 2 ? '#ffd98a' : '#7fe9ff';
+      ctx.fillStyle = rgba(col, .9); ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 7, ey + Math.sin(a) * 7); ctx.lineTo(ex + Math.cos(a + 2.5) * 6, ey + Math.sin(a + 2.5) * 6); ctx.lineTo(ex + Math.cos(a - 2.5) * 6, ey + Math.sin(a - 2.5) * 6); ctx.closePath(); ctx.fill();
+      ctx.textAlign = ex > w / 2 ? 'right' : 'left'; ctx.fillText(b.name.toUpperCase(), ex + (ex > w / 2 ? -11 : 11), ey + 3); ctx.textAlign = 'left';
+    }
   }
-  for (let i = 0; i < nN; i++){ const sh = L.npcs[i], q = P(sh.x, sh.y); const u = drawShip(q[0], q[1], sh.h, 2.1 * Math.min(1.5, k), '#bfeaf5'); glow(q[0] - u[0] * 3, q[1] - u[1] * 3, 3 + sh.boost * 4, '#7fe9ff', .2 + sh.boost * .4); }
+  if (k > .4) for (let i = 0; i < nN; i++){ const sh = L.npcs[i], q = P(sh.x, sh.y); const u = drawShip(q[0], q[1], sh.h, 3 * clamp(k, .6, 1.5), '#bfeaf5'); glow(q[0] - u[0] * 3, q[1] - u[1] * 3, 3 + sh.boost * 4, '#7fe9ff', .2 + sh.boost * .4); }
   const sq = P(sx, sy);
   if (ship.mode !== 'tow' || ship.tow < .6){
-    const u = drawShip(sq[0], sq[1], ship.h, 3.2 * Math.min(1.6, k), '#ffffff'); glow(sq[0] - u[0] * 3.5, sq[1] - u[1] * 3.5, 4 + ship.boost * 7, '#ffd98a', .25 + ship.boost * .5);
-    if (ship.mode === 'orbit'){ const pu = .5 + .5 * Math.sin(t * 3); ctx.strokeStyle = 'rgba(255,255,255,' + (.18 + .2 * pu + charge * .4) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sq[0], sq[1], 6 + charge * 5, 0, TAU); ctx.stroke(); }
+    const sl = 4.6 * clamp(k, .75, 1.7), u = drawShip(sq[0], sq[1], ship.h, sl, '#ffffff'); glow(sq[0] - u[0] * sl * 1.1, sq[1] - u[1] * sl * 1.1, 4 + ship.boost * 7, '#ffd98a', .25 + ship.boost * .5);
+    if (ship.mode === 'orbit'){ const pu = .5 + .5 * Math.sin(vt * 3); ctx.strokeStyle = 'rgba(255,255,255,' + (.18 + .2 * pu + charge * .4) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sq[0], sq[1], 7 + charge * 5, 0, TAU); ctx.stroke(); }
   }
   const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.hypot(w, h) * .6);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
@@ -626,13 +795,13 @@ function frame(){
 
   if (!gl){ flat.setTransform(1, 0, 0, 1, 0, 0); flat.fillStyle = '#050b0e'; flat.fillRect(0, 0, view.width, view.height); flat.drawImage(scene, 0, 0); return; }
 
-  /* red = heat (engines, the star, the wormhole), green = how much the water is disturbed */
+  /* red = heat (engines, suns, the wormhole), green = how much the water is disturbed, blue = the glow under the route line */
   hx.globalCompositeOperation = 'source-over'; hx.globalAlpha = 1; hx.fillStyle = '#000'; hx.fillRect(0, 0, heat.width, heat.height);
   hx.globalCompositeOperation = 'lighter';
   const B = (img, x, y, r, a) => { hx.globalAlpha = clamp(a, 0, 1); hx.drawImage(img, (x - r) / HS, (y - r) / HS, r * 2 / HS, r * 2 / HS); };
-  B(blobG, c0[0], c0[1], 80 * k, .55); B(blobR, c0[0], c0[1], 30 * k, L.T.center === 'dark' ? .15 : .4);
-  L.bodies.forEach((b, i) => { const q = P(bp[i][0], bp[i][1]); B(blobG, q[0], q[1], b.size * k * (b.station ? 5 : 7), b.station ? .3 : .55);
-    if (b.gate) B(blobR, q[0], q[1], b.size * k * 4, .8); else if (!b.station) B(blobR, q[0], q[1], b.size * k * 2.6, b.kind === 'star' ? .35 : .14); });
+  L.stars.forEach((q, i) => { const c = sp[i]; if (c[0] < -200 || c[0] > w + 200 || c[1] < -200 || c[1] > h + 200) return; B(blobG, c[0], c[1], 80 * k, .55); B(blobR, c[0], c[1], 30 * k, L.T.center === 'dark' ? .15 : .4); });
+  L.bodies.forEach((b, i) => { const q = P(bp[i][0], bp[i][1]); if (q[0] < -100 || q[0] > w + 100 || q[1] < -100 || q[1] > h + 100) return; B(blobG, q[0], q[1], b.size * k * (b.station ? 5 : 7), b.station ? .3 : .55);
+    if (b.gate) B(blobR, q[0], q[1], b.size * k * 4, .8); else if (!b.station) B(blobR, q[0], q[1], b.size * k * 2.6, b.kind === 'star' ? .35 : b.type === 4 ? .3 : .14); });
   const wake = (tr, len, kw) => { const n = tr.length / 3;
     for (let i = n - 1; i >= 0; i -= 2){ const q = P(tr[i * 3], tr[i * 3 + 1]), age = (n - 1 - i) / len; if (age > 1) break; B(blobG, q[0], q[1], 7 + age * 26, Math.pow(1 - age, 1.5) * .22 * kw); }
     for (let i = n - 4; i >= Math.max(0, n - 48); i -= 2){ const q = P(tr[i * 3], tr[i * 3 + 1]), age = (n - 1 - i) / 44, bo = tr[i * 3 + 2]; if (bo > .2) B(blobR, q[0], q[1], 4 + age * 16 + bo * 4, (1 - age) * (1 - age) * (.08 + bo * .6)); } };
@@ -641,11 +810,16 @@ function frame(){
   for (const r of rings){ const q = P(r.x, r.y), age = t - r.t0, rad = age * .06 * U * (r.dest ? .5 : 1);
     hx.globalAlpha = Math.max(0, .5 * r.s * (1 - age / 7)); hx.strokeStyle = r.dest ? 'rgb(0,255,0)' : 'rgb(150,255,0)'; hx.lineWidth = 10 / HS;
     hx.beginPath(); hx.ellipse(q[0] / HS, q[1] / HS, rad / HS, rad * TILT / HS, 0, 0, TAU); hx.stroke(); }
+  if (preview){ const n = preview.pts.length / 2; hx.globalAlpha = navA; hx.strokeStyle = 'rgb(0,0,255)'; hx.lineWidth = 7 / HS; hx.lineCap = 'round'; hx.setLineDash([16 / HS, 12 / HS]); hx.lineDashOffset = -now * 26 / HS; hx.beginPath();
+    for (let i = 0; i < n; i++){ const q = P(preview.pts[i * 2], preview.pts[i * 2 + 1]); i ? hx.lineTo(q[0] / HS, q[1] / HS) : hx.moveTo(q[0] / HS, q[1] / HS); }
+    hx.stroke(); hx.setLineDash([]); }
   gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
   gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, heat);
-  gl.uniform2f(uni.uPx, 1 / heat.width, 1 / heat.height); gl.uniform1f(uni.uT, t % 3600); gl.uniform1f(uni.uAmt, S.haze * 1.8);
+  gl.uniform2f(uni.uPx, 1 / heat.width, 1 / heat.height); gl.uniform1f(uni.uT, vt % 3600); gl.uniform1f(uni.uAmt, S.haze * 1.8);
   gl.uniform1f(uni.uRe, S.ripples * 1.6); gl.uniform1f(uni.uMurk, S.murk); gl.uniform1f(uni.uBr, S.bright);
-  gl.uniform2f(uni.uC, cx, cy); gl.uniform2f(uni.uSc, w / U, h / U / TILT);
+  gl.uniform2f(uni.uC, cx, cy); gl.uniform2f(uni.uSc, w / U, h / U / TILT); gl.uniform2f(uni.uRes, w, h);
+  gl.uniform1f(uni.uNB, nB); gl.uniform1f(uni.uNS, nS); gl.uniform4fv(uni.uB, uB); gl.uniform4fv(uni.uBc, uBc); gl.uniform4fv(uni.uSn, uSn); gl.uniform3fv(uni.uSnC, uSnC);
+  const nc = hex(navCol); gl.uniform3f(uni.uNav, nc[0] / 255 * .5, nc[1] / 255 * .5, nc[2] / 255 * .5);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
@@ -665,6 +839,7 @@ function sfx(k){
   else if (k === 'pay'){ tone(12, .4, 'triangle', .14); tone(16, .4, 'triangle', .13, 0, .09); tone(19, .8, 'triangle', .13, 0, .18); }
   else if (k === 'tow'){ tone(3, .6, 'sine', .12, .5); }
   else if (k === 'warp'){ tone(-24, 2.2, 'sawtooth', .08, 6); tone(-12, 2.2, 'sine', .14, 4); }
+  else if (k === 'sling'){ tone(5, .5, 'sine', .12, 2); tone(12, .6, 'triangle', .1, 1.5, .12); }
   else if (k === 'buy'){ tone(0, .3, 'square', .06); tone(7, .3, 'square', .06, 0, .1); tone(12, .6, 'square', .06, 0, .2); }
 }
 
@@ -675,9 +850,10 @@ function toast(s){ const el = $('toast'); el.textContent = s; el.classList.add('
 function setHint(s){ $('hint').textContent = s; }
 const clockText = (sec) => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
 function hud(){
-  $('hudA').innerHTML = '<b class="gold">' + money(G.credits) + '</b> \u00B7 ' + RANKS[rank()][1];
+  const fu = Math.round(G.fuel / tankMax() * 100); $('hudA').innerHTML = '<b class="gold">' + money(G.credits) + '</b> \u00B7 ' + RANKS[rank()][1] + ' \u00B7 ' + (fu < 25 ? '<b class="gold">Fuel ' + fu + '%</b>' : 'Fuel ' + fu + '%');
+  $('scaleBar').style.width = Math.round(clamp(curU * .25, 10, 160)) + 'px';
   const lines = G.jobs.map((j) => { const have = count(j.good) >= j.n, left = j.rush ? (j.t0 < 0 ? j.rush : j.rush - (G.clock - j.t0)) : 0;
-    return (have ? '<b class="gold">\u25B8 ' : '<b class="cy">\u25B9 ') + (j.n > 1 ? j.n + ' ' : '') + j.good + '</b> ' + (have ? 'to <b>' + L.bodies[j.to].name + '</b>' : L.bodies[j.from].name + ' to ' + L.bodies[j.to].name) + ' ' + money(j.pay) + (j.rush ? (left > 0 ? ' <b class="gold">rush ' + clockText(left) + '</b>' : ' rush over') : ''); });
+    return (have ? '<b class="gold">\u25B8 ' : '<b class="cy">\u25B9 ') + (j.n > 1 ? j.n + ' ' : '') + j.good + '</b> ' + (have ? 'to <b>' + place(j.to) + '</b>' : place(j.from) + ' to ' + place(j.to)) + ' ' + money(j.pay) + (j.rush ? (left > 0 ? ' <b class="gold">rush ' + clockText(left) + '</b>' : ' rush over') : ''); });
   lines.push('Hold ' + G.hold.length + '/' + cap() + (G.hold.length ? ': <b>' + G.hold.join(', ') + '</b>' : ''));
   if (!L.bodies.some((b) => b.want && !b.gate)) lines.push('<b class="gold">Hold is full. Drop something in the crate panel.</b>');
   $('hudB').innerHTML = lines.join('<br>');
@@ -686,7 +862,7 @@ function shipPanel(){
   const row = (box, html, label, fn, cls, off) => { const d = document.createElement('div'); d.className = 'item'; const sp = document.createElement('span'); sp.innerHTML = html; d.appendChild(sp);
     if (label){ const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.disabled = !!off; b.addEventListener('click', fn); d.appendChild(b); } box.appendChild(d); };
   const jl = $('jobList'); jl.textContent = '';
-  G.jobs.forEach((j) => row(jl, (j.n > 1 ? j.n + ' ' : '') + '<b>' + j.good + '</b> from ' + L.bodies[j.from].name + ' to ' + L.bodies[j.to].name + '<small>' + money(j.pay) + (j.rush ? ', +60% inside ' + clockText(j.rush) + ' of loading' : '') + '</small>', 'Swap',
+  G.jobs.forEach((j) => row(jl, (j.n > 1 ? j.n + ' ' : '') + '<b>' + j.good + '</b> from ' + place(j.from) + ' to ' + place(j.to) + '<small>' + money(j.pay) + (j.rush ? ', +60% inside ' + clockText(j.rush) + ' of loading' : '') + '</small>', 'Swap',
     () => { G.jobs.splice(G.jobs.indexOf(j), 1); fillJobs(); if (ship.mode === 'orbit') loadFor(ship.body); markWants(); saveGame(); refresh(); }));
   const hl = $('holdList'); hl.textContent = '';
   if (!G.hold.length) row(hl, '<small>Empty. ' + cap() + ' spaces.</small>');
@@ -700,7 +876,7 @@ function shipPanel(){
 }
 function refresh(){
   hud(); if ($('shipPanel').classList.contains('on')) shipPanel();
-  $('scaleName').textContent = L.T.name + ' · ' + L.T.unit; $('scaleBar').style.width = Math.round(clamp(baseU() * zoom * .25, 24, 160)) + 'px';
+  $('scaleName').textContent = L.T.name + ' · ' + L.T.unit; 
   const pills = $('pills'); pills.textContent = '';
   const add = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', fn); pills.appendChild(b); };
   if (ship.mode === 'orbit' && !trans){
@@ -710,6 +886,7 @@ function refresh(){
     if (b.gate && G.drive > G.tier) add('Enter the wormhole', '', () => travel(1));
     if (b.home && G.tier > 0) add('Dive back into the ' + TIERS[G.tier - 1].name.toLowerCase(), '', () => travel(-1));
   }
+  if (ship.mode === 'coast' && !trans) add('Call a tow', '', () => { if (ship.mode === 'coast') towBack('Tow called.'); });
   if (!G.seen) setHint('Drag anywhere to aim. Let go to launch.');
 }
 
@@ -723,7 +900,7 @@ view.addEventListener('pointerdown', (e) => {
 });
 view.addEventListener('pointermove', (e) => {
   const p = pts.get(e.pointerId); if (!p) return;
-  const U = baseU() * zoom, dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+  const U = curU, dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
   if (aim && holding && pts.size === 1){ const ax = e.clientX - aim.x, ay = (e.clientY - aim.y) / TILT, len = Math.hypot(ax, ay); if (len > 6) aim.a = Math.atan2(ay, ax); aim.p = ship.mode === 'coast' ? (len > 10 ? 1 : 0) : clamp((len - 10) / (Math.min(w, h) * .28), 0, 1); return; }
   if (panBtn){ pan[0] -= dx / U; pan[1] -= dy / U / TILT; }
   else if (pts.size === 2){
@@ -731,7 +908,7 @@ view.addEventListener('pointermove', (e) => {
     if (pinch) zoom = clamp(zoom * d / pinch, .6, 7); if (mid){ pan[0] -= (m[0] - mid[0]) / U; pan[1] -= (m[1] - mid[1]) / U / TILT; }
     pinch = d; mid = m;
   }
-  pan[0] = clamp(pan[0], -1.6, 1.6); pan[1] = clamp(pan[1], -1.6, 1.6);
+  pan[0] = clamp(pan[0], -L.R, L.R); pan[1] = clamp(pan[1], -L.R, L.R);
 });
 const up = (e) => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; mid = null; if (panBtn){ panBtn = false; return; } if (pts.size === 0) press(false); };
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', (e) => { holding = false; charge = 0; up(e); });
@@ -765,7 +942,7 @@ $('bDefaults').addEventListener('click', () => { PARAMS.forEach((p) => S[p.key] 
 let armed = 0;
 $('bNew').addEventListener('click', (e) => {   // two presses, so a slip does not wipe a run
   if (Date.now() - armed > 4000){ armed = Date.now(); e.target.textContent = 'Press again to start over'; setTimeout(() => { e.target.textContent = 'Start over'; }, 4000); return; }
-  G = freshGame(); L = makeLevel(0); ship.trail.length = 0; park(3); saveGame(); refresh(); e.target.textContent = 'Start over'; armed = 0;
+  G = freshGame(); L = makeLevel(0); ship.trail.length = 0; ship.body = 3; park(3); saveGame(); refresh(); e.target.textContent = 'Start over'; armed = 0;
 });
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
