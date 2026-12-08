@@ -242,6 +242,8 @@ const PARAMS = [
   ['disp',    'look',   'Color fringing',    0, 1, .01, .3],
   ['stars',   'look',   'Stars',             0, 2, .01, 1],
   ['trails',  'look',   'Trails',            0, 1, .01, .3],
+  ['trailGlow', 'look', 'Trail glow',        0, 1, .01, .5],
+  ['wind',    'look',   'Solar wind',        0, 1, .01, .5],
   ['speed',   'motion', 'Speed',             .1, 3, .05, .7],
   ['ripple',  'motion', 'Ripples',           0, 3, .05, 1.4],
   ['wave',    'motion', 'Ripple speed',      .4, 3, .05, 2.2],
@@ -255,6 +257,7 @@ const PARAMS = [
 ].map(([key, tab, label, min, max, step, def]) => ({ key, tab, label, min, max, step, def }));
 const CHOICES = [
   { key: 'tint', tab: 'look', label: 'Gel', def: 'clear', opts: [['clear', 'Clear'], ['ice', 'Ice'], ['rose', 'Rose'], ['amber', 'Amber']] },
+  { key: 'wells', tab: 'look', label: 'Wells', def: 'show', opts: [['show', 'Easy to see'], ['true', 'True to gravity']] },
   { key: 'loupe', tab: 'look', label: 'Barycenter loupe', def: 'on', opts: [['on', 'On'], ['off', 'Off']] },
   { key: 'quality', tab: 'look', label: 'Sharpness', def: 'auto', opts: [['auto', 'Auto'], ['full', 'Full'], ['half', 'Half']] },
   { key: 'masses', tab: 'motion', label: 'Planet weights', def: 'toy', opts: [['toy', 'Toy'], ['real', 'Closer to real']] },
@@ -264,7 +267,7 @@ const CHOICES = [
 ];
 const TINTS = { clear: [.80, .87, .97], ice: [.58, .82, 1], rose: [1, .74, .82], amber: [1, .84, .60] };
 const NOTES = {
-  look: 'The eye in the dock looks straight down through the sheet, where it becomes a lens that bends the starlight behind it. Tilt is kept for each view.',
+  look: 'The eye in the dock looks straight down through the sheet, where it becomes a lens that bends the starlight behind it. Tilt is kept for each view. Wells set to True to gravity make each dip as deep as its weight, so the slope of the sheet is the pull a small world feels there; small planets then almost vanish.',
   motion: 'Toy weights make the planets far heavier than real ones, so you can watch them drag the Sun around. Closer to real makes them about fifty times lighter: the giant is then near Jupiter’s true share, and the Sun barely stirs.',
   sound: 'Each planet hums a note set by how fast it is circling, so close passes rise and far swings fall.'
 };
@@ -333,16 +336,27 @@ function settleFrame(){ const c = com(); for (const b of B) if (!b.ghost && !b.h
 function refreshMasses(){ for (const b of B){ b.me = massOf(b); b.rc = radiusOf(b.m); } }
 // Speed for a round orbit about `host` (softened the same way the force is).
 function roundSpeed(M, d){ return Math.sqrt(M * d * d / Math.pow(d * d + EPS2, 1.5)); }
-function setRound(b){
-  const c = com(b);
-  // inside a planet's own reach (its Hill sphere), circle that planet as a moon instead
-  let host = null, best = 1e9;
+// What a body circles: the heavier body that pulls on it hardest. The heaviest body has none.
+function primaryOf(q){
+  let P = null, best = 0;
+  for (const x of B){ if (x === q || x.ghost || x.me <= q.me) continue; const f = x.me / ((x.x - q.x) ** 2 + (x.y - q.y) ** 2 + EPS2); if (f > best){ best = f; P = x; } }
+  return P;
+}
+// A body's own reach (its Hill sphere): inside it, a small world circles that body rather than its primary.
+function reachOf(q){ const P = primaryOf(q); return P ? Math.hypot(q.x - P.x, q.y - P.y) * Math.cbrt(q.me / (3 * P.me)) : Infinity; }
+// The innermost body whose reach the point sits well inside, so moons and moons of moons are found.
+// null means: circle the system as a whole.
+function hostOf(b){
+  let host = null, bestR = Infinity;
   for (const q of B){
-    if (q === b || q.ghost) continue;
-    const dc = Math.hypot(q.x - c.x, q.y - c.y), d = Math.hypot(b.x - q.x, b.y - q.y);
-    const reach = dc < .02 ? 0 : dc * Math.cbrt(q.me / (3 * c.M)) * .7;
-    if (d < reach && d < best && q.me > b.me * 3){ best = d; host = q; }
+    if (q === b || q.ghost || q.me <= b.me * 3) continue;
+    const R = reachOf(q); if (!isFinite(R)) continue;
+    if (Math.hypot(b.x - q.x, b.y - q.y) < R * .6 && R < bestR){ bestR = R; host = q; }
   }
+  return host;
+}
+function setRound(b){
+  const c = com(b), host = hostOf(b);
   let hx = c.x, hy = c.y, hvx = c.vx, hvy = c.vy, M = 0;
   if (host){ hx = host.x; hy = host.y; hvx = host.vx; hvy = host.vy; M = host.me; }
   else { const r = Math.hypot(b.x - c.x, b.y - c.y); for (const q of B) if (q !== b && !q.ghost && Math.hypot(q.x - c.x, q.y - c.y) < r) M += q.me; if (!M) M = c.M; }
@@ -449,8 +463,12 @@ function shapeBodies(dt){
   const k = dt == null ? 1 : Math.min(1, dt * 3);
   for (const b of B){
     const hole = isHole(b);
-    const w = S.depth * Math.pow(b.me, .4) * (hole ? 1.1 : isStellar(b) ? 1 : S.dips) * (b.fade < 1 ? b.fade : 1);
-    const s = hole ? .14 + .03 * Math.cbrt(b.me) : .06 + .16 * Math.cbrt(b.me);
+    // 'True to gravity': every dip has the same width and a depth in proportion to weight, so the
+    // slope of the sheet anywhere is the pull a small world would feel there (softened within about
+    // a Sun's width of each body). 'Easy to see' deepens small worlds so they still show.
+    const real = S.wells === 'true';
+    const w = (real ? S.depth * b.me : S.depth * Math.pow(b.me, .4) * (hole ? 1.1 : isStellar(b) ? 1 : S.dips)) * (b.fade < 1 ? b.fade : 1);
+    const s = real ? .22 : hole ? .14 + .03 * Math.cbrt(b.me) : .06 + .16 * Math.cbrt(b.me);
     if (b.w0 == null){ b.w0 = w; b.s0 = s; }
     else { b.w0 += (w - b.w0) * k; b.s0 += (s - b.s0) * k; }
     b.w = b.w0; b.s = b.s0;
@@ -534,12 +552,51 @@ function recentre(){
   }
   cam.x -= ox; cam.y -= oy;
   if (pinch){ pinch.x -= ox; pinch.y -= oy; }
-  if (aimPath) for (let k = 0; k < aimPath.length; k += 2){ aimPath[k] -= ox; aimPath[k + 1] -= oy; }
+  if (aimPath && !aimHost) for (let k = 0; k < aimPath.length; k += 2){ aimPath[k] -= ox; aimPath[k + 1] -= oy; }
+  for (let k = 0; k < WIND; k++){ wd[k * 10] -= ox; wd[k * 10 + 1] -= oy; }
   for (const a of [u, up]){
     const t = a.slice(); a.fill(0);
     for (let j = 1; j < N - 1; j++){
       const sj2 = j + sj; if (sj2 < 1 || sj2 > N - 2) continue;
       for (let i = 1; i < N - 1; i++){ const si2 = i + si; if (si2 >= 1 && si2 <= N - 2) a[j * N + i] = t[sj2 * N + si2]; }
+    }
+  }
+}
+// Solar wind. Each world in a star's light sheds fine motes that are pushed straight away from the
+// stars, more the closer it is, so the tails always point away from the light, like a comet's.
+let windAcc = 0;
+function stepWind(dt){
+  const stars = B.filter((b) => isStar(b) && !b.ghost);
+  const push = (x, y, out) => {
+    out[0] = 0; out[1] = 0; out[2] = 0;
+    for (const s of stars){ const dx = x - s.x, dy = y - s.y, d2 = dx * dx + dy * dy + .01, L = Math.pow(s.m, .8), f = L / d2; out[0] += dx / Math.sqrt(d2) * f; out[1] += dy / Math.sqrt(d2) * f; out[2] += f; }
+  };
+  const f3 = [0, 0, 0];
+  for (let p = 0; p < WIND; p++){
+    const o = p * 10; if (wd[o + 4] >= wd[o + 5]) continue;
+    wd[o + 4] += dt;
+    push(wd[o], wd[o + 1], f3);
+    const k = Math.min(6, .9 * f3[2]) / Math.max(f3[2], 1e-6);
+    wd[o + 2] += f3[0] * k * dt; wd[o + 3] += f3[1] * k * dt;
+    wd[o] += wd[o + 2] * dt; wd[o + 1] += wd[o + 3] * dt;
+  }
+  if (S.wind <= .01 || !stars.length) return;
+  for (const b of B){
+    if (b.ghost || isStellar(b)) continue;
+    push(b.x, b.y, f3);
+    const flux = f3[2]; if (flux < .05) continue;
+    const rate = S.wind * 360 * Math.min(1, flux * .12) * (.4 + .6 * Math.cbrt(b.rc / .025));
+    b.windAcc = (b.windAcc || 0) + rate * dt;
+    const ux = f3[0] / flux, uy = f3[1] / flux, c = colorOf(b);
+    while (b.windAcc >= 1){
+      b.windAcc -= 1;
+      const o = windNext * 10; windNext = (windNext + 1) % WIND;
+      const ang = Math.random() * TAU, rr = b.rc * .5 * Math.sqrt(Math.random()), sp = .08 + Math.random() * .1, side = (Math.random() - .5) * .06;
+      wd[o] = b.x + Math.cos(ang) * rr; wd[o + 1] = b.y + Math.sin(ang) * rr;
+      wd[o + 2] = b.vx * S.speed * .85 + ux * sp - uy * side; wd[o + 3] = b.vy * S.speed * .85 + uy * sp + ux * side;
+      wd[o + 4] = 0; wd[o + 5] = 1.2 + Math.random() * 1.2;
+      wd[o + 6] = .55 + c[0] * .45; wd[o + 7] = .62 + c[1] * .38; wd[o + 8] = .72 + c[2] * .28;
+      wd[o + 9] = .003 + Math.random() * .003;
     }
   }
 }
@@ -753,16 +810,33 @@ void main(){
     o = vec4(c * disc + vCol * halo, disc);
   }
 }`;
+// Trails are soft ribbons of vapor lying on the gel: bright and narrow where the world just was,
+// wider and fainter as they age, with a fine slow shimmer running through them.
 const VS_TRAIL = `#version 300 es
 ${FIELD}
-in vec2 aP; in vec4 aCol; uniform mat4 uVP; out vec4 vCol;
-void main(){ vCol = aCol; gl_Position = uVP * vec4(aP, sheetH(aP) + .004, 1.); }`;
+in vec2 aP; in vec4 aCol; in float aS; uniform mat4 uVP; out vec4 vCol; out float vS; out vec2 vW;
+void main(){ vCol = aCol; vS = aS; vW = aP; gl_Position = uVP * vec4(aP, sheetH(aP) + .004, 1.); }`;
 const FS_TRAIL = `#version 300 es
-precision highp float; in vec4 vCol; out vec4 o; void main(){ o = vec4(vCol.rgb * vCol.a, 0.); }`;
+precision highp float; in vec4 vCol; in float vS; in vec2 vW; uniform float uTime; out vec4 o;
+void main(){
+  float across = exp(-vS * vS * 3.2);
+  float sh = .86 + .14 * sin(vW.x * 71. + uTime * 1.3) * sin(vW.y * 63. - uTime * 1.1);
+  o = vec4(vCol.rgb * vCol.a * across * sh, 0.);
+}`;
+// Solar wind: fine motes of vapor blown off each world, away from the stars.
+const VS_WIND = `#version 300 es
+${FIELD}
+in vec2 aP; in vec4 aCol; in float aS; uniform mat4 uVP; uniform float uPx; out vec4 vCol;
+void main(){ vCol = aCol; vec4 c = uVP * vec4(aP, sheetH(aP) + .006, 1.); gl_Position = c; gl_PointSize = max(1., aS * uPx / c.w); }`;
+const FS_WIND = `#version 300 es
+precision highp float; in vec4 vCol; out vec4 o;
+void main(){ vec2 q = gl_PointCoord * 2. - 1.; float r2 = dot(q, q); if (r2 > 1.) discard; o = vec4(vCol.rgb * vCol.a * exp(-r2 * 3.), 0.); }`;
 
-let P = {}, ripTex, skyTex, cloudTex, quadVAO, meshes = [], bodyVAO, bodyBuf, trailVAO, trailBuf;
+let P = {}, ripTex, skyTex, cloudTex, quadVAO, meshes = [], bodyVAO, bodyBuf, trailVAO, trailBuf, windVAO, windBuf;
 const SKY_PX = 1024;   // CSS pixels one sky tile covers
-const bodyData = new Float32Array(MAXB * 12), trailData = new Float32Array(MAXB * TR * 12);
+const bodyData = new Float32Array(MAXB * 12), trailData = new Float32Array(MAXB * TR * 6 * 7), trailN = new Float32Array(TR * 2);
+const WIND = 2400, wd = new Float32Array(WIND * 10), windData = new Float32Array(WIND * 7);
+let windNext = 0;
 function program(vs, fs){
   const mkS = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const p = gl.createProgram(); gl.attachShader(p, mkS(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mkS(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -773,7 +847,7 @@ function program(vs, fs){
   return out;
 }
 function initGL(){
-  P.sky = program(VS_SKY, FS_SKY); P.sheet = program(VS_SHEET, FS_SHEET); P.body = program(VS_BODY, FS_BODY); P.trail = program(VS_TRAIL, FS_TRAIL);
+  P.sky = program(VS_SKY, FS_SKY); P.sheet = program(VS_SHEET, FS_SHEET); P.body = program(VS_BODY, FS_BODY); P.trail = program(VS_TRAIL, FS_TRAIL); P.wind = program(VS_WIND, FS_WIND);
   quadVAO = gl.createVertexArray(); gl.bindVertexArray(quadVAO);
   const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(P.sky.a.aP); gl.vertexAttribPointer(P.sky.a.aP, 2, gl.FLOAT, false, 0, 0);
@@ -803,8 +877,14 @@ function initGL(){
 
   trailVAO = gl.createVertexArray(); gl.bindVertexArray(trailVAO);
   trailBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, trailBuf); gl.bufferData(gl.ARRAY_BUFFER, trailData.byteLength, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(P.trail.a.aP); gl.vertexAttribPointer(P.trail.a.aP, 2, gl.FLOAT, false, 24, 0);
-  gl.enableVertexAttribArray(P.trail.a.aCol); gl.vertexAttribPointer(P.trail.a.aCol, 4, gl.FLOAT, false, 24, 8);
+  gl.enableVertexAttribArray(P.trail.a.aP); gl.vertexAttribPointer(P.trail.a.aP, 2, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(P.trail.a.aCol); gl.vertexAttribPointer(P.trail.a.aCol, 4, gl.FLOAT, false, 28, 8);
+  gl.enableVertexAttribArray(P.trail.a.aS); gl.vertexAttribPointer(P.trail.a.aS, 1, gl.FLOAT, false, 28, 24);
+  windVAO = gl.createVertexArray(); gl.bindVertexArray(windVAO);
+  windBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, windBuf); gl.bufferData(gl.ARRAY_BUFFER, windData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(P.wind.a.aP); gl.vertexAttribPointer(P.wind.a.aP, 2, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(P.wind.a.aCol); gl.vertexAttribPointer(P.wind.a.aCol, 4, gl.FLOAT, false, 28, 8);
+  gl.enableVertexAttribArray(P.wind.a.aS); gl.vertexAttribPointer(P.wind.a.aS, 1, gl.FLOAT, false, 28, 24);
   gl.bindVertexArray(null);
 
   ripTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ripTex);
@@ -881,21 +961,46 @@ function draw(now){
 
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   // trails
-  if (S.trails > .01){
+  if (S.trails > .01 && S.trailGlow > .01){
     let k = 0; const len = Math.round(S.trails * TR);
+    const put = (x, y, c, a, side) => { trailData[k++] = x; trailData[k++] = y; trailData[k++] = c[0]; trailData[k++] = c[1]; trailData[k++] = c[2]; trailData[k++] = a; trailData[k++] = side; };
     for (const b of B){
-      const c = colorOf(b), m = Math.min(b.tn, len); if (m < 2) continue;
-      const amp = .3 * Math.min(1, b.fade);
+      const c = colorOf(b), m = Math.min(b.tn, len); if (m < 3) continue;
+      const amp = .55 * S.trailGlow * Math.min(1, b.fade), w0 = Math.max(.006, b.rc * .45);
+      // a sideways direction at each point, from its neighbors
+      for (let q = 0; q < m; q++){
+        const ia = ((b.ti - 1 - Math.max(0, q - 1)) % TR + TR) % TR, ib = ((b.ti - 1 - Math.min(m - 1, q + 1)) % TR + TR) % TR;
+        const dx = b.tr[ib * 2] - b.tr[ia * 2], dy = b.tr[ib * 2 + 1] - b.tr[ia * 2 + 1], l = Math.hypot(dx, dy) || 1;
+        trailN[q * 2] = -dy / l; trailN[q * 2 + 1] = dx / l;
+      }
       for (let q = 0; q < m - 1; q++){
-        const i0 = ((b.ti - 1 - q) % TR + TR) % TR, i1 = ((b.ti - 2 - q) % TR + TR) % TR, a0 = 1 - q / m, a1 = 1 - (q + 1) / m;
-        trailData[k++] = b.tr[i0 * 2]; trailData[k++] = b.tr[i0 * 2 + 1]; trailData[k++] = c[0]; trailData[k++] = c[1]; trailData[k++] = c[2]; trailData[k++] = a0 * a0 * amp;
-        trailData[k++] = b.tr[i1 * 2]; trailData[k++] = b.tr[i1 * 2 + 1]; trailData[k++] = c[0]; trailData[k++] = c[1]; trailData[k++] = c[2]; trailData[k++] = a1 * a1 * amp;
+        const i0 = ((b.ti - 1 - q) % TR + TR) % TR, i1 = ((b.ti - 2 - q) % TR + TR) % TR, g0 = q / m, g1 = (q + 1) / m;
+        const a0 = Math.pow(1 - g0, 1.6) * amp, a1 = Math.pow(1 - g1, 1.6) * amp, r0 = w0 * (1 + 2.5 * g0), r1 = w0 * (1 + 2.5 * g1);
+        const x0 = b.tr[i0 * 2], y0 = b.tr[i0 * 2 + 1], x1 = b.tr[i1 * 2], y1 = b.tr[i1 * 2 + 1];
+        const nx0 = trailN[q * 2] * r0, ny0 = trailN[q * 2 + 1] * r0, nx1 = trailN[q * 2 + 2] * r1, ny1 = trailN[q * 2 + 3] * r1;
+        put(x0 - nx0, y0 - ny0, c, a0, -1); put(x0 + nx0, y0 + ny0, c, a0, 1); put(x1 - nx1, y1 - ny1, c, a1, -1);
+        put(x0 + nx0, y0 + ny0, c, a0, 1); put(x1 + nx1, y1 + ny1, c, a1, 1); put(x1 - nx1, y1 - ny1, c, a1, -1);
       }
     }
     if (k){
-      pr = P.trail; gl.useProgram(pr.p); fieldUniforms(pr); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP);
+      pr = P.trail; gl.useProgram(pr.p); fieldUniforms(pr); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP); gl.uniform1f(pr.u.uTime, now * .001);
       gl.bindVertexArray(trailVAO); gl.bindBuffer(gl.ARRAY_BUFFER, trailBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, trailData.subarray(0, k));
-      gl.drawArrays(gl.LINES, 0, k / 6);
+      gl.drawArrays(gl.TRIANGLES, 0, k / 7);
+    }
+  }
+  // solar wind
+  if (S.wind > .01){
+    let k = 0;
+    for (let p = 0; p < WIND; p++){
+      const o = p * 10; if (wd[o + 4] >= wd[o + 5]) continue;
+      const g = wd[o + 4] / wd[o + 5], a = Math.sin(Math.PI * Math.min(1, g * 4)) * Math.pow(1 - g, 1.3) * .32;
+      windData[k++] = wd[o]; windData[k++] = wd[o + 1]; windData[k++] = wd[o + 6]; windData[k++] = wd[o + 7]; windData[k++] = wd[o + 8]; windData[k++] = a; windData[k++] = wd[o + 9] * (1 + 3 * g);
+    }
+    if (k){
+      pr = P.wind; gl.useProgram(pr.p); fieldUniforms(pr); gl.uniformMatrix4fv(pr.u.uVP, false, cam.VP);
+      gl.uniform1f(pr.u.uPx, cam.p11 * glc.height * .5);
+      gl.bindVertexArray(windVAO); gl.bindBuffer(gl.ARRAY_BUFFER, windBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, windData.subarray(0, k));
+      gl.drawArrays(gl.POINTS, 0, k / 7);
     }
   }
   // bodies, far ones first
@@ -929,8 +1034,9 @@ function drawInk(){
   // the path a new world would take
   if (grow && aimPath){
     ictx.fillStyle = 'rgba(233,237,243,.6)';
+    const hx = aimHost && B.includes(aimHost) ? aimHost.x : 0, hy = aimHost && B.includes(aimHost) ? aimHost.y : 0;
     for (let k = 0; k < aimPath.length; k += 2){
-      const q = project(aimPath[k], aimPath[k + 1], restH(aimPath[k], aimPath[k + 1])), a = 1 - k / aimPath.length;
+      const x = aimPath[k] + hx, y = aimPath[k + 1] + hy, q = project(x, y, restH(x, y)), a = 1 - .75 * k / aimPath.length;
       ictx.globalAlpha = a * a; ictx.beginPath(); ictx.arc(q[0], q[1], 1.1, 0, TAU); ictx.fill();
     }
     ictx.globalAlpha = 1;
@@ -1056,7 +1162,7 @@ function pointerEnd(e){
     else {
       setRound(b);
       // a quick tap inside a planet's reach leaves a small moon there
-      if (quick){ const c = com(b); let near = false; for (const q of B) if (q !== b && !isStellar(q) && Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(q.x - c.x, q.y - c.y) * Math.cbrt(q.me / (3 * c.M)) * .7) near = true; if (near){ b.m = .0006; refreshMasses(); setRound(b); } }
+      if (quick){ const h = hostOf(b); if (h && !isStellar(h)){ b.m = Math.min(.0006, h.m * .1); refreshMasses(); setRound(b); } }
     }
     b.fade = 1; grow = null; aimPath = null; rel.n = 0; if (caption) caption.hold = false;
     settleFrame(); saveScene(); chime(b, false); currentSystem = ''; markPresets();
@@ -1076,19 +1182,39 @@ function updateGrow(now){
   if (!g.aiming){ g.age = (g.age || 0) + Math.min(.25, (now - (g.last || now)) / 1000); b.m = grownMass(g.age); refreshMasses(); }
   g.last = now;
   caption = { text: KINDS[kindOf(b.m)].name, x: g.sx, y: g.sy, a: Math.min(1, Math.max(0, (t - .3) * 3)), hold: true };
-  if (g.aiming){
-    // look ahead: run a copy of the system forward with the new world thrown in
-    const v = aimVelocity(), sim = B.map((q) => ({ x: q.x, y: q.y, vx: q.vx, vy: q.vy, m: q.me, held: q.held && q !== b }));
-    const me = sim[B.indexOf(b)]; me.vx = v[0]; me.vy = v[1];
-    const out = [], dt = .008;
-    for (let s = 0; s < 520; s++){
-      for (const q of sim){ if (q.held) continue; let ax = 0, ay = 0; for (const o of sim){ if (o === q) continue; const dx = o.x - q.x, dy = o.y - q.y, d2 = dx * dx + dy * dy + EPS2, inv = o.m / (d2 * Math.sqrt(d2)); ax += dx * inv; ay += dy * inv; } q.vx += ax * dt; q.vy += ay * dt; }
-      for (const q of sim) if (!q.held){ q.x += q.vx * dt; q.y += q.vy * dt; }
-      if (s % 6 === 5) out.push(me.x, me.y);
-      if (Math.hypot(me.x, me.y) > SHEET_R + .5) break;
-    }
-    aimPath = out;
+  // look ahead: where the new world will go, as a thrown path or, while it is held still, the round
+  // orbit it will settle into. Drawn around whatever it will circle, so a moon's loop reads as a loop.
+  if (t > .3){
+    let v;
+    if (g.aiming) v = aimVelocity(); else { setRound(b); v = [b.vx, b.vy]; }
+    predict(b, v, g.aiming ? null : hostOf(b));
+    const h = aimHost;
+    caption.text = KINDS[kindOf(b.m)].name + (h ? ' · around the ' + KINDS[kindOf(h.m)].name : '');
   } else aimPath = null;
+}
+let aimHost = null;
+function predict(b, v, host){
+  if (!host) host = hostOf(b);
+  aimHost = host;
+  const sim = B.map((q) => ({ x: q.x, y: q.y, vx: q.vx, vy: q.vy, m: q.me, ax: 0, ay: 0, held: q.held && q !== b }));
+  const me = sim[B.indexOf(b)], hs = host ? sim[B.indexOf(host)] : null;
+  me.vx = v[0]; me.vy = v[1];
+  // size the run to about one and a half turns of the orbit it is on
+  const c = com(b), ox = hs ? hs.x : c.x, oy = hs ? hs.y : c.y, ovx = hs ? hs.vx : c.vx, ovy = hs ? hs.vy : c.vy;
+  const M = (host ? host.me : c.M) + b.me, d = Math.max(.01, Math.hypot(me.x - ox, me.y - oy)), sp2 = (me.vx - ovx) ** 2 + (me.vy - ovy) ** 2;
+  const a = 1 / Math.max(2 / d - sp2 / M, .25 / d), T = TAU * Math.sqrt(a * a * a / M);
+  const dt = Math.min(.01, Math.max(.0008, T / 260)), steps = Math.min(2600, Math.ceil(T * 1.5 / dt)), every = Math.max(1, Math.round(steps / 320));
+  const acc = () => { for (const q of sim){ q.ax = 0; q.ay = 0; if (q.held) continue; for (const o of sim){ if (o === q) continue; const dx = o.x - q.x, dy = o.y - q.y, d2 = dx * dx + dy * dy + EPS2, inv = o.m / (d2 * Math.sqrt(d2)); q.ax += dx * inv; q.ay += dy * inv; } } };
+  const out = [], h = dt / 2;
+  acc();
+  for (let s = 0; s < steps; s++){
+    for (const q of sim) if (!q.held){ q.vx += q.ax * h; q.vy += q.ay * h; q.x += q.vx * dt; q.y += q.vy * dt; }
+    acc();
+    for (const q of sim) if (!q.held){ q.vx += q.ax * h; q.vy += q.ay * h; }
+    if (s % every === 0){ out.push(me.x - (hs ? hs.x : 0), me.y - (hs ? hs.y : 0)); }
+    if (Math.hypot(me.x, me.y) > SHEET_R + .5) break;
+  }
+  aimPath = out;
 }
 
 /* ---------- sound: each planet is one soft voice ---------- */
@@ -1165,6 +1291,7 @@ function tick(real){
     const li = ((b.ti - 1) % TR + TR) % TR;
     if (!b.ghost && (!b.tn || Math.hypot(b.x - b.tr[li * 2], b.y - b.tr[li * 2 + 1]) > .012)){ b.tr[b.ti * 2] = b.x; b.tr[b.ti * 2 + 1] = b.y; b.ti = (b.ti + 1) % TR; b.tn = Math.min(TR, b.tn + 1); }
   }
+  if (!paused) stepWind(real);
   const sun = B.filter((b) => isStar(b) && !b.ghost).sort((a, b) => b.m - a.m)[0];
   if (sun && !paused){ rel.p[rel.i * 2] = sun.x - c.x; rel.p[rel.i * 2 + 1] = sun.y - c.y; rel.i = (rel.i + 1) % 1400; rel.n = Math.min(1400, rel.n + 1); }
 }
