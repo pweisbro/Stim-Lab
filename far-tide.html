@@ -735,7 +735,7 @@ function frame(){
   ctx.font = '500 9px "IBM Plex Mono",ui-monospace,monospace';
   L.stars.forEach((q, i) => { const c = sp[i];
     if (gl && L.T.center === 'sun') sun(c[0], c[1], Math.max(2.5, q.size * .0065 * U), q.col, q.seed); else drawCenter(c[0], c[1], k);
-    if (q.name && S.names !== 2 && (reveal > .02 || k < .6)){ ctx.fillStyle = 'rgba(190,215,225,' + (.62 * Math.max(reveal, k < .6 ? .8 : 0)) + ')'; ctx.fillText(q.name.toUpperCase(), c[0] + q.size * .0065 * U + 8, c[1] + 3); } });
+    if (q.name && S.names !== 2 && k < .6){ ctx.fillStyle = 'rgba(190,215,225,.5)'; ctx.fillText(q.name.toUpperCase(), c[0] + q.size * .0065 * U + 8, c[1] + 3); } });
 
   for (let i = 0; i < nN; i++){ const sh = L.npcs[i];
     if (sh.state === 'fly' && S.guides > .01){ ctx.strokeStyle = 'rgba(127,233,255,' + (.4 * S.guides) + ')'; ctx.setLineDash([1, 6]); ctx.lineWidth = 1; ctx.beginPath();
