@@ -34,7 +34,10 @@ button{font:inherit;color:inherit}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 .hud{position:fixed;z-index:5;pointer-events:none;top:calc(12px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));
-  text-shadow:0 1px 10px rgba(0,0,0,.8);max-width:calc(100vw - 210px)}
+  text-shadow:0 1px 10px rgba(0,0,0,.8);max-width:calc(100vw - 32px)}
+.hud h1,.hud #hudA{max-width:calc(100vw - 262px)}
+.hud #hudB{margin-top:12px;line-height:1.55;font-size:11.5px}
+.hud .cy{color:var(--accent)}
 .hud h1{margin:0;font:400 15px/1.2 var(--display);letter-spacing:.1em}
 .hud p{margin:5px 0 0;font-size:12px;letter-spacing:.04em;color:var(--muted)}
 .hud p b{font-weight:500;color:var(--text)}
@@ -60,7 +63,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .ctx button{pointer-events:auto;padding:11px 18px;border-radius:999px;border:1px solid var(--accent);background:rgba(127,233,255,.12);color:var(--text);
   font-size:12.5px;letter-spacing:.05em;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .ctx button.gold{border-color:var(--gold);background:rgba(255,217,138,.13)}
-.toast{position:fixed;z-index:5;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);pointer-events:none;
+.toast{position:fixed;z-index:5;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;
   padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:12.5px;letter-spacing:.03em;
   width:max-content;max-width:calc(100vw - 32px);text-align:center;opacity:0;transition:opacity .4s}
 .toast.on{opacity:1}
@@ -76,6 +79,15 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .seg button,.panel .row button{flex:1;padding:8px 4px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:11px;letter-spacing:.04em;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#04121a}
 .panel .row{display:flex;gap:6px;margin-top:14px}
+.panel h2:not(:first-child){margin-top:20px}
+.panel .item{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:11.5px;line-height:1.4}
+.panel .item > span{flex:1;min-width:0}
+.panel .item small{display:block;color:var(--muted);font-size:10.5px}
+.panel .item button{flex:none;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:11px;cursor:pointer}
+.panel .item button.go{border-color:var(--gold);background:rgba(255,217,138,.13)}
+.panel .item button:disabled{opacity:.4;cursor:default}
+.panel ul{margin:6px 0 0;padding-left:16px;font-size:11.5px;line-height:1.5;color:var(--text)}
+.panel .ver{margin:12px 0 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .panel .note{margin:12px 0 0;font-size:11px;color:var(--muted);line-height:1.45}
 body.bare .hud,body.bare .scale,body.bare .tools,body.bare .ctx,body.bare .toast,body.bare .panel{display:none}
 body.bare .ghost{display:grid}
@@ -95,6 +107,9 @@ body.bare .ghost{display:grid}
   <a class="home" href="./" aria-label="Back to The Lab" title="The Lab">
     <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
   </a>
+  <button id="bShip" aria-expanded="false" aria-label="Jobs, hold and shipyard" title="Jobs and shipyard (J)">
+    <svg viewBox="0 0 24 24"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/></svg>
+  </button>
   <button id="bLook" aria-expanded="false" aria-label="Look and settings" title="Look (C)">
     <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-1.4 1-2.2 2.4-2.2H18a3 3 0 0 0 3-3C21 8.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.2" r="1"/><circle cx="15" cy="7.6" r="1"/></svg>
   </button>
@@ -117,11 +132,38 @@ body.bare .ghost{display:grid}
   <div id="params"></div>
   <div class="row"><button id="bView">Reset view</button><button id="bDefaults">Defaults</button></div>
   <div class="row"><button id="bNew">Start over</button></div>
-  <p class="note">Two fingers pan and zoom. On a computer, scroll to zoom and drag with the right button to pan. Space aims by timing instead: hold it and let go when the line looks right.</p>
+  <p class="note">Two fingers pan and zoom. J opens jobs and the shipyard. On a computer, scroll to zoom and drag with the right button to pan. Space aims by timing instead: hold it and let go when the line looks right.</p>
+</aside>
+
+<aside class="panel" id="shipPanel" aria-label="Jobs, hold and shipyard">
+  <h2>Jobs</h2><div id="jobList"></div>
+  <h2>Hold</h2><div id="holdList"></div>
+  <h2>Shipyard</h2><div id="upList"></div>
+  <h2>What's new</h2><div id="noteList"></div>
 </aside>
 
 <script>
 'use strict';
+/* ---------- patch notes: shown under "What's new" in the crate panel. For each update, add one entry at the TOP
+   with a new version number and a few plain lines. Players who had an older version get a one-line nudge to look. ---------- */
+const PATCH_NOTES = [
+  { v: '1.1', date: '7 Dec 2026', notes: [
+    'Jobs: three at a time, listed top left. Each wants a resource from one port taken to another.',
+    'Every port makes its own resource, and your hold carries more than one thing at once.',
+    'Rush jobs pay extra if you deliver before the timer runs out.',
+    'Shipyard: thrusters, a bigger hold, a tractor beam and the drive, paid for in credits plus resources you bring.',
+    'Steering turns the ship toward your finger instead of only pushing it.',
+    'Ranks, from Deckhand up, with a bonus each time you rise.' ] },
+  { v: '1.0', date: '17 Nov 2026', notes: ['First release: aim, launch, steer, deliver, and take the wormhole up through five scales.'] }
+];
+/* ---------- shipyard: one table. To add an upgrade, add a row, give it a starting level in freshGame().up, and use lvl('key') where it should matter. ---------- */
+const UPGRADES = [
+  { key: 'steer', name: 'Thrusters', max: 4, what: 'Turn harder while steering', cost: (l) => 120 * Math.pow(2.4, l) },
+  { key: 'hold', name: 'Hold', max: 3, what: 'Carry one more thing', cost: (l) => 160 * Math.pow(2.6, l) },
+  { key: 'tractor', name: 'Tractor beam', max: 3, what: 'Ports you need catch you from farther out', cost: (l) => 140 * Math.pow(2.5, l) },
+  { key: 'drive', name: 'Drive', max: 4, what: 'Faster launches, and opens the next wormhole', cost: (l) => 250 * Math.pow(3, l) }
+];
+const RANKS = [[0, 'Deckhand'], [4, 'Hauler'], [12, 'Navigator'], [28, 'Captain'], [55, 'Commodore'], [100, 'Tidewalker']];
 /* ---------- settings: one table drives the Look panel, saving and the defaults. To add a setting, add a row. ---------- */
 const PARAMS = [
   { key: 'haze', label: 'Heat haze', min: 0, max: 1, step: .01, def: .35 },
@@ -196,14 +238,56 @@ const bodyPos = (b, t) => { const a = b.ph + TAU * t / b.per; return [Math.cos(a
 const bodyVel = (b, a) => { const w = TAU / b.per * b.r; return [-Math.sin(a) * w, Math.cos(a) * w]; };
 
 /* ---------- game state ---------- */
-let G = { tier: 0, credits: 0, drive: 0, cargo: null, at: 3, deliveries: 0, seen: false };
-try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (o && typeof o.tier === 'number' && TIERS[o.tier]) G = Object.assign(G, o); } catch (e) {}
+const freshGame = () => ({ tier: 0, credits: 0, drive: 0, at: 3, deliveries: 0, seen: false, hold: [], jobs: [], up: { steer: 0, hold: 0, tractor: 0 }, clock: 0, notes: PATCH_NOTES[0].v });
+let G = freshGame(), nudge = false;
+try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (o && typeof o.tier === 'number' && TIERS[o.tier]){ const up = Object.assign(G.up, o.up || {}); G = Object.assign(G, o, { up }); delete G.cargo;
+    if (!Array.isArray(G.hold)) G.hold = []; if (!Array.isArray(G.jobs)) G.jobs = []; nudge = o.notes !== PATCH_NOTES[0].v; G.notes = PATCH_NOTES[0].v; } } catch (e) {}
 const saveGame = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} };
 let L = makeLevel(G.tier), t = 30;
 const ship = { mode: 'orbit', body: 0, a: 0, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, h: 0, trail: [], boost: 0, cleared: false, age: 0, tow: 0 };
 const rings = [];           // ripples in the water: {x, y, t0, s}
 let charge = 0, holding = false, aim = null, preview = null, reveal = 0, trans = null, zf = 1, fade = 0;
-const driveCost = (d) => 250 * Math.pow(3, d);
+const lvl = (k) => k === 'drive' ? G.drive : G.up[k] || 0;
+const cap = () => 2 + lvl('hold');
+const count = (good) => G.hold.filter((g) => g === good).length;
+const rank = () => { let r = 0; RANKS.forEach((x, i) => { if (G.deliveries >= x[0]) r = i; }); return r; };
+// what the next level of an upgrade costs: credits, plus a resource from this scale's ports
+function price(u){ const l = lvl(u.key), k = UPGRADES.indexOf(u), gi = (k * 2 + l * 3 + 1) % 7; return { credits: Math.round(u.cost(l)), good: L.T.goods[gi], n: l < 2 ? 1 : 2, port: L.bodies[L.ports[gi]].name }; }
+const canBuy = (u) => { if (lvl(u.key) >= u.max) return false; const c = price(u); return G.credits >= c.credits && count(c.good) >= c.n; };
+function buy(u){
+  if (!canBuy(u) || ship.mode !== 'orbit') return; const c = price(u);
+  G.credits -= c.credits; for (let i = 0; i < c.n; i++) G.hold.splice(G.hold.indexOf(c.good), 1);
+  if (u.key === 'drive') G.drive++; else G.up[u.key]++;
+  sfx('buy'); toast(u.name + ' is now Mk ' + (lvl(u.key) + 1) + (u.key === 'drive' && G.drive > G.tier && L.gate >= 0 ? '. The wormhole will take you now.' : '.'));
+  loadFor(ship.body); markWants(); saveGame(); refresh();
+}
+/* jobs: three open at a time. Each wants n of one port's resource taken to another port. */
+function newJob(from){
+  for (let tries = 0; tries < 30; tries++){
+    const f = from !== undefined ? from : L.ports[Math.floor(Math.random() * L.ports.length)], to = L.ports[Math.floor(Math.random() * L.ports.length)];
+    if (f === to || G.jobs.some((j) => j.from === f && j.to === to)) { if (tries > 20) from = undefined; continue; }
+    const A = L.bodies[f], B = L.bodies[to], n = cap() >= 3 && Math.random() < .3 ? 2 : 1, rush = from === undefined && G.deliveries > 1 && Math.random() < .34;
+    return { good: A.makes, from: f, to, n, pay: Math.round((40 + 130 * Math.abs(A.r - B.r)) * Math.pow(3, G.tier) * n / 5) * 5, rush: rush ? Math.round(45 + 70 * Math.abs(A.r - B.r)) : 0, t0: -1 };
+  }
+  return null;
+}
+function fillJobs(first){ G.jobs = G.jobs.filter((j) => L.bodies[j.from] && L.bodies[j.to] && L.bodies[j.from].makes === j.good); while (G.jobs.length < 3){ const j = newJob(first !== undefined && !G.jobs.length ? first : undefined); if (!j) break; G.jobs.push(j); } }
+// at a port, take on what open jobs need from here, as far as the hold allows
+function loadFor(i){
+  const b = L.bodies[i]; if (!b || b.gate) return;
+  const need = G.jobs.filter((j) => j.from === i).reduce((a, j) => a + j.n, 0);
+  while (count(b.makes) < need && G.hold.length < cap()) G.hold.push(b.makes);
+  for (const j of G.jobs) if (j.from === i && j.t0 < 0 && count(j.good)) j.t0 = G.clock;
+  // and what an upgrade you can already pay for is waiting on
+  for (const u of UPGRADES) if (lvl(u.key) < u.max){ const c = price(u); if (c.good === b.makes && G.credits >= c.credits) while (count(c.good) < need + c.n && G.hold.length < cap() - 1) G.hold.push(c.good); }
+}
+// which ports matter right now: 2 = something in the hold is wanted there, 1 = a job's resource waits there
+function markWants(){
+  L.bodies.forEach((b) => b.want = 0);
+  for (const j of G.jobs){ if (count(j.good) >= j.n) L.bodies[j.to].want = 2; else if (G.hold.length < cap() && !L.bodies[j.from].want) L.bodies[j.from].want = 1; }
+  for (const u of UPGRADES) if (lvl(u.key) < u.max){ const c = price(u), b = L.bodies.find((x) => x.makes === c.good); if (b && !b.want && G.credits >= c.credits && count(c.good) < c.n && G.hold.length < cap() - 1) b.want = 1; }
+  if (L.gate >= 0 && G.drive > G.tier) L.bodies[L.gate].want = 1;
+}
 const vMax = () => .052 * (1 + .08 * G.drive);
 const money = (n) => '◆ ' + Math.round(n).toLocaleString('en-US');
 
@@ -211,7 +295,7 @@ function park(i){
   if (!L.bodies[i]) i = L.ports[0];
   ship.mode = 'orbit'; ship.body = i; ship.cleared = false; ship.boost = 0; G.at = i;
   const b = L.bodies[i];
-  if (!b.gate && !G.cargo) G.cargo = { good: b.makes, to: b.sendTo, r0: b.r };
+  fillJobs(G.deliveries || b.gate ? undefined : i); loadFor(i); markWants();
 }
 park(G.at);
 
@@ -222,8 +306,8 @@ function simStep(s, tt, tx, ty, pass){   // pass: steering through, so only the 
   for (let i = 0; i < L.bodies.length; i++){
     const b = L.bodies[i], a = b.ph + TAU * tt / b.per, dx = Math.cos(a) * b.r - s.x, dy = Math.sin(a) * b.r - s.y, d2 = dx * dx + dy * dy, e2 = d2 + 4e-4, d = Math.sqrt(e2);
     const m = GM * .012 * b.size / 5 * (b.gate ? 2 : 1); ax += m * dx / (e2 * d); ay += m * dy / (e2 * d);
-    const rc = b.rc * (i === s.dest ? 1.5 : 1);
-    if (d2 < rc * rc * 6.25 && (i !== s.from || s.cleared) && (!pass || i === s.dest)){
+    const rc = b.rc * (b.want ? 1.5 + .3 * lvl('tractor') : 1);
+    if (d2 < rc * rc * 6.25 && (i !== s.from || s.cleared) && (!pass || b.want)){
       // close to a port the current reels the ship in: it is pulled toward the port's own speed plus a gentle drift inward
       const wv = TAU / b.per * b.r, dd = Math.sqrt(d2) + 1e-6, bx = -Math.sin(a) * wv, by = Math.cos(a) * wv, ix = bx + dx / dd * .07, iy = by + dy / dd * .07, kd = Math.min(1, 4.5 * STEP * (1 - Math.sqrt(d2) / (rc * 2.5)));
       s.vx += (ix - s.vx) * kd; s.vy += (iy - s.vy) * kd;
@@ -241,7 +325,7 @@ function launchState(power){
   return { x: p[0] + c * rp, y: p[1] + n * rp, vx: v[0] + dx * sp, vy: v[1] + dy * sp, from: ship.body, cleared: false };
 }
 function makePreview(){
-  const s = launchState(charge), pts = [s.x, s.y]; s.dest = G.cargo ? G.cargo.to : -1; let tt = t, end = -1;
+  const s = launchState(charge), pts = [s.x, s.y]; let tt = t, end = -1;
   for (let i = 0; i < 1100; i++){ const r = simStep(s, tt, 0, 0); tt += STEP; if (i % 3 === 2) pts.push(s.x, s.y); if (r !== -1){ end = r; break; } }
   return { pts, end, t: tt };
 }
@@ -259,12 +343,20 @@ function arrive(i){
   const b = L.bodies[i], p = bodyPos(b, t);
   ship.a = Math.atan2(ship.y - p[1], ship.x - p[0]);
   rings.push({ x: p[0], y: p[1], t0: t, s: 1 }); setHint('');
-  if (!b.gate && G.cargo && G.cargo.to === i){
-    const pay = Math.round((40 + 130 * Math.abs(b.r - G.cargo.r0)) * Math.pow(3, G.tier));
-    G.credits += pay; G.deliveries++; toast(G.cargo.good + ' delivered to ' + b.name + '  +' + money(pay)); G.cargo = null; sfx('pay');
-  } else sfx('land');
+  let paid = 0, said = '';
+  for (const j of G.jobs.slice()) if (j.to === i && count(j.good) >= j.n){
+    for (let k = 0; k < j.n; k++) G.hold.splice(G.hold.indexOf(j.good), 1);
+    const quick = j.rush && G.clock - j.t0 <= j.rush, pay = Math.round(j.pay * (quick ? 1.6 : 1)), r0 = rank();
+    G.credits += pay; paid += pay; G.deliveries++; G.jobs.splice(G.jobs.indexOf(j), 1); said = j.good + ' delivered to ' + b.name + (quick ? ', rush bonus' : '') + '  +' + money(paid);
+    if (rank() > r0){ const bonus = 100 * rank() * Math.pow(3, G.tier); G.credits += bonus; said = 'You are now a ' + RANKS[rank()][1] + '  +' + money(bonus); }
+  }
+  // anything aboard that no job and no upgrade is waiting for gets sold here for a little
+  if (!b.gate){ const keep = {}; G.jobs.forEach((j) => keep[j.good] = (keep[j.good] || 0) + j.n); UPGRADES.forEach((u) => { if (lvl(u.key) < u.max){ const c = price(u); keep[c.good] = (keep[c.good] || 0) + c.n; } });
+    let spare = 0; G.hold = G.hold.filter((g) => { if (keep[g] > 0){ keep[g]--; return true; } spare++; return false; });
+    if (spare){ const got = spare * 10 * Math.pow(3, G.tier); G.credits += got; if (!paid) said = 'Spare cargo sold  +' + money(got); paid += got; } }
+  if (paid){ toast(said); sfx('pay'); } else sfx('land');
   park(i);
-  if (b.gate){ if (G.drive > G.tier) travel(1); else toast('The wormhole needs a Mk ' + (G.tier + 2) + ' drive (' + money(driveCost(G.drive)) + ')'); }
+  if (b.gate){ if (G.drive > G.tier) travel(1); else toast('The wormhole needs a Mk ' + (G.tier + 2) + ' drive. See the shipyard.'); }
   saveGame(); refresh();
 }
 function towBack(why){ ship.mode = 'tow'; ship.tow = 0; toast(why + ' Towed back to ' + L.bodies[ship.from].name + '.'); sfx('tow'); }
@@ -272,7 +364,7 @@ function towBack(why){ ship.mode = 'tow'; ship.tow = 0; toast(why + ' Towed back
 /* going up or down a scale: the view rushes out (or in), the level swaps, and the view settles */
 function travel(dir){ if (trans) return; trans = { dir, u: 0, swapped: false }; sfx('warp'); holding = false; charge = 0; preview = null; }
 function swapLevel(dir){
-  G.tier += dir; G.cargo = null; L = makeLevel(G.tier); rings.length = 0; ship.trail.length = 0;
+  G.tier += dir; G.hold = []; G.jobs = []; L = makeLevel(G.tier); rings.length = 0; ship.trail.length = 0;
   park(dir > 0 ? L.home : L.gate); saveGame(); refresh();
   toast(dir > 0 ? 'Now hauling across the ' + L.T.name.toLowerCase() : 'Back in the ' + L.T.name.toLowerCase());
 }
@@ -324,8 +416,10 @@ function update(dt){
     while (acc >= STEP){
       acc -= STEP; ship.px = ship.x; ship.py = ship.y; ship.age += STEP;
       let tx = 0, ty = 0;
-      if (holding){ if (aim && aim.p > 0){ tx = Math.cos(aim.a) * .03; ty = Math.sin(aim.a) * .03; } else { const v = Math.hypot(ship.vx, ship.vy) || 1; tx = ship.vx / v * .014; ty = ship.vy / v * .014; } }
-      ship.dest = G.cargo ? G.cargo.to : -1;
+      if (holding){ if (aim && aim.p > 0){ const th = .03 * (1 + .3 * lvl('steer')); tx = Math.cos(aim.a) * th; ty = Math.sin(aim.a) * th;
+          // steering also swings the ship's heading toward the finger, so it turns instead of only being pushed
+          const va = Math.atan2(ship.vy, ship.vx), sp = Math.hypot(ship.vx, ship.vy); let d = aim.a - va; d = Math.atan2(Math.sin(d), Math.cos(d));
+          const na = va + clamp(d, -1, 1) * (1.1 + .55 * lvl('steer')) * STEP; ship.vx = Math.cos(na) * sp; ship.vy = Math.sin(na) * sp; } else { const v = Math.hypot(ship.vx, ship.vy) || 1; tx = ship.vx / v * .014; ty = ship.vy / v * .014; } }
       const r = simStep(ship, t - acc, tx, ty, holding);
       if (r >= 0){ arrive(r); break; }
       if (r === -3 || ship.age > 80){ towBack('Drifted off the edge.'); break; }
@@ -337,7 +431,7 @@ function update(dt){
   }
   if (ship.mode !== 'tow'){ ship.trail.push(ship.x, ship.y, ship.boost); if (ship.trail.length > 240) ship.trail.splice(0, 3); }
   while (rings.length && t - rings[0].t0 > 7) rings.shift();
-  if (G.cargo && t - destPulse > 2.6){ destPulse = t; const p = bodyPos(L.bodies[G.cargo.to], t); rings.push({ x: p[0], y: p[1], t0: t, s: .45, dest: true }); }
+  if (t - destPulse > 2.6){ destPulse = t; for (const b of L.bodies) if (b.want === 2){ const p = bodyPos(b, t); rings.push({ x: p[0], y: p[1], t0: t, s: .45, dest: true }); } }
   const want = holding || S.names === 1 ? 1 : 0; reveal += (want - reveal) * Math.min(1, dt * 5);
 }
 
@@ -505,7 +599,7 @@ function frame(){
 
   // the aiming line: where a launch right now would carry you
   if (preview){
-    const n = preview.pts.length / 2, good = preview.end >= 0, col = good ? (G.cargo && preview.end === G.cargo.to ? '#ffd98a' : '#7fe9ff') : '#ff9c8a';
+    const n = preview.pts.length / 2, good = preview.end >= 0, col = good ? (L.bodies[preview.end].want === 2 ? '#ffd98a' : '#7fe9ff') : '#ff9c8a';
     ctx.setLineDash([2, 5]); ctx.lineWidth = 1.3; ctx.strokeStyle = rgba(col, preview.faint ? .4 : .8); ctx.beginPath();
     for (let i = 0; i < n; i++){ const q = P(preview.pts[i * 2], preview.pts[i * 2 + 1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
     ctx.stroke(); ctx.setLineDash([]);
@@ -517,7 +611,7 @@ function frame(){
   for (const i of order){
     const b = L.bodies[i], q = P(bp[i][0], bp[i][1]), r = b.size * k;
     drawBody(b, q[0], q[1], r, U);
-    if (G.cargo && G.cargo.to === i){ const u = (t * .5) % 1; ctx.strokeStyle = rgba('#ffd98a', .5 * (1 - u)); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * (1.6 + u * 2.4), r * (1.6 + u * 2.4) * TILT, 0, 0, TAU); ctx.stroke(); }
+    if (b.want){ const u = (t * .5) % 1; ctx.strokeStyle = rgba(b.want === 2 ? '#ffd98a' : '#7fe9ff', (b.want === 2 ? .5 : .3) * (1 - u)); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(q[0], q[1], r * (1.6 + u * 2.4), r * (1.6 + u * 2.4) * TILT, 0, 0, TAU); ctx.stroke(); }
     if (S.names !== 2 && reveal > .02){ ctx.fillStyle = 'rgba(190,215,225,' + (.62 * reveal) + ')'; ctx.fillText(b.name.toUpperCase(), q[0] + r + 6, q[1] - r - 2); }
   }
   for (let i = 0; i < nN; i++){ const sh = L.npcs[i], q = P(sh.x, sh.y); const u = drawShip(q[0], q[1], sh.h, 2.1 * Math.min(1.5, k), '#bfeaf5'); glow(q[0] - u[0] * 3, q[1] - u[1] * 3, 3 + sh.boost * 4, '#7fe9ff', .2 + sh.boost * .4); }
@@ -579,18 +673,42 @@ const $ = (id) => document.getElementById(id);
 let toastT = 0, hintLock = '';
 function toast(s){ const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3600); }
 function setHint(s){ $('hint').textContent = s; }
+const clockText = (sec) => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+function hud(){
+  $('hudA').innerHTML = '<b class="gold">' + money(G.credits) + '</b> \u00B7 ' + RANKS[rank()][1];
+  const lines = G.jobs.map((j) => { const have = count(j.good) >= j.n, left = j.rush ? (j.t0 < 0 ? j.rush : j.rush - (G.clock - j.t0)) : 0;
+    return (have ? '<b class="gold">\u25B8 ' : '<b class="cy">\u25B9 ') + (j.n > 1 ? j.n + ' ' : '') + j.good + '</b> ' + (have ? 'to <b>' + L.bodies[j.to].name + '</b>' : L.bodies[j.from].name + ' to ' + L.bodies[j.to].name) + ' ' + money(j.pay) + (j.rush ? (left > 0 ? ' <b class="gold">rush ' + clockText(left) + '</b>' : ' rush over') : ''); });
+  lines.push('Hold ' + G.hold.length + '/' + cap() + (G.hold.length ? ': <b>' + G.hold.join(', ') + '</b>' : ''));
+  if (!L.bodies.some((b) => b.want && !b.gate)) lines.push('<b class="gold">Hold is full. Drop something in the crate panel.</b>');
+  $('hudB').innerHTML = lines.join('<br>');
+}
+function shipPanel(){
+  const row = (box, html, label, fn, cls, off) => { const d = document.createElement('div'); d.className = 'item'; const sp = document.createElement('span'); sp.innerHTML = html; d.appendChild(sp);
+    if (label){ const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.disabled = !!off; b.addEventListener('click', fn); d.appendChild(b); } box.appendChild(d); };
+  const jl = $('jobList'); jl.textContent = '';
+  G.jobs.forEach((j) => row(jl, (j.n > 1 ? j.n + ' ' : '') + '<b>' + j.good + '</b> from ' + L.bodies[j.from].name + ' to ' + L.bodies[j.to].name + '<small>' + money(j.pay) + (j.rush ? ', +60% inside ' + clockText(j.rush) + ' of loading' : '') + '</small>', 'Swap',
+    () => { G.jobs.splice(G.jobs.indexOf(j), 1); fillJobs(); if (ship.mode === 'orbit') loadFor(ship.body); markWants(); saveGame(); refresh(); }));
+  const hl = $('holdList'); hl.textContent = '';
+  if (!G.hold.length) row(hl, '<small>Empty. ' + cap() + ' spaces.</small>');
+  G.hold.forEach((g, i) => row(hl, g, 'Drop', () => { G.hold.splice(i, 1); markWants(); saveGame(); refresh(); }));
+  const ul = $('upList'); ul.textContent = ''; const docked = ship.mode === 'orbit';
+  UPGRADES.forEach((u) => { const l = lvl(u.key);
+    if (l >= u.max) return row(ul, '<b>' + u.name + '</b> Mk ' + (l + 1) + '<small>' + u.what + '. Fully upgraded.</small>');
+    const c = price(u); row(ul, '<b>' + u.name + '</b> Mk ' + (l + 1) + '<small>' + u.what + '. Needs ' + money(c.credits) + ' and ' + c.n + ' ' + c.good + ' (from ' + c.port + ')' + '</small>', 'Mk ' + (l + 2), () => buy(u), canBuy(u) ? 'go' : '', !canBuy(u) || !docked); });
+  const nl = $('noteList'); nl.textContent = '';
+  PATCH_NOTES.forEach((n) => { const v = document.createElement('p'); v.className = 'ver'; v.textContent = 'Version ' + n.v + ' \u00B7 ' + n.date; const l = document.createElement('ul'); n.notes.forEach((x) => { const li = document.createElement('li'); li.textContent = x; l.appendChild(li); }); nl.append(v, l); });
+}
 function refresh(){
-  const next = G.drive < TIERS.length - 1 ? driveCost(G.drive) : 0;
-  $('hudA').innerHTML = '<b class="gold">' + money(G.credits) + '</b> · Mk ' + (G.drive + 1) + ' drive' + (next ? ' · next ' + money(next) : '');
-  $('hudB').innerHTML = G.cargo ? 'Carrying <b>' + G.cargo.good + '</b> for <b class="gold">' + L.bodies[G.cargo.to].name + '</b>' : '';
+  hud(); if ($('shipPanel').classList.contains('on')) shipPanel();
   $('scaleName').textContent = L.T.name + ' · ' + L.T.unit; $('scaleBar').style.width = Math.round(clamp(baseU() * zoom * .25, 24, 160)) + 'px';
   const pills = $('pills'); pills.textContent = '';
   const add = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', fn); pills.appendChild(b); };
   if (ship.mode === 'orbit' && !trans){
     const b = L.bodies[ship.body];
-    if (next && G.credits >= next) add('Upgrade to Mk ' + (G.drive + 2) + ' drive · ' + money(next), 'gold', () => { G.credits -= next; G.drive++; sfx('buy'); toast('Mk ' + (G.drive + 1) + ' drive fitted. The wormhole will take you now.'); saveGame(); refresh(); });
+    const ready = UPGRADES.find(canBuy); if (ready) add('Upgrade ' + ready.name.toLowerCase() + ' \u00B7 ' + money(price(ready).credits), 'gold', () => buy(ready));
+    if (!b.gate && G.hold.length < cap()) add('Load ' + b.makes, '', () => { G.hold.push(b.makes); loadFor(ship.body); markWants(); saveGame(); refresh(); });
     if (b.gate && G.drive > G.tier) add('Enter the wormhole', '', () => travel(1));
-    if (b.home) add('Dive back into the ' + TIERS[G.tier - 1].name.toLowerCase(), '', () => travel(-1));
+    if (b.home && G.tier > 0) add('Dive back into the ' + TIERS[G.tier - 1].name.toLowerCase(), '', () => travel(-1));
   }
   if (!G.seen) setHint('Drag anywhere to aim. Let go to launch.');
 }
@@ -634,8 +752,10 @@ function buildPanel(){
   }
 }
 buildPanel();
-const toggleLook = () => { const on = !panel.classList.contains('on'); panel.classList.toggle('on', on); $('bLook').setAttribute('aria-expanded', on); };
-const toggleBare = () => { document.body.classList.toggle('bare'); panel.classList.remove('on'); };
+const openPanel = (which) => { [[panel, 'bLook'], [$('shipPanel'), 'bShip']].forEach(([el, btn]) => { const on = el === which && !el.classList.contains('on'); el.classList.toggle('on', on); $(btn).setAttribute('aria-expanded', on); }); if ($('shipPanel').classList.contains('on')) shipPanel(); };
+const toggleLook = () => openPanel(panel), toggleShip = () => openPanel($('shipPanel'));
+$('bShip').addEventListener('click', toggleShip);
+const toggleBare = () => { document.body.classList.toggle('bare'); openPanel(null); };
 const toggleFull = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 $('bLook').addEventListener('click', toggleLook); $('bHide').addEventListener('click', toggleBare); $('bShow').addEventListener('click', toggleBare); $('bFull').addEventListener('click', toggleFull);
 if (!document.documentElement.requestFullscreen) $('bFull').style.display = 'none';
@@ -645,25 +765,27 @@ $('bDefaults').addEventListener('click', () => { PARAMS.forEach((p) => S[p.key] 
 let armed = 0;
 $('bNew').addEventListener('click', (e) => {   // two presses, so a slip does not wipe a run
   if (Date.now() - armed > 4000){ armed = Date.now(); e.target.textContent = 'Press again to start over'; setTimeout(() => { e.target.textContent = 'Start over'; }, 4000); return; }
-  G = { tier: 0, credits: 0, drive: 0, cargo: null, at: 3, deliveries: 0, seen: false }; L = makeLevel(0); ship.trail.length = 0; park(3); saveGame(); refresh(); e.target.textContent = 'Start over'; armed = 0;
+  G = freshGame(); L = makeLevel(0); ship.trail.length = 0; park(3); saveGame(); refresh(); e.target.textContent = 'Start over'; armed = 0;
 });
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.target.tagName === 'INPUT') return;
   if (e.code === 'Space'){ e.preventDefault(); press(true); }
-  else if (e.key === 'c' || e.key === 'C') toggleLook(); else if (e.key === 'h' || e.key === 'H') toggleBare(); else if (e.key === 'f' || e.key === 'F') toggleFull();
-  else if (e.key === 'r' || e.key === 'R') resetView(); else if (e.key === 'Escape'){ holding = false; charge = 0; panel.classList.remove('on'); }
+  else if (e.key === 'c' || e.key === 'C') toggleLook(); else if (e.key === 'j' || e.key === 'J') toggleShip(); else if (e.key === 'h' || e.key === 'H') toggleBare(); else if (e.key === 'f' || e.key === 'F') toggleFull();
+  else if (e.key === 'r' || e.key === 'R') resetView(); else if (e.key === 'Escape'){ holding = false; charge = 0; openPanel(null); }
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') press(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden){ holding = false; charge = 0; saveGame(); } });
 
 /* ---------- loop ---------- */
 size(); new ResizeObserver(() => { size(); refresh(); }).observe(view); refresh();
+if (nudge && G.seen) setTimeout(() => toast('Updated to version ' + PATCH_NOTES[0].v + '. The crate button shows what is new.'), 1200);
 for (let i = 0; i < 400; i++){ t += 1 / 30; stepNpcs(); }
 let last = 0, slow = 0, shown = '';
 function loop(now){
   const raw = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(.05, raw); last = now;
   if (!document.hidden && w){
-    update(dt); frame();
+    update(dt); frame(); G.clock += dt;
+    if (Math.floor(G.clock) !== Math.floor(G.clock - dt)) hud();
     if (raw > .034) slow++; else slow = Math.max(0, slow - 2);            // a slow device drops to fewer pixels on its own
     if (slow > 90 && autoRes > .6){ autoRes = .7; slow = 0; size(); }
     const key = ship.mode + ship.body + (trans ? 1 : 0); if (key !== shown){ shown = key; refresh(); }
