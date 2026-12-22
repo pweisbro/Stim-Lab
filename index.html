@@ -19,7 +19,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&display=swap">
 <style>
 /* Layout: a quiet, native-feeling page (system type, graphite wall) holding one dark window per app.
    Each window runs a small live preview drawn in that app's own colors; the apps carry the personality. */
@@ -103,6 +103,8 @@ body{
 .label h2.t-cant span{color:#ffd23f;text-shadow:0 0 10px rgba(255,210,63,.45)}
 .label h2.t-syz{font:600 21px/1.1 "Cinzel","Trajan Pro",Georgia,serif;letter-spacing:.24em;color:#c6b4ff;text-shadow:0 0 12px rgba(198,180,255,.45)}
 .label h2.t-goss{font:italic 500 29px/1 "Cormorant Garamond","Iowan Old Style",Georgia,serif;letter-spacing:.01em;color:#eef1f6}
+.label h2.t-track{font:600 19px/1.1 "Martian Mono",ui-monospace,Menlo,monospace;font-stretch:112.5%;letter-spacing:-.01em;color:#eafff6}
+.label h2.t-track::after{content:"";display:inline-block;width:.55em;height:.85em;margin-left:.15em;vertical-align:-.1em;background:#7cf0c8;box-shadow:0 0 10px #7cf0c8}
 .label h2.t-orrery{font:600 23px/1.1 "Fredoka","Avenir Next",system-ui,sans-serif;letter-spacing:.01em}
 
 .foot{margin-top:28px;font-size:14px;color:var(--muted)}
@@ -142,6 +144,7 @@ body{
         <li><a class="tile" href="cantilever.html"><div class="label"><h2>Cantilever</h2></div></a></li>
         <li><a class="tile" href="syzygy.html"><div class="label"><h2>Syzygy</h2></div></a></li>
         <li><a class="tile" href="gossamer.html"><div class="label"><h2>Gossamer</h2></div></a></li>
+        <li><a class="tile" href="lab-tracker.html"><div class="label"><h2>Lab Tracker</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -317,6 +320,17 @@ const APPS = [
     accent: '#dfe7f2',
     titleClass: 't-goss',
     art: 'gossamer'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Lab Tracker',
+    href: 'lab-tracker.html',
+    blurb: 'Stats for every app in The Lab: estimated tokens spent building each one, and how many messages and words of your prompts went into it.',
+    ground: '#0a0b0f',
+    accent: '#7cf0c8',
+    titleClass: 't-track',
+    art: 'tracker'
   }
 ];
 
@@ -1464,6 +1478,35 @@ ARTS.gossamer = {
 
 // Far Tide: dark water, a soft star, three ports circling it, and one small freighter crossing between them
 // on a curved path with a wake behind it and a ripple where it lands.
+// Lab Tracker: a ranked readout of the apps, each bar in that app's own accent, slowly re-sorting
+// as the numbers tick, over a faint grid like an instrument panel.
+ARTS.tracker = {
+  init(s){
+    s.bars = APPS.filter((a) => a.href !== 'lab-tracker.html').slice(0, 9).map((a, i) => ({ c: a.accent || '#7cf0c8', v: .3 + .7 * Math.abs(Math.sin(i * 7.31)), y: i }));
+  },
+  frame(ctx, s, w, h, t){
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(225,230,255,.05)'; ctx.lineWidth = 1;
+    for (let x = w * .08; x < w; x += w * .107){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    const n = s.bars.length, top = h * .12, rowH = (h * .8) / n, x0 = w * .08, span = w * .8;
+    s.bars.forEach((b, i) => { b.t = .3 + .66 * (.5 + .5 * Math.sin(t * (.07 + i * .013) + i * 1.7)); b.v += (b.t - b.v) * .05; });
+    const order = s.bars.slice().sort((a, b) => b.v - a.v);
+    order.forEach((b, rank) => { b.y += (rank - b.y) * .12; });
+    s.bars.forEach((b) => {
+      const y = top + b.y * rowH, bh = Math.max(3, rowH * .34), len = span * b.v;
+      ctx.shadowColor = rgba(b.c, .7); ctx.shadowBlur = 10;
+      ctx.fillStyle = rgba(b.c, .9);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y, len, bh, [0, bh / 2, bh / 2, 0]) : ctx.rect(x0, y, len, bh); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = rgba(b.c, .9); ctx.fillRect(x0 - 8, y + bh / 2 - 2, 4, 4);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(124,240,200,' + (.55 + .45 * (Math.sin(t * 5.6) > 0 ? 1 : 0)) + ')';
+    ctx.fillRect(x0 + span * order[0].v + 6, top + order[0].y * rowH, Math.max(4, rowH * .25), Math.max(3, rowH * .34));
+  }
+};
+
 ARTS.tide = {
   ports: [[.2, 5, '#ffb38a', 2.2], [.36, 9, '#9dffd6', 3.2], [.56, 16, '#9fc2ff', 3], [.8, 27, '#ffe6a3', 4.6]],
   init(s){ s.leg = -1; },
