@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ray Garden">
+<meta name="apple-mobile-web-app-title" content="Refractory">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,7 +18,7 @@
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 </script>
-<title>Ray Garden</title>
+<title>Refractory</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -265,6 +265,71 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   [data-ui~="glass"] .top{padding:4px;gap:6px}
   [data-ui~="glass"] h1{letter-spacing:.08em}
 }
+/* ===== Popout settings: the panel is only as tall as the few controls in view ===== */
+[data-ui~="rail"] .app{grid-template-rows:auto minmax(0,1fr) auto auto}
+[data-ui~="rail"] .dock{max-height:min(var(--dock-h,46vh),72vh)}
+@media (min-width:880px), (orientation:landscape) and (min-width:620px){
+  [data-ui~="rail"] .app{grid-template-rows:auto minmax(0,1fr)}
+  [data-ui~="rail"] .dock{align-self:start;max-height:100%}
+}
+.insp{padding:12px 14px 16px;gap:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:1px 14px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid rgba(255,255,255,.1);background:transparent;border-radius:999px;padding:0 14px;font:600 13.5px/1 var(--body);color:var(--muted);min-height:36px;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--text);color:var(--bench);border-color:transparent}
+.pane{display:grid;gap:14px;min-width:0}
+.ibtn{width:36px;height:36px;min-height:36px;padding:0;display:inline-grid;place-items:center;border-radius:10px;color:var(--muted)}
+.ibtn:hover{color:var(--text)}
+.ibtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ibtn[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
+.solid.sm{min-height:36px;padding:0 13px;font-size:13.5px;white-space:nowrap}
+.insp-head h2{font-size:16px}
+.ends{display:flex;justify-content:space-between;font:400 11px/1 var(--data);color:var(--muted);margin-top:-2px}
+.fields.sub{grid-column:1/-1}
+.react .field{padding-left:0}
+.react>.react{padding-left:50px}
+.snd-row .note{flex:1;min-width:0}
+/* ===== Newcomer-friendly start panel: starters to try, parts that land on the beam, remix ===== */
+.add .sep{flex:none;align-self:stretch;width:1px;margin:9px 3px;background:rgba(255,255,255,.1);border-radius:1px}
+@media (min-width:880px), (orientation:landscape) and (min-width:620px){.add .sep{width:auto;height:1px;margin:3px 10px}}
+.add button span{white-space:nowrap}
+[data-ui~="rail"] .add button[data-add="tx"]{letter-spacing:0}
+@media (max-width:879px) and (orientation:portrait),(max-width:619px){
+  [data-ui~="rail"] .add{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);padding-right:26px}
+}
+.cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px;scroll-snap-type:x proximity;scroll-padding-left:14px}
+.cards::-webkit-scrollbar{display:none}
+.card{flex:none;width:136px;display:grid;gap:6px;padding:5px 5px 8px;text-align:left;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:var(--text);scroll-snap-align:start}
+.card:hover{border-color:var(--rule-hi)}
+.card[aria-current="true"]{border-color:var(--amber)}
+.card canvas{display:block;width:124px;height:76px;border-radius:8px;background:#07080b}
+.card span{font:600 13px/1.2 var(--body);padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.quick button{display:grid;justify-items:center;gap:4px;padding:8px 2px 7px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text);font:600 10.5px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;min-height:54px}
+.quick button:hover{border-color:var(--amber);color:var(--amber)}
+.quick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.duo .ghost{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.duo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tips{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.tips li{display:flex;gap:9px;align-items:baseline}
+.tips b{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,179,64,.14);color:var(--amber);font:600 11px/1 var(--data)}
+.why-btn{justify-self:start;border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--body);padding:6px 0;min-height:30px;display:inline-flex;align-items:center;gap:6px}
+.why-btn:hover{color:var(--text)}
+.why-btn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.why-open .why-btn::after{transform:rotate(-135deg) translateY(-1px)}
+.insp:not(.why-open) .readout>div{display:none}
+.insp:not(.why-open) .readout:not(:has(canvas)){display:none}
+.insp:not(.why-open) .readout:has(canvas){border-top:0;padding-top:0}
+details.more{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:10px}
+details.more>summary{list-style:none;cursor:pointer;font:600 12px/1.2 var(--display);letter-spacing:.13em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:28px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg)}
+details.more[open]>summary::after{transform:rotate(45deg)}
+details.more>summary .val{margin-left:auto}
+details.more>.fields{margin-top:10px}
+.x-btn{width:36px;padding:0;display:inline-grid;place-items:center}
+.x-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -273,7 +338,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <header class="top">
     <a class="ghost home-btn" href="./" aria-label="Back to The Lab" title="The Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></a>
     <div class="brand">
-      <div class="brand-row"><h1>Ray Garden</h1><span class="band">380–700 nm · 790–430 THz</span></div>
+      <div class="brand-row"><h1>Refractory</h1><span class="band">380–700 nm · 790–430 THz</span></div>
       <div class="hair" aria-hidden="true"></div>
     </div>
     <div class="top-acts">
@@ -309,16 +374,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <aside class="dock" id="dock">
     <div class="add" role="toolbar" aria-label="Add to the bench">
       <button type="button" data-add="light" aria-label="Add a light source"><svg viewBox="0 0 24 24" stroke-linejoin="miter"><rect x="2.5" y="8" width="11" height="8"/><path d="M16 9.5v5" stroke-width="2"/><path d="M18.5 12H22"/></svg><span>Light</span></button>
+      <i class="sep" aria-hidden="true"></i>
       <button type="button" data-add="prism" aria-label="Add a prism"><svg viewBox="0 0 24 24"><path d="M12 4l9 15H3z"/></svg><span>Prism</span></button>
       <button type="button" data-add="lens" aria-label="Add a lens"><svg viewBox="0 0 24 24"><path d="M12 2.5c3.6 3.4 3.6 15.6 0 19c-3.6-3.4-3.6-15.6 0-19z"/></svg><span>Lens</span></button>
       <button type="button" data-add="liquid" aria-label="Add a liquid blob"><svg viewBox="0 0 24 24"><path d="M12 3.5c4.6 0 7.5 3.2 7.2 7.6-.3 4.6-3.6 9.4-8 9.4-4.2 0-7-3.6-6.7-7.8C4.8 8 7.6 3.5 12 3.5z"/><path d="M8.5 8.5c.8-1.3 2-2 3.4-2.2" stroke-width="1.2"/></svg><span>Liquid</span></button>
+      <i class="sep" aria-hidden="true"></i>
       <button type="button" data-add="mirror" aria-label="Add a flat mirror"><svg viewBox="0 0 24 24" stroke-linecap="butt"><path d="M5.5 18.5L18.5 5.5"/><path d="M3.4 16.4l4.2 4.2M16.4 3.4l4.2 4.2" stroke-width="1.2"/></svg><span>Mirror</span></button>
       <button type="button" data-add="curved" aria-label="Add a curved mirror"><svg viewBox="0 0 24 24"><path d="M15 3c-5 4-5 14 0 18"/><circle cx="8" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg><span>Curved</span></button>
+      <button type="button" data-add="splitter" aria-label="Add a beam splitter"><svg viewBox="0 0 24 24" stroke-linecap="butt"><path d="M6 18L18 6" stroke-dasharray="2.6 1.8"/><path d="M2 12h20" stroke-width="1"/><path d="M12 12v10" stroke-width="1"/></svg><span>Splitter</span></button>
+      <i class="sep" aria-hidden="true"></i>
       <button type="button" data-add="grating" aria-label="Add a diffraction grating"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 5h6M9 8h6M9 11h6M9 14h6M9 17h6M9 20h6" stroke-width="1"/></svg><span>Grating</span></button>
       <button type="button" data-add="filter" aria-label="Add a color filter"><svg viewBox="0 0 24 24"><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M2 12h8"/><path d="M14 12h2M19 12h3"/></svg><span>Filter</span></button>
-      <button type="button" data-add="splitter" aria-label="Add a beam splitter"><svg viewBox="0 0 24 24" stroke-linecap="butt"><path d="M6 18L18 6" stroke-dasharray="2.6 1.8"/><path d="M2 12h20" stroke-width="1"/><path d="M12 12v10" stroke-width="1"/></svg><span>Splitter</span></button>
       <button type="button" data-add="slit" aria-label="Add a slit or light block"><svg viewBox="0 0 24 24"><path d="M12 3v7.5M12 13.5V21" stroke-width="3"/></svg><span>Slit</span></button>
       <button type="button" data-add="screen" aria-label="Add a screen"><svg viewBox="0 0 24 24"><rect x="9.5" y="3" width="5" height="18" rx="1"/></svg><span>Screen</span></button>
+      <i class="sep" aria-hidden="true"></i>
       <button type="button" data-add="hole" aria-label="Add a black hole"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6" fill="currentColor"/><path d="M2.5 13.5c3-1.2 5.5-5.3 9.5-5.3s5.6 3.4 9.5 2.3" stroke-width="1.2"/><circle cx="12" cy="12" r="7.5" stroke-width="1" stroke-dasharray="1.5 2.5"/></svg><span>Hole</span></button>
       <button type="button" data-add="white" aria-label="White hole"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 5.5V2.5M12 21.5v-3M5.5 12h-3M21.5 12h-3M7.4 7.4L5.3 5.3M18.7 18.7l-2.1-2.1M7.4 16.6l-2.1 2.1M18.7 5.3l-2.1 2.1" stroke-width="1.2"/></svg><span>White</span></button>
       <button type="button" data-add="amp" aria-label="Add an amplifier"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="1"/><path d="M2 12h5M17 12h5" stroke-width="1"/><path d="M10.5 9.5L13.5 12l-3 2.5"/></svg><span>Amp</span></button>
@@ -394,15 +463,18 @@ const MATS={
   ice:{name:'Ice',A:1.2991,B:.00335,tint:'rgba(190,225,255,.11)'},
   crown:{name:'Crown glass (BK7)',A:1.5045,B:.00422,tint:'rgba(170,200,230,.07)'},
   flint:{name:'Dense flint (SF11)',A:1.7390,B:.01594,tint:'rgba(205,212,235,.09)'},
-  diamond:{name:'Diamond',A:2.3791,B:.0133,tint:'rgba(235,242,255,.13)'}
+  diamond:{name:'Diamond',A:2.3791,B:.0133,tint:'rgba(235,242,255,.13)'},
+  custom:{name:'Custom…',A:1.477,B:.008,tint:'rgba(215,200,255,.1)'} // stands in for name and tint; its index comes from the piece's own cn and cd
 };
+// Custom material: cn is the index at the sodium D line (how hard it bends), cd is how far apart it pulls the colors (0 to 100, where 50 is about dense flint).
+const CDB=.00032,custB=el=>(el.cd==null?25:el.cd)*CDB;
 // Cauchy fit n = A + B/λ². "Rainbow boost" scales B while keeping n fixed at the sodium D line.
-function nOf(el,l){const m=MATS[el.mat]||MATS.crown,k=el.boost||1,ld=.5893,lu=l/1000;return m.A+m.B/(ld*ld)*(1-k)+k*m.B/(lu*lu)+(el.dn||0);}
+function nOf(el,l){const ld=.5893,lu=l/1000,k=el.boost||1;let m=MATS[el.mat]||MATS.crown;if(el.mat==='custom'){const B=custB(el);m={A:(el.cn||1.5)-B/(ld*ld),B};}return m.A+m.B/(ld*ld)*(1-k)+k*m.B/(lu*lu)+(el.dn||0);}
 // Gravity as a medium: around a mass, light follows the same paths it would through glass whose index climbs toward the center.
 // In isotropic coordinates that index is exact, n = (1+u)³/(1−u) with u = horizon/r. Rays inside the pull are traced in short
 // steps, each turned a little toward where the index climbs, so they curve smoothly. Its strength above 1 is scaled per wavelength by the chosen material's dispersion,
 // (n(λ)−1)/(n(589 nm)−1), so violet bends more than red exactly as it would in that glass. Real gravity bends every color alike.
-function gravD(el,l){if(el.mat==='none')return 1;const m={mat:el.mat,boost:el.boost};return (nOf(m,l)-1)/(nOf(m,589.3)-1);}
+function gravD(el,l){if(el.mat==='none')return 1;const m={mat:el.mat,boost:el.boost,cn:el.cn,cd:el.cd};return (nOf(m,l)-1)/(nOf(m,589.3)-1);}
 function gravN(el,rho,D){if(!(rho<el.reach))return 1;const u=el.mass/rho;if(u>=1)return 1e6;const w=1-rho*rho/(el.reach*el.reach);return 1+((1+u)**3/(1-u)-1)*w*w*D;}
 const gravStep=(el,rho)=>clamp(.21*(rho-el.mass)+.9,.9,40); // finer steps where the pull changes fast (coarse enough to keep frames quick)
 // How far a ray passing b mm from the center turns, in degrees, traced through the same shells the bench uses (null if it falls in).
@@ -429,9 +501,9 @@ const SNDB={snd:false,sndSens:1,sndLo:40,sndHi:160,sndLevel:'auto',sndCal:false,
 const SNDDEF={snd:false,sndSens:1,sndLo:40,sndHi:160,sndLevel:'auto',sndCal:false,sndFloor:-80,sndPeak:-40,sndN:.25,sndBoost:3,sndRefl:0,sndGrow:0,sndSpin:0,sndRip:.8};
 const DEF={
   light:{type:'light',x:0,y:0,angle:0,spectrum:'sun',laser:532,width:0,spread:0,c:0,res:6,aSens:1,aLo:40,aHi:8000,aLevel:'auto',aCal:false,aFloor:-80,aPeak:-40,aWave:true,aStyle:'wave',aAmt:16,aLen:150,aSpd:160,aSway:true,aSwayAmt:20,aBright:true,aColor:true},
-  prism:Object.assign({type:'prism',x:0,y:0,angle:0,shape:'eq',size:150,mat:'flint',boost:1},SNDDEF),
-  liquid:Object.assign({type:'liquid',x:0,y:0,angle:0,size:200,mat:'water',boost:1,wob:.55,flow:.6},SNDDEF),
-  lens:Object.assign({type:'lens',x:0,y:0,angle:90,power:'conv',form:'bi',mat:'crown',f:160,ap:140,boost:1},SNDDEF),
+  prism:Object.assign({type:'prism',x:0,y:0,angle:0,shape:'eq',size:150,mat:'flint',boost:1,cn:1.6,cd:30},SNDDEF),
+  liquid:Object.assign({type:'liquid',x:0,y:0,angle:0,size:200,mat:'water',boost:1,cn:1.6,cd:30,wob:.55,flow:.6},SNDDEF),
+  lens:Object.assign({type:'lens',x:0,y:0,angle:90,power:'conv',form:'bi',mat:'crown',f:160,ap:140,boost:1,cn:1.6,cd:30},SNDDEF),
   mirror:{type:'mirror',x:0,y:0,angle:90,len:140},
   curved:{type:'curved',x:0,y:0,angle:90,shape:'sphere',f:120,len:200},
   grating:{type:'grating',x:0,y:0,angle:90,len:130,lpmm:600,mode:'trans',orders:2},
@@ -439,9 +511,9 @@ const DEF={
   splitter:{type:'splitter',x:0,y:0,angle:-45,len:120,refl:50},
   slit:{type:'slit',x:0,y:0,angle:90,len:200,gap:10},
   screen:{type:'screen',x:0,y:0,angle:90,len:260,ch:1},
-  hole:{type:'hole',x:0,y:0,angle:0,mass:8,reach:320,mat:'flint',boost:2,ch:0},
+  hole:{type:'hole',x:0,y:0,angle:0,mass:8,reach:320,mat:'flint',boost:2,cn:1.6,cd:30,ch:0},
   // White hole: light cannot fall in and is pushed away. Linked to a black hole's channel, it pours out what that hole swallows.
-  white:{type:'white',x:0,y:0,angle:0,mass:10,reach:260,mat:'none',boost:2,ch:1,out:1},
+  white:{type:'white',x:0,y:0,angle:0,mass:10,reach:260,mat:'none',boost:2,cn:1.6,cd:30,ch:1,out:1},
   // Amplifier: a gain slab that boosts light passing through, for every color or one band.
   amp:Object.assign({type:'amp',x:0,y:0,angle:90,len:120,gain:2,pass:'all',lam:620,bw:80},SNDB,{sndGain:3}),
   // Color shifter: moves every color passing through by a set number of nm, the way a fluorescent dye re-emits redder light.
@@ -449,7 +521,8 @@ const DEF={
   // Transmitter: re-emits whatever lands on the screens set to its channel, as a picture across its face or as one beam.
   tx:Object.assign({type:'tx',x:0,y:0,angle:0,ch:1,mode:'image',ang:'fixed',len:80,spread:0,out:1,flip:false},SNDB,{sndOut:1.5})
 };
-const RANGES={c:[0,100000],res:[2,60],aSens:[.5,4],aLo:[20,20000],aHi:[20,20000],sndSens:[.5,4],aFloor:[-160,0],aPeak:[-160,0],sndFloor:[-160,0],sndPeak:[-160,0],aAmt:[4,40],aLen:[60,400],aSpd:[40,600],aSwayAmt:[5,60],sndLo:[20,20000],sndHi:[20,20000],sndN:[0,.6],sndBoost:[1,8],sndRefl:[0,.95],sndGrow:[0,1],sndSpin:[0,90],sndRip:[0,2],wob:[0,1],flow:[0,3],x:[-3000,3000],y:[-3000,3000],angle:[-3600,3600],laser:[380,700],width:[0,240],spread:[0,90],size:[70,300],boost:[1,6],
+for(const k in DEF)DEF[k].grp=0; // pieces sharing a group number move together
+const RANGES={grp:[0,9999],cn:[1,3],cd:[0,100],c:[0,100000],res:[2,60],aSens:[.5,4],aLo:[20,20000],aHi:[20,20000],sndSens:[.5,4],aFloor:[-160,0],aPeak:[-160,0],sndFloor:[-160,0],sndPeak:[-160,0],aAmt:[4,40],aLen:[60,400],aSpd:[40,600],aSwayAmt:[.1,60],sndLo:[20,20000],sndHi:[20,20000],sndN:[0,.6],sndBoost:[1,8],sndRefl:[0,.95],sndGrow:[0,1],sndSpin:[0,90],sndRip:[0,2],wob:[0,1],flow:[0,3],x:[-3000,3000],y:[-3000,3000],angle:[-3600,3600],laser:[380,700],width:[0,240],spread:[0,90],size:[70,300],boost:[1,6],
   f:[30,500],ap:[30,260],len:[20,640],lpmm:[100,1500],orders:[1,3],lam:[380,700],bw:[10,200],refl:[5,95],gap:[0,400],mass:[3,30],reach:[120,640],
   gain:[1,8],sndGain:[0,8],shift:[-300,300],sndShift:[-300,300],ch:[0,4],out:[.25,3],sndOut:[0,3]};
 const PRISM_SHAPES=['eq','right','hex','block','drop','pipe'];
@@ -463,7 +536,7 @@ function okEnum(t,k,v){
     case 'pass':return t==='amp'?(v==='all'||v==='band'):(v==='band'||v==='long'||v==='short');
     case 'edge':return v==='fade'||v==='wrap';
     case 'ang':return v==='fixed'||v==='pass'||v==='refl';
-    case 'aStyle':return v==='wave'||v==='bars';
+    case 'aStyle':return v==='wave'; // spectrum bars were retired; setups saved with them show the waveform
     case 'aLevel':case 'sndLevel':return v==='auto'||v==='cal'||v==='off';
     case 'mode':return t==='grating'?(v==='trans'||v==='refl'):t==='tx'?(v==='image'||v==='beam'):(v==='absorb'||v==='dichroic');
     default:return false;
@@ -484,7 +557,7 @@ function sanitize(o){
   if(t==='light'&&typeof o.width!=='number'&&o.beam==='wide')r.width=24;
   return mk(t,r);
 }
-function serialScene(sc){return sc.map(o=>{const c={};for(const k in DEF[o.type]){const v=o[k];c[k]=typeof v==='number'?Math.round(v*10)/10:v;}return c;});}
+function serialScene(sc){return sc.map(o=>{const c={};for(const k in DEF[o.type]){const v=o[k];if(k==='grp'&&!v)continue;c[k]=typeof v==='number'?Math.round(v*10)/10:v;}return c;});}
 
 const NAMES={light:'Light source',mirror:'Mirror',grating:'Grating',splitter:'Beam splitter',screen:'Screen',hole:'Black hole',white:'White hole',amp:'Amplifier',shift:'Color shifter',tx:'Transmitter'};
 function nameOf(el){
@@ -1585,6 +1658,7 @@ function render(g,sc,v,o){
   T.geos=geos;return T;
 }
 
+const reachOf=(el,geo)=>isBox(el)?32:geo.r;
 let scene=[],sel=null,bright=1,last=null,drag=null,view='insp',benchName=null;
 const knobWorld=(el,geo)=>isBox(el)?22:geo.r;
 function knobPos(el,geo){const [sx,sy]=toScreen(el.x,el.y),d=knobWorld(el,geo)*scale+16;return [sx+geo.F.ux*d,sy+geo.F.uy*d];}
@@ -1624,6 +1698,14 @@ function draw(){
   PF.n=0;
   last=render(ctx,sc,{dpr:bdpr,scale,cx,cy},{bright:br,lw:1,wave:null,delay:DELAYING,main:true});
   if(PF.on)PF.frame();
+  if(sel&&sel.grp){ // the pieces grouped with the selected one wear a soft ring
+    ctx.setTransform(bdpr,0,0,bdpr,0,0);ctx.strokeStyle='rgba(255,179,64,.45)';ctx.lineWidth=1.2;ctx.setLineDash([2,6]);
+    sc.forEach((o,i)=>{if(scene[i]!==sel&&scene[i].grp===sel.grp){const [x,y]=toScreen(o.x,o.y);ctx.beginPath();ctx.arc(x,y,Math.max(20,reachOf(o,last.geos[i])*scale)+12,0,TAU);ctx.stroke();}});ctx.setLineDash([]);}
+  if(drag&&drag.mode==='move'&&(drag.gx!=null||drag.gy!=null)){ // snap guides: a hairline through the piece it lined up with
+    ctx.setTransform(bdpr,0,0,bdpr,0,0);ctx.strokeStyle='rgba(255,179,64,.5)';ctx.lineWidth=1;ctx.beginPath();
+    if(drag.gx!=null){const x=toScreen(drag.gx,0)[0];ctx.moveTo(x,0);ctx.lineTo(x,H);}
+    if(drag.gy!=null){const y=toScreen(0,drag.gy)[1];ctx.moveTo(0,y);ctx.lineTo(W,y);}
+    ctx.stroke();}
   if(sel){const i=scene.indexOf(sel);if(i>=0)drawSelection(sc[i],last.geos[i]);}
   if(sel&&(sel.type==='screen'||sel.type==='tx'))drawStrip();
 }
@@ -1634,7 +1716,10 @@ const hasFlow=()=>scene.some(e=>e.type==='liquid'&&e.flow>0);
 let VXc=.5,VYc=.5,VW=1,VH=1;
 function resize(){
   const r=canvas.getBoundingClientRect(),sr=stage.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
-  VW=Math.max(1,Math.min(sr.width,W));VH=Math.max(1,Math.min(sr.height,H));VXc=sr.left-r.left+sr.width/2;VYc=sr.top-r.top+sr.height/2;
+  let sh=sr.height;
+  if(typeof isWide==='function'&&!document.body.classList.contains('ui-hidden')&&!isWide()){ // on a phone the popout below grows and shrinks; lay the bench out for its tallest so nothing shifts when it does
+    const dk=$('dock').getBoundingClientRect().height,mx=Math.min(ui.dockH||innerHeight*.46,innerHeight*.72);sh=Math.max(120,sr.height-Math.max(0,mx-dk));}
+  VW=Math.max(1,Math.min(sr.width,W));VH=Math.max(1,Math.min(sh,H));VXc=sr.left-r.left+sr.width/2;VYc=sr.top-r.top+sh/2;
   dpr=Math.min(2,window.devicePixelRatio||1);bdpr=dpr*pixF;
   canvas.width=Math.round(W*bdpr);canvas.height=Math.round(H*bdpr);
   base=Math.min(VW,VH)/600;applyView();placeSplit();
@@ -1714,169 +1799,218 @@ function changed(){request();saveSoon();}
 function syncAngle(){const n=$('f-angle');if(n&&sel){n.value=Math.round(normA(sel.angle));$('f-angle-v').textContent=fmtA(sel.angle);}}
 function setView(v){view=v;document.querySelectorAll('.add button[data-add]').forEach(b=>b.setAttribute('aria-pressed',String(v==='insp'&&!!sel&&!!sel._pre&&sel.type===b.dataset.add)));$('b-lib').setAttribute('aria-pressed',String(v==='lib'));$('b-snd').setAttribute('aria-pressed',String(v==='snd'));}
 
-let lightTab='light';
-function lightAudioHTML(el){
-  return `<div class="group"><div class="lab"><span>Listens to</span></div>
+/* ================= The settings popout ================= */
+// One small card: the piece's name, a row of tabs, and only the chosen tab's few controls in view.
+const PANE={};   // the tab last open for each kind of piece
+const GRP={on:false}; // picking pieces for a group: taps on the bench add or remove them
+const SLOW=[1000,500,250,120,60]; // slow light's five speeds in mm/s; anything faster looks instant on a bench this size
+const slowIdx=c=>{let b=0;for(let i=1;i<SLOW.length;i++)if(Math.abs(Math.log(c/SLOW[i]))<Math.abs(Math.log(c/SLOW[b])))b=i;return b;};
+const IC={
+  grp:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2"/><rect x="11.5" y="11.5" width="9" height="9" rx="2"/></svg>',
+  dup:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.500 4h-7A2.500 2.500 0 0 0 4 6.500v7A2.500 2.500 0 0 0 6.500 16H8"/></svg>',
+  del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+const ib=(id,label,svg,on)=>`<button type="button" class="ghost ibtn" id="${id}" aria-label="${label}" title="${label}"${on!=null?` aria-pressed="${on}"`:''}>${svg}</button>`;
+const swayF=v=>'±'+(v<10?(+v).toFixed(1):Math.round(v))+'°';
+function expField(id,k,label,min,max,val,fmt){FM[id]=fmt;const p=clamp(Math.round(100*Math.log(Math.max(min,val)/min)/Math.log(max/min)),0,100);return `<div class="field"><label class="lab" for="${id}"><span>${label}</span><span class="val" id="${id}-v">${fmt(val)}</span></label><input type="range" id="${id}" data-k="${k}" data-exp="${min},${max}" min="0" max="100" step="1" value="${p}"></div>`;}
+function expV(spec,raw){const [a,b]=spec.split(',').map(Number),v=a*Math.pow(b/a,raw/100);return v<10?Math.round(v*10)/10:Math.round(v);}
+const tog=(id,k,label,on)=>`<label class="tog" for="${id}"><input type="checkbox" id="${id}"${k?` data-k="${k}"`:''}${on?' checked':''}><span>${label}</span></label>`;
+const listenRow=()=>`<div class="snd-row"><p class="note" id="f-snd-note"></p><button type="button" class="solid sm" id="f-open-snd">${AU.src==='mic'&&!inClaude?'Start listening':'Choose music'}</button></div>`;
+// Start listening straight from a piece's Sound tab: the microphone if it can be used here, otherwise the Sound panel to pick a song.
+function quickListen(quiet){
+  if(AU.on)return;
+  if(AU.src==='mic'&&!inClaude){setListen(true);micTry=performance.now();startMic();}
+  else if(!quiet)renderSnd();
+  else toast('Tap Sound and choose a song to make it react.');
+}
+function tabsHTML(key,list){
+  const cur=list.some(p=>p[0]===PANE[key])?PANE[key]:list[0][0];
+  return (list.length>1?`<div class="tabs" id="p-tabs" role="tablist">${list.map(p=>`<button type="button" role="tab" data-p="${p[0]}" aria-selected="${p[0]===cur}">${p[0]}</button>`).join('')}</div>`:'')+
+    list.map(p=>`<div class="pane" data-p="${p[0]}"${p[0]===cur?'':' hidden'}>${p[1]}</div>`).join('');
+}
+function wireTabs(box,key,after){
+  const t=$('p-tabs');if(!t)return;
+  t.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;PANE[key]=b.dataset.p;
+    for(const x of t.children)x.setAttribute('aria-selected',String(x===b));
+    box.querySelectorAll('.pane').forEach(x=>x.hidden=x.dataset.p!==b.dataset.p);
+    if(after)after();placeSplit();});
+  const on=t.querySelector('[aria-selected="true"]');if(on&&on.offsetLeft+on.offsetWidth>t.clientWidth)t.scrollLeft=on.offsetLeft-20;
+}
+const F=h=>`<div class="fields">${h}</div>`;
+function glassHTML(el,mats){
+  return selectField('f-mat','mat','Material',mats,el.mat)+
+    `<div id="wrap-cust" class="fields sub">${rangeField('f-cn','cn','Bending',1,3,.01,el.cn,v=>'index '+(+v).toFixed(2))}${rangeField('f-cd','cd','Rainbow',0,100,1,el.cd,v=>v+'%')}</div>`+
+    `<div id="wrap-boost">${rangeField('f-boost','boost','Rainbow boost',1,6,.5,el.boost,boostF)}</div>`;
+}
+function lightSoundHTML(el){
+  return `${listenRow()}
+    <div class="react">${tog('f-aw','aWave','Sound wave rides the beam',el.aWave)}
+      <div id="wrap-aw" class="react">${rangeField('f-aa','aAmt','Size',4,40,1,el.aAmt,v=>'±'+v+' mm')}
+      ${rangeField('f-al','aLen','Length',60,400,10,el.aLen,v=>v+' mm')}
+      ${rangeField('f-as','aSpd','Travel speed',40,600,10,el.aSpd,v=>v+' mm/s')}</div></div>
+    <div class="react">${tog('f-asw','aSway','Beats shake the beam',el.aSway)}
+      <div id="wrap-asw" class="react">${expField('f-aswa','aSwayAmt','Shake',.1,60,el.aSwayAmt,swayF)}</div></div>
+    <div class="react">${tog('f-ab','aBright','Volume sets brightness',el.aBright)}</div>
+    <div class="react">${tog('f-ac','aColor','Pitch picks the laser color',el.aColor)}
+      <p class="note" id="f-ac-note">Works when Color is set to Laser, since a laser makes a single frequency.</p></div>`;
+}
+function lightTuneHTML(el){
+  return `${chipsHTML(el,'aLo','aHi')}
     ${rangeField('f-asens','aSens','Sensitivity',.5,4,.1,el.aSens,sensF)}
-    ${chipsHTML(el,'aLo','aHi')}
     <div class="fields">${logRange('f-slo','aLo','From',el.aLo)}${logRange('f-shi','aHi','To',el.aHi)}</div>
     <canvas class="chart bandm" id="f-bandm" aria-label="Live input spectrum, with this light's range and its quiet and loud levels highlighted"></canvas>
     ${levelHTML(el,'a')}
-    <div class="snd-row"><p class="note" id="f-snd-note"></p><button type="button" class="ghost" id="f-open-snd">Open Sound</button></div>
-  </div>
-  <div class="group"><div class="lab"><span>Reactions</span></div>
-    <div class="react"><label class="tog" for="f-aw"><input type="checkbox" id="f-aw" data-k="aWave"${el.aWave?' checked':''}><span>Carry the sound on the beam</span></label>
-      <div id="wrap-aw" class="react">${segField('f-ast','aStyle','Style',[['wave','Waveform'],['bars','Spectrum bars']],el.aStyle)}
-      ${rangeField('f-aa','aAmt','Size',4,40,1,el.aAmt,v=>'±'+v+' mm')}
-      ${rangeField('f-al','aLen','Length',60,400,10,el.aLen,v=>v+' mm')}
-      ${rangeField('f-as','aSpd','Travel speed',40,600,10,el.aSpd,v=>v+' mm/s')}</div></div>
-    <div class="react"><label class="tog" for="f-asw"><input type="checkbox" id="f-asw" data-k="aSway"${el.aSway?' checked':''}><span>Loudness and beats sway the beam</span></label>
-      <div id="wrap-asw" class="react">${rangeField('f-aswa','aSwayAmt','Sway',5,60,1,el.aSwayAmt,v=>'±'+v+'°')}</div></div>
-    <div class="react"><label class="tog" for="f-ab"><input type="checkbox" id="f-ab" data-k="aBright"${el.aBright?' checked':''}><span>Volume sets brightness</span></label></div>
-    <div class="react"><label class="tog" for="f-ac"><input type="checkbox" id="f-ac" data-k="aColor"${el.aColor?' checked':''}><span>Pitch picks the laser color</span></label>
-      <p class="note" id="f-ac-note">Works when Spectrum is set to Laser, since a laser makes a single frequency.</p></div>
-  </div>
-  <div class="readout"><div>The range sets what this light listens to. Its sway, brightness, spectrum bars and pitch color all come from that slice of the sound, so one light can follow the bass while another follows the vocals. The waveform always shows the whole sound.</div>
-  <div>Highs are much quieter than bass in most music, often by 15 to 30 dB, and quieter still through a phone microphone, so Leveling gives each range its own quiet and loud levels: the two lines on the meter.</div>
-  <div>The waveform is the microphone’s live signal, about 21 ms of sound stretched across one Length and lined up so a steady note holds still, like an oscilloscope. Spectrum bars sends a running histogram instead: each bar is one slice of the sound, bass to treble, measured as it leaves the light, so beats ride outward as clusters of tall bass bars. Both flow out from the light and follow every bounce and split. A real light wave is far smaller: about half a micron from crest to crest.</div>
-  <div>Visible light spans a bit less than one octave of frequency, from about <b>430</b> to <b>790 THz</b>. Pitch color maps each musical note to the same spot in that light octave: C is red, and the notes climb through the spectrum to B at violet. Lasers tuned to the same range spread into a chord: the note, a major third up and a fifth up.</div>
-  <div>These settings are saved with the setup. They react while Sound is listening, and the overall Sensitivity in Sound scales this light’s own.</div></div>`;
+    <div class="readout"><div>The range sets what this light listens to. Its shake, brightness and pitch color all come from that slice of the sound, so one light can follow the bass while another follows the vocals. The waveform always shows the whole sound.</div>
+    <div>Highs are much quieter than bass in most music, often by 15 to 30 dB, and quieter still through a phone microphone, so Leveling gives each range its own quiet and loud levels: the two lines on the meter.</div>
+    <div>The waveform is the microphone’s live signal, about 21 ms of sound stretched across one Length and lined up so a steady note holds still, like an oscilloscope. It flows out from the light and follows every bounce and split. A real light wave is far smaller: about half a micron from crest to crest.</div>
+    <div>Visible light spans a bit less than one octave of frequency, from about <b>430</b> to <b>790 THz</b>. Pitch color maps each musical note to the same spot in that light octave: C is red, and the notes climb through the spectrum to B at violet. Lasers tuned to the same range spread into a chord: the note, a major third up and a fifth up.</div></div>`;
+}
+function sndSection(el,fx){
+  const tilt=el.type!=='liquid';
+  return `${tog('f-snd','snd','React to sound',el.snd)}
+  <div id="wrap-snd" class="react">
+    ${listenRow()}
+    ${chipsHTML(el,'sndLo','sndHi')}
+    <div class="fields">${fx?fx+rangeField('f-ss','sndSpin','Tilt',0,90,.5,el.sndSpin,v=>'up to '+v+'°'):`
+      ${rangeField('f-sn','sndN','Bends more',0,.6,.01,el.sndN,v=>'+'+(+v).toFixed(2)+' index')}
+      ${rangeField('f-sb','sndBoost','Rainbow spreads',1,8,.5,el.sndBoost,v=>'up to '+v+'×')}
+      ${el.type!=='lens'?rangeField('f-sg','sndGrow','Grows',0,1,.05,el.sndGrow,v=>'up to +'+Math.round(v*100)+'%'):''}
+      ${tilt?rangeField('f-ss','sndSpin','Tilts',0,90,.5,el.sndSpin,v=>'up to '+v+'°'):rangeField('f-sp','sndRip','Ripples',0,2,.1,el.sndRip,v=>'up to +'+Math.round(v*100)+'%')}
+      ${rangeField('f-sr','sndRefl','Mirrors',0,.95,.05,el.sndRefl,v=>'up to '+Math.round(v*100)+'%')}`}
+    </div>
+    <details class="more"><summary>Fine tune</summary><div class="react">
+      ${rangeField('f-ssens','sndSens','Sensitivity',.5,4,.1,el.sndSens,sensF)}
+      <div class="fields">${logRange('f-slo','sndLo','From',el.sndLo)}${logRange('f-shi','sndHi','To',el.sndHi)}</div>
+      <canvas class="chart bandm" id="f-bandm" aria-label="Live level of the chosen sound range, with its quiet and loud levels"></canvas>
+      ${levelHTML(el,'snd')}</div></details>
+  </div>`;
+}
+// The tabs for one piece: [name, html] pairs. The first tab is what you most often want; the piece's notes live in the tab they explain.
+function panesOf(el){
+  const angle=rangeField('f-angle','angle','Angle',-180,180,1,Math.round(normA(el.angle)),fmtA),R='<div class="readout" id="readout"></div>';
+  const size=(lab,min,max)=>rangeField('f-len','len',lab,min,max,1,el.len,mmF);
+  switch(el.type){
+    case 'light':return [
+      ['Color',selectField('f-spec','spectrum','Kind of light',SPEC_ORDER.map(k=>[k,SPECTRA[k].label]),el.spectrum)+`<div id="wrap-laser">${rangeField('f-laser','laser','Wavelength',380,700,1,el.laser,v=>v+' nm','spectrum')}</div>`+R],
+      ['Beam',F(rangeField('f-width','width','Beam width',0,240,2,el.width,v=>v>0?v+' mm':'Pencil')+rangeField('f-spread','spread','Spread',0,90,1,el.spread,v=>v>0?v+'°':'Parallel')+angle)],
+      ['Slow light',tog('f-slowon','','Slow light mode',el.c>0)+`<div id="wrap-slow" class="react"><div class="field"><label class="lab" for="f-slow"><span>Speed</span><span class="val" id="f-slow-v"></span></label><input type="range" id="f-slow" min="0" max="4" step="1" value="${el.c>0?slowIdx(el.c):2}"><div class="ends"><span>Fast</span><span>Slowest</span></div></div></div><p class="note">Light crawls across the bench so you can watch it travel. Turn a mirror and the change ripples outward.</p>`],
+      ['Sound',lightSoundHTML(el)],
+      ['Tune',lightTuneHTML(el)]];
+    case 'prism':return [
+      ['Glass',glassHTML(el,MAT_OPTS)+R],
+      ['Shape',selectField('f-shape','shape','Shape',[['eq','Triangle, 60°'],['right','Right-angle, 45°'],['hex','Hexagon (ice crystal)'],['block','Rectangular block'],['drop','Sphere (raindrop)'],['pipe','Bent light pipe']],el.shape)+F(rangeField('f-size','size','Size',70,300,1,el.size,mmF)+angle)],
+      ['Sound',sndSection(el)]];
+    case 'liquid':return [
+      ['Flow',F(rangeField('f-wob','wob','Wobble',0,1,.05,el.wob,v=>Math.round(v*100)+'%')+rangeField('f-flow','flow','Flow speed',0,3,.05,el.flow,v=>v>0?(+v).toFixed(2)+'×':'Still')+rangeField('f-size','size','Size',70,300,1,el.size,mmF)+angle)],
+      ['Liquid',glassHTML(el,MAT_OPTS)+R],
+      ['Sound',sndSection(el)]];
+    case 'lens':return [
+      ['Lens',segField('f-power','power','Type',[['conv','Converging'],['div','Diverging']],el.power)+F(rangeField('f-f','f','Focal length',30,500,5,el.f,mmF)+rangeField('f-ap','ap','Width',30,260,2,el.ap,mmF)+angle)],
+      ['Glass',glassHTML(el,[['ideal','Ideal lens (perfect focus)']].concat(MAT_OPTS))+`<div id="wrap-form">${segField('f-form','form','Surfaces',[['bi','Both curved'],['plano','One flat']],el.form)}</div>`+R],
+      ['Sound',sndSection(el)]];
+    case 'curved':return [['Mirror',segField('f-cshape','shape','Shape',[['sphere','Spherical'],['para','Parabolic']],el.shape)+F(rangeField('f-f','f','Focal length',30,400,5,el.f,mmF)+rangeField('f-len','len','Width',40,480,2,el.len,mmF)+angle)+R]];
+    case 'mirror':return [['Mirror',F(size('Length',40,320)+angle)+R]];
+    case 'grating':return [
+      ['Lines',rangeField('f-lpmm','lpmm','Lines per mm',100,1500,25,el.lpmm,v=>v+' /mm')+segField('f-mode','mode','Type',[['trans','See-through'],['refl','Reflective']],el.mode)+segField('f-orders','orders','Rainbows each side',[[1,'1'],[2,'2'],[3,'3']],el.orders,true)+R],
+      ['Size',F(size('Length',40,320)+angle)]];
+    case 'filter':return [
+      ['Color',segField('f-pass','pass','Lets through',[['band','One band'],['long','Reds'],['short','Blues']],el.pass)+F(rangeField('f-lam','lam','Center',380,700,1,el.lam,v=>v+' nm','spectrum')+`<div id="wrap-bw">${rangeField('f-bw','bw','Band width',10,200,2,el.bw,v=>v+' nm')}</div>`)+segField('f-fmode','mode','Blocked light is',[['absorb','Absorbed'],['dichroic','Reflected']],el.mode)+R],
+      ['Size',F(size('Length',40,320)+angle)]];
+    case 'splitter':return [['Splitter',F(rangeField('f-refl','refl','Reflects',5,95,5,el.refl,v=>v+'%')+size('Length',40,320)+angle)+R]];
+    case 'slit':return [['Slit',F(rangeField('f-gap','gap','Opening',0,200,1,el.gap,v=>v>0?v+' mm':'Closed')+size('Length',40,420)+angle)+R]];
+    case 'white':case 'hole':return [
+      ['Gravity',F(rangeField('f-mass','mass','Horizon',3,30,.5,el.mass,v=>(+v).toFixed(1)+' mm')+rangeField('f-reach','reach',el.type==='white'?'Push reaches':'Pull reaches',120,640,10,el.reach,mmF)+(el.type==='white'?rangeField('f-out','out','Output',.25,3,.05,el.out,v=>(+v).toFixed(2)+'×'):''))+R],
+      ['Colors',glassHTML(el,[['none','Real gravity (all alike)']].concat(MAT_OPTS)).replace('>Material<','>Colors bend like<')],
+      ['Link',segField('f-ch','ch',el.type==='white'?'Black hole channel':'White hole channel',[[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true)+`<p class="note">${el.type==='white'?'Whatever falls into a black hole on this channel pours out here.':'Light that falls in comes out of a white hole on the same channel.'}</p>`]];
+    case 'screen':return [
+      ['Screen','<div class="readout top" id="readout"></div>'+F(size('Length',60,620)+angle)],
+      ['Link',segField('f-ch','ch','Transmitter channel',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true)+'<p class="note">A transmitter on this channel sends out whatever lands here.</p>']];
+    case 'amp':return [
+      ['Boost',rangeField('f-gain','gain','Gain',1,8,.1,el.gain,v=>(+v).toFixed(1)+'×')+segField('f-apass','pass','Boosts',[['all','Every color'],['band','One band']],el.pass)+`<div id="wrap-aband" class="fields sub">${rangeField('f-lam','lam','Center',380,700,1,el.lam,v=>v+' nm','spectrum')}${rangeField('f-bw','bw','Band width',10,200,2,el.bw,v=>v+' nm')}</div>`+R],
+      ['Size',F(size('Length',40,320)+angle)],
+      ['Sound',sndSection(el,rangeField('f-sgn','sndGain','Gain',0,8,.1,el.sndGain,v=>'up to +'+(+v).toFixed(1)+'×'))]];
+    case 'shift':return [
+      ['Shift',rangeField('f-shift','shift','Shift',-300,300,1,el.shift,nmShiftF)+segField('f-edge','edge','Past red or violet',[['fade','Fades out'],['wrap','Wraps around']],el.edge)+R],
+      ['Size',F(size('Length',40,320)+angle)],
+      ['Sound',sndSection(el,rangeField('f-ssh','sndShift','Shift',-300,300,1,el.sndShift,v=>'up to '+nmShiftF(v)))]];
+    case 'tx':return [
+      ['Signal','<div class="readout top" id="readout"></div>'+segField('f-ch','ch','Channel',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true)+segField('f-tmode','mode','Sends',[['image','The picture'],['beam','One beam']],el.mode)+segField('f-tang','ang','Leaves',[['fixed','Straight out'],['pass','Pass through'],['refl','Reflect']],el.ang)],
+      ['Shape',`<div id="wrap-timg" class="react">${rangeField('f-len','len','Width',20,400,2,el.len,mmF)}<div id="wrap-tspread">${rangeField('f-spread','spread','Spread',0,90,1,el.spread,v=>v>0?v+'°':'Parallel')}</div>${tog('f-flip','flip','Mirror the picture',el.flip)}</div>`+F(rangeField('f-out','out','Output',.25,3,.05,el.out,v=>(+v).toFixed(2)+'×')+angle)],
+      ['Sound',sndSection(el,rangeField('f-sot','sndOut','Output',0,3,.1,el.sndOut,v=>'up to +'+(+v).toFixed(1)+'×'))]];
+  }
+  return [];
+}
+const mates=el=>el&&el.grp?scene.filter(e=>e.grp===el.grp):[];
+function groupHTML(el){
+  const n=mates(el).length;
+  return `<div class="insp-head"><h2>Group</h2><div class="acts"><button type="button" class="solid sm" id="g-done">Done</button></div></div>
+  <p class="lede">Tap other pieces on the bench to add them to this group, or tap one again to take it out. Grouped pieces move together when you drag any of them.</p>
+  <p class="note" id="g-count">${n>1?n+' pieces in this group.':'Nothing grouped with this piece yet.'}</p>
+  ${n>1?'<button type="button" class="ghost wide" id="g-un">Ungroup these</button>':''}`;
+}
+function endGroup(){GRP.on=false;const seen=new Map();for(const e of scene)if(e.grp)seen.set(e.grp,(seen.get(e.grp)||0)+1);for(const e of scene)if(e.grp&&seen.get(e.grp)<2)e.grp=0;}
+function groupTap(el){ // while picking: add a piece to the selected one's group, or take it out
+  if(!sel.grp)sel.grp=1+scene.reduce((m,e)=>Math.max(m,e.grp||0),0);
+  el.grp=el.grp===sel.grp?0:sel.grp;
+  const c=$('g-count'),n=mates(sel).length;if(c)c.textContent=n>1?n+' pieces in this group.':'Nothing grouped with this piece yet.';
+  changed();
 }
 function renderInspector(){
   setView('insp');FM={};
   const box=$('insp');
-  if(!sel){box.innerHTML=benchHTML();wireBench();return;}
-  const el=sel,angle=rangeField('f-angle','angle','Angle',-180,180,1,Math.round(normA(el.angle)),fmtA);
-  let h=el._pre
-    ?`<div class="insp-head"><h2 id="insp-title"></h2><div class="acts"><button type="button" class="ghost" id="b-place">Place</button></div></div><p class="note pre-note">Not on the bench yet. Set it up here, then drag it from the ${isWide()?'rail':'row of parts'} onto the bench. Place drops it in the middle.</p><div class="fields">`
-    :`<div class="insp-head"><h2 id="insp-title"></h2><div class="acts"><button type="button" class="ghost" id="b-dup">Duplicate</button><button type="button" class="ghost" id="b-del">Remove</button></div></div><div class="fields">`;
-  switch(el.type){
-    case 'light':
-      h=h.slice(0,-'<div class="fields">'.length)+`<div class="seg" id="f-ltab" role="tablist" aria-label="Light settings">${[['light','Light'],['audio','Audio reactive']].map(([v,t])=>`<button type="button" role="tab" data-v="${v}" aria-selected="${v===lightTab}" aria-pressed="${v===lightTab}">${t}</button>`).join('')}</div><div class="fields">`;
-      if(lightTab==='audio'){h+='</div>'+lightAudioHTML(el);break;}
-      h+=selectField('f-spec','spectrum','Spectrum',SPEC_ORDER.map(k=>[k,SPECTRA[k].label]),el.spectrum);
-      h+=`<div id="wrap-laser">${rangeField('f-laser','laser','Wavelength',380,700,1,el.laser,v=>v+' nm','spectrum')}</div>`;
-      h+=`</div><div class="readout" id="readout"></div><div class="fields">`;
-      h+=rangeField('f-width','width','Beam width',0,240,2,el.width,v=>v>0?v+' mm':'Pencil');
-      h+=rangeField('f-spread','spread','Spread',0,90,1,el.spread,v=>v>0?v+'°':'Parallel');
-      FM['f-lc']=speedF;h+=`<div class="field"><label class="lab" for="f-lc"><span>Light speed</span><span class="val" id="f-lc-v">${speedF(el.c)}</span></label><input type="range" id="f-lc" data-k="c" data-lspd="1" min="0" max="100" step="1" value="${lspdToSlider(el.c)}"></div>`;
-      FM['f-res']=resF;h+=`<div class="field"><label class="lab" for="f-res"><span>Beam resolution</span><span class="val" id="f-res-v">${resF(el.res)}</span></label><input type="range" id="f-res" data-k="res" data-res="1" min="0" max="100" step="1" value="${resToSlider(el.res)}" aria-describedby="f-res-note"><p class="note" id="f-res-note"></p></div>`;
-      h+=angle+'</div>';break;
-    case 'prism':
-      h+=selectField('f-mat','mat','Material',MAT_OPTS,el.mat);
-      h+=selectField('f-shape','shape','Shape',[['eq','Equilateral, 60°'],['right','Right-angle, 45°'],['hex','Hexagon (ice crystal)'],['block','Rectangular block'],['drop','Sphere (raindrop)'],['pipe','Bent light pipe']],el.shape);
-      h+=rangeField('f-boost','boost','Rainbow boost',1,6,.5,el.boost,boostF);
-      h+=rangeField('f-size','size','Size',70,300,1,el.size,mmF)+angle+'</div><div class="readout" id="readout"></div>'+sndSection(el);break;
-    case 'liquid':
-      h+=selectField('f-mat','mat','Material',MAT_OPTS,el.mat);
-      h+=rangeField('f-wob','wob','Wobble',0,1,.05,el.wob,v=>Math.round(v*100)+'%');
-      h+=rangeField('f-flow','flow','Flow speed',0,3,.05,el.flow,v=>v>0?(+v).toFixed(2)+'×':'Still');
-      h+=rangeField('f-boost','boost','Rainbow boost',1,6,.5,el.boost,boostF);
-      h+=rangeField('f-size','size','Size',70,300,1,el.size,mmF)+angle+'</div><div class="readout" id="readout"></div>'+sndSection(el);break;
-    case 'lens':
-      h+=segField('f-power','power','Type',[['conv','Converging'],['div','Diverging']],el.power);
-      h+=selectField('f-lmat','mat','Material',[['ideal','Ideal lens (perfect focus)']].concat(MAT_OPTS),el.mat);
-      h+=`<div id="wrap-form">${segField('f-form','form','Surfaces',[['bi','Both curved'],['plano','One flat']],el.form)}</div>`;
-      h+=rangeField('f-f','f','Focal length',30,500,5,el.f,mmF);
-      h+=rangeField('f-ap','ap','Width',30,260,2,el.ap,mmF);
-      h+=`<div id="wrap-boost">${rangeField('f-boost','boost','Rainbow boost',1,6,.5,el.boost,boostF)}</div>`;
-      h+=angle+'</div><div class="readout" id="readout"></div>'+sndSection(el);break;
-    case 'curved':
-      h+=segField('f-cshape','shape','Shape',[['sphere','Spherical'],['para','Parabolic']],el.shape);
-      h+=rangeField('f-f','f','Focal length',30,400,5,el.f,mmF);
-      h+=rangeField('f-len','len','Width',40,480,2,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';break;
-    case 'mirror':
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';break;
-    case 'grating':
-      h+=rangeField('f-lpmm','lpmm','Lines per mm',100,1500,25,el.lpmm,v=>v+' /mm');
-      h+=segField('f-mode','mode','Type',[['trans','See-through'],['refl','Reflective']],el.mode);
-      h+=segField('f-orders','orders','Orders shown',[[1,'±1'],[2,'±2'],[3,'±3']],el.orders,true);
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';break;
-    case 'filter':
-      h+=segField('f-pass','pass','Type',[['band','Band-pass'],['long','Long-pass'],['short','Short-pass']],el.pass);
-      h+=rangeField('f-lam','lam','Center',380,700,1,el.lam,v=>v+' nm','spectrum');
-      h+=`<div id="wrap-bw">${rangeField('f-bw','bw','Band width',10,200,2,el.bw,v=>v+' nm')}</div>`;
-      h+=segField('f-fmode','mode','Blocked light',[['absorb','Absorbed'],['dichroic','Reflected']],el.mode);
-      h+=`</div><div class="readout" id="readout"></div><div class="fields">`;
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div>';break;
-    case 'splitter':
-      h+=rangeField('f-refl','refl','Reflects',5,95,5,el.refl,v=>v+'%');
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';break;
-    case 'slit':
-      h+=rangeField('f-gap','gap','Opening',0,200,1,el.gap,v=>v>0?v+' mm':'Closed');
-      h+=rangeField('f-len','len','Length',40,420,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';break;
-    case 'white':case 'hole':
-      h+=rangeField('f-mass','mass','Horizon',3,30,.5,el.mass,v=>(+v).toFixed(1)+' mm');
-      h+=rangeField('f-reach','reach',el.type==='white'?'Push reaches':'Pull reaches',120,640,10,el.reach,mmF);
-      h+=segField('f-ch','ch',el.type==='white'?'Black hole channel':'White hole channel',[[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true);
-      if(el.type==='white')h+=rangeField('f-out','out','Output',.25,3,.05,el.out,v=>(+v).toFixed(2)+'×');
-      h+=selectField('f-hmat','mat','Colors bend like',[['none','Real gravity (all alike)']].concat(MAT_OPTS),el.mat);
-      h+=`<div id="wrap-boost">${rangeField('f-boost','boost','Rainbow boost',1,6,.5,el.boost,boostF)}</div>`;
-      h+='</div><div class="readout" id="readout"></div>';break;
-    case 'screen':
-      h+=`</div><div class="readout top" id="readout"></div><div class="fields">`;
-      h+=rangeField('f-len','len','Length',60,620,1,el.len,mmF)+angle;
-      h+=segField('f-ch','ch','Transmitter channel',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true)+'</div>';break;
-    case 'amp':
-      h+=rangeField('f-gain','gain','Gain',1,8,.1,el.gain,v=>(+v).toFixed(1)+'×');
-      h+=segField('f-apass','pass','Boosts',[['all','Every color'],['band','One band']],el.pass);
-      h+=`<div id="wrap-aband">${rangeField('f-lam','lam','Center',380,700,1,el.lam,v=>v+' nm','spectrum')}${rangeField('f-bw','bw','Band width',10,200,2,el.bw,v=>v+' nm')}</div>`;
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';
-      h+=sndSection(el,rangeField('f-sgn','sndGain','Gain',0,8,.1,el.sndGain,v=>'up to +'+(+v).toFixed(1)+'×'));break;
-    case 'shift':
-      h+=rangeField('f-shift','shift','Shift',-300,300,1,el.shift,nmShiftF);
-      h+=segField('f-edge','edge','Past red or violet',[['fade','Fades out'],['wrap','Wraps around']],el.edge);
-      h+=rangeField('f-len','len','Length',40,320,1,el.len,mmF)+angle+'</div><div class="readout" id="readout"></div>';
-      h+=sndSection(el,rangeField('f-ssh','sndShift','Shift',-300,300,1,el.sndShift,v=>'up to '+nmShiftF(v)));break;
-    case 'tx':
-      h+=segField('f-ch','ch','Channel',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],el.ch,true);
-      h+=segField('f-tmode','mode','Sends',[['image','The picture'],['beam','One beam']],el.mode);
-      h+=segField('f-tang','ang','Leaves',[['fixed','Straight out'],['pass','Pass through'],['refl','Reflect']],el.ang);
-      h+=`<div id="wrap-timg">${rangeField('f-len','len','Width',20,400,2,el.len,mmF)}<div id="wrap-tspread">${rangeField('f-spread','spread','Spread',0,90,1,el.spread,v=>v>0?v+'°':'Parallel')}</div>
-        <label class="tog" for="f-flip"><input type="checkbox" id="f-flip" data-k="flip"${el.flip?' checked':''}><span>Mirror the picture</span></label></div>`;
-      h+=rangeField('f-out','out','Output',.25,3,.05,el.out,v=>(+v).toFixed(2)+'×')+angle+'</div><div class="readout top" id="readout"></div>';
-      h+=sndSection(el,rangeField('f-sot','sndOut','Output',0,3,.1,el.sndOut,v=>'up to +'+(+v).toFixed(1)+'×'));break;
+  if(!sel||sel._pre||scene.indexOf(sel)<0&&!sel._pre)GRP.on=false;
+  if(!sel){box.innerHTML=benchHTML();wireBench();wireTabs(box,'start');addWhy(box);placeSplit();return;}
+  const el=sel;
+  if(GRP.on){
+    box.innerHTML=groupHTML(el);
+    $('g-done').addEventListener('click',()=>{endGroup();renderInspector();changed();});
+    const un=$('g-un');if(un)un.addEventListener('click',()=>{const g=el.grp;for(const e of scene)if(e.grp===g)e.grp=0;endGroup();renderInspector();changed();});
+    placeSplit();request();return;
   }
-  box.innerHTML=h;
-  if(el._pre)$('b-place').addEventListener('click',()=>{const c=newPiece(el.type);scene.push(c);placed(c);});
+  const aim=SMART.aims(el.type);
+  box.innerHTML=(el._pre
+    ?`<div class="insp-head"><h2 id="insp-title"></h2><div class="acts"><button type="button" class="solid sm" id="b-place">${aim?'Add to the beam':'Add it'}</button>${ib('b-x','Close',IC.x)}</div></div><p class="note pre-note">${aim?'Drops it into the light, turned to do something interesting.':'Puts it on the bench, aimed at what’s there.'} Or drag it from the ${isWide()?'rail':'row of parts'} to place it yourself.</p>`
+    :`<div class="insp-head"><h2 id="insp-title"></h2><div class="acts">${ib('b-grp','Group with other pieces',IC.grp,!!el.grp)}${ib('b-dup','Duplicate',IC.dup)}${ib('b-del','Remove',IC.del)}${ib('b-x','Close',IC.x)}</div></div>`)
+    +tabsHTML(el.type,panesOf(el));
+  $('b-x').addEventListener('click',()=>{sel=null;renderInspector();request();});
+  if(el._pre)$('b-place').addEventListener('click',()=>SMART.add(el.type));
   else{$('b-dup').addEventListener('click',()=>{const c=mk(sel.type,Object.assign({},sel,{x:sel.x+30,y:sel.y+30}));scene.push(c);sel=c;renderInspector();changed();});
-    $('b-del').addEventListener('click',delSel);}
-  const lt=$('f-ltab');if(lt)lt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.v===lightTab)return;lightTab=b.dataset.v;renderInspector();});
-  box.querySelectorAll('input[type=range][data-k]').forEach(n=>n.addEventListener('input',()=>{const raw=parseFloat(n.value),v=n.dataset.log?Math.round(logF(raw)):n.dataset.lspd?lspdFromSlider(raw):n.dataset.res?resFromSlider(raw):raw,was=sel[n.dataset.k];sel[n.dataset.k]=v;if(n.dataset.lspd&&!(was>0)&&v>0)regrow(sel.id);$(n.id+'-v').textContent=FM[n.id](v);onField();}));
-  box.querySelectorAll('input[type=checkbox][data-k]').forEach(n=>n.addEventListener('change',()=>{sel[n.dataset.k]=n.checked;onField();}));
+    $('b-del').addEventListener('click',delSel);
+    $('b-grp').addEventListener('click',()=>{GRP.on=true;renderInspector();});}
+  wireTabs(box,el.type,()=>{applyVis();updateReadout();});
+  box.querySelectorAll('input[type=range][data-k]').forEach(n=>n.addEventListener('input',()=>{const raw=parseFloat(n.value),v=n.dataset.log?Math.round(logF(raw)):n.dataset.exp?expV(n.dataset.exp,raw):raw;sel[n.dataset.k]=v;$(n.id+'-v').textContent=FM[n.id](v);onField();}));
+  const so=$('f-slowon'),ss=$('f-slow');
+  if(so){const setC=v=>{const was=sel.c;sel.c=v;if(!(was>0)&&v>0)regrow(sel.id);onField();};
+    so.addEventListener('change',()=>setC(so.checked?SLOW[+ss.value]:0));
+    ss.addEventListener('input',()=>{if(sel.c>0)setC(SLOW[+ss.value]);else applyVis();});}
+  box.querySelectorAll('input[type=checkbox][data-k]').forEach(n=>n.addEventListener('change',()=>{sel[n.dataset.k]=n.checked;onField();if(n.checked&&/^(snd|aWave|aSway|aBright|aColor)$/.test(n.dataset.k))quickListen(true);}));
   const fb=$('f-bands');if(fb)fb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const klo=fb.dataset.klo,khi=fb.dataset.khi;sel[klo]=+b.dataset.lo;sel[khi]=+b.dataset.hi;for(const [id,k] of [['f-slo',klo],['f-shi',khi]]){$(id).value=unlogF(sel[k]);$(id+'-v').textContent=hzF(sel[k]);}onField();});
-  const os=$('f-open-snd');if(os)os.addEventListener('click',()=>renderSnd());
-  box.querySelectorAll('select[data-k]').forEach(n=>n.addEventListener('change',()=>{sel[n.dataset.k]=n.value;onField();}));
+  const os=$('f-open-snd');if(os)os.addEventListener('click',()=>quickListen(false));
+  box.querySelectorAll('select[data-k]').forEach(n=>n.addEventListener('change',()=>{
+    if(n.dataset.k==='mat'&&n.value==='custom'&&MATS[sel.mat]&&sel.mat!=='custom'){ // Custom starts out as the material it replaces, so nothing jumps
+      const m=MATS[sel.mat],B=m.B*(sel.boost||1);sel.cn=Math.round(clamp(m.A+m.B/(.5893*.5893),1,3)*100)/100;sel.cd=clamp(Math.round(B/CDB),0,100);sel.boost=1;sel.mat='custom';renderInspector();changed();return;}
+    sel[n.dataset.k]=n.value;onField();}));
   box.querySelectorAll('.seg[data-k]').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel[n.dataset.k]=n.dataset.num?Number(b.dataset.v):b.dataset.v;for(const x of n.children)x.setAttribute('aria-pressed',String(x===b));onField();}));
   const lev=$('f-lev');if(lev)lev.addEventListener('click',e=>{const P=sel.type==='light'?'a':'snd';CALMSG.delete(sel.id);if(e.target.closest('button')&&sel[P+'Level']==='cal'&&!sel[P+'Cal']&&!CAL)startCal(sel);else calNote(true);});
   const cb=$('f-cal');if(cb)cb.addEventListener('click',()=>startCal(sel));
-  applyVis();updateReadout();
+  box.querySelectorAll('details.more').forEach(d=>d.addEventListener('toggle',()=>{applyVis();placeSplit();}));
+  applyVis();updateReadout();addWhy(box);placeSplit();
+}
+// The physics notes under each part fold away behind one toggle, remembered on this device; charts and strips stay in view.
+function addWhy(box){
+  box.classList.toggle('why-open',!!ui.why);
+  box.querySelectorAll('.readout').forEach(r=>{
+    const b=document.createElement('button');b.type='button';b.className='why-btn';b.setAttribute('aria-expanded',String(!!ui.why));
+    b.textContent=ui.why?'Hide the science':'Show the science';
+    b.addEventListener('click',()=>{ui.why=!ui.why;saveUiSoon();box.classList.toggle('why-open',ui.why);box.querySelectorAll('.why-btn').forEach(x=>{x.textContent=ui.why?'Hide the science':'Show the science';x.setAttribute('aria-expanded',String(ui.why));});placeSplit();});
+    r.after(b);
+  });
 }
 const BANDS=[['All',40,8000],['Bass',40,160],['Low mids',160,600],['Mids',600,2000],['Highs',2000,8000]];
 const logF=v=>40*Math.pow(250,v/1000),unlogF=f=>Math.round(1000*Math.log(Math.max(40,f)/40)/Math.log(250)),hzF=f=>f<1000?Math.round(f)+' Hz':(f/1000).toFixed(f<10000?1:0)+' kHz';
 function logRange(id,k,label,val){FM[id]=hzF;return `<div class="field"><label class="lab" for="${id}"><span>${label}</span><span class="val" id="${id}-v">${hzF(val)}</span></label><input type="range" id="${id}" data-k="${k}" data-log="1" min="0" max="1000" step="1" value="${unlogF(val)}"></div>`;}
 function chipsHTML(el,klo,khi){return `<div class="chips" id="f-bands" role="group" aria-label="Quick ranges" data-klo="${klo}" data-khi="${khi}">${BANDS.map(([n,lo,hi])=>`<button type="button" class="ghost" data-lo="${lo}" data-hi="${hi}">${n}</button>`).join('')}</div>`;}
 const sensF=v=>(+v).toFixed(1)+'×';
-function sndSection(el,fx){
-  const tilt=el.type!=='liquid';
-  return `<div class="group snd-sec"><div class="lab"><span>Sound</span></div>
-  <label class="tog" for="f-snd"><input type="checkbox" id="f-snd" data-k="snd"${el.snd?' checked':''}><span>React to a sound range</span></label>
-  <div id="wrap-snd" class="react">
-    ${rangeField('f-ssens','sndSens','Sensitivity',.5,4,.1,el.sndSens,sensF)}
-    ${chipsHTML(el,'sndLo','sndHi')}
-    <div class="fields">${logRange('f-slo','sndLo','From',el.sndLo)}${logRange('f-shi','sndHi','To',el.sndHi)}</div>
-    <canvas class="chart bandm" id="f-bandm" aria-label="Live level of the chosen sound range, with its quiet and loud levels"></canvas>
-    ${levelHTML(el,'snd')}
-    <div class="fields">${fx?fx+rangeField('f-ss','sndSpin','Tilt',0,90,1,el.sndSpin,v=>'up to '+v+'°'):`
-      ${rangeField('f-sn','sndN','Refraction',0,.6,.01,el.sndN,v=>'+'+(+v).toFixed(2)+' index')}
-      ${rangeField('f-sb','sndBoost','Color spread',1,8,.5,el.sndBoost,v=>'up to '+v+'×')}
-      ${rangeField('f-sr','sndRefl','Reflection',0,.95,.05,el.sndRefl,v=>'up to '+Math.round(v*100)+'%')}
-      ${el.type!=='lens'?rangeField('f-sg','sndGrow','Size',0,1,.05,el.sndGrow,v=>'up to +'+Math.round(v*100)+'%'):''}
-      ${tilt?rangeField('f-ss','sndSpin','Tilt',0,90,1,el.sndSpin,v=>'up to '+v+'°'):rangeField('f-sp','sndRip','Ripple',0,2,.1,el.sndRip,v=>'up to +'+Math.round(v*100)+'%')}`}
-    </div>
-    <div class="snd-row"><p class="note" id="f-snd-note"></p><button type="button" class="ghost" id="f-open-snd">Open Sound</button></div>
-  </div></div>`;
-}
 function applyVis(){
   const el=sel;if(!el)return;
   const fbs=$('f-bands');if(fbs)for(const b of fbs.children)b.setAttribute('aria-pressed',String(+b.dataset.lo===el[fbs.dataset.klo]&&+b.dataset.hi===el[fbs.dataset.khi]));
@@ -1884,9 +2018,9 @@ function applyVis(){
   const lv=$('f-lev');if(lv){const m=el[lv.dataset.k];$('f-lev-note').textContent=LEVNOTE[m]||'';$('wrap-cal').hidden=m!=='cal';calNote(true);}
   if($('f-snd-note')){sndNote(true);drawBandMeter();}
   const t=$('insp-title');if(t)t.textContent=(el._pre?'New ':'')+nameOf(el);
-  if(el.type==='light'){resNote(true);const wl=$('wrap-laser');if(wl)wl.hidden=el.spectrum!=='laser';const aw=$('wrap-aw');if(aw)aw.hidden=!el.aWave;const as=$('wrap-asw');if(as)as.hidden=!el.aSway;const an=$('f-ac-note');if(an)an.hidden=el.spectrum==='laser';}
-  if(el.type==='hole'||el.type==='white')$('wrap-boost').hidden=el.mat==='none';
-  if(el.type==='lens'){const ideal=el.mat==='ideal';$('wrap-form').hidden=ideal;$('wrap-boost').hidden=ideal;}
+  if(el.type==='light'){const sw=$('wrap-slow');if(sw){sw.hidden=!(el.c>0);$('f-slowon').checked=el.c>0;$('f-slow-v').textContent=el.c>0?speedF(el.c):'Instant';}const wl=$('wrap-laser');if(wl)wl.hidden=el.spectrum!=='laser';const aw=$('wrap-aw');if(aw)aw.hidden=!el.aWave;const as=$('wrap-asw');if(as)as.hidden=!el.aSway;const an=$('f-ac-note');if(an)an.hidden=el.spectrum==='laser';}
+  const wc=$('wrap-cust');if(wc){wc.hidden=el.mat!=='custom';$('wrap-boost').hidden=el.mat==='custom'||el.mat==='none'||el.mat==='ideal';}
+  if(el.type==='lens')$('wrap-form').hidden=el.mat==='ideal';
   if(el.type==='amp')$('wrap-aband').hidden=el.pass!=='band';
   if(el.type==='tx'){$('wrap-timg').hidden=el.mode==='beam';$('wrap-tspread').hidden=el.ang!=='fixed';}
   if(el.type==='filter'){$('wrap-bw').hidden=el.pass!=='band';$('f-lam-l').textContent=el.pass==='band'?'Center':'Cutoff';}
@@ -2015,14 +2149,31 @@ function updateReadout(){
       drawStrip();break;}
   }
 }
+// With nothing selected the panel is the start page: starters to try, parts that land on the beam, and a remix.
+const QUICK=['prism','mirror','lens','liquid','grating','curved','hole','splitter'];
+const QNAME={prism:'Prism',mirror:'Mirror',lens:'Lens',liquid:'Liquid',grating:'Grating',curved:'Curved',hole:'Hole',splitter:'Splitter'};
+const railSvg=t=>{const b=document.querySelector(`.add button[data-add="${t}"] svg`);return b?b.outerHTML:'';};
 function benchHTML(){
-  FM={};
-  return `<div class="insp-head"><h2>Bench</h2></div>
-  <p class="lede">Tap a piece to adjust it. Drag it to move it, and drag its amber knob to turn it. Open Setups to save this bench or load another.</p>
-  <div class="fields">${rangeField('f-bright','bright','Beam brightness',.4,2.5,.05,bright,v=>(+v).toFixed(2)+'×')}</div>
-  <button type="button" class="ghost wide" id="b-clear">Clear the bench</button>
-  <div class="readout"><div>Visible light runs from about <b>380 nm</b> (violet, <b>790 THz</b>) to <b>700 nm</b> (red, <b>430 THz</b>). Each colored ray here is one frequency taking its own path.</div><div>Glass slows violet more than red, while a grating bends red more than violet, so prisms and gratings fan the colors in opposite orders.</div></div>`;
+  FM={};const lit=scene.some(e=>e.type==='light');
+  return `<div class="insp-head"><h2>Start here</h2></div>`+tabsHTML('start',[
+    ['Starters',`<div class="cards" id="st-cards" role="list"></div><p class="note">Tap one to load it. Then drag pieces to move them, and drag the amber knob to turn one.</p>`],
+    ['Add parts',`<div class="quick" id="st-quick">${(lit?QUICK:['light'].concat(QUICK)).map(t=>`<button type="button" data-q="${t}" aria-label="Add a ${(QNAME[t]||'light').toLowerCase()}">${railSvg(t)}<span>${QNAME[t]||'Light'}</span></button>`).join('')}</div>
+      <div class="duo"><button type="button" class="ghost" id="st-surprise"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>Surprise me</button>
+      <button type="button" class="ghost" id="st-remix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4L17 7h4"/><path d="M19 4.5L21.5 7 19 9.5M19 14.5l2.5 2.5-2.5 2.5"/></svg>Remix angles</button></div>
+      <p class="note">${lit?'Tap a part and it lands in the light, turned to do something interesting.':'Start with a light, then tap parts to drop them into its beam.'}</p>`],
+    ['Bench',`${rangeField('f-bright','bright','Beam brightness',.4,2.5,.05,bright,v=>(+v).toFixed(2)+'×')}
+      ${tog('f-snap','','Snap pieces into line',ui.snap)}
+      <button type="button" class="ghost wide" id="b-clear">Clear the bench</button>
+      <div class="readout"><div>Visible light runs from about <b>380 nm</b> (violet, <b>790 THz</b>) to <b>700 nm</b> (red, <b>430 THz</b>). Each colored ray here is one frequency taking its own path.</div><div>Glass slows violet more than red, while a grating bends red more than violet, so prisms and gratings fan the colors in opposite orders.</div></div>`],
+    ['Tips',`<ol class="tips"><li><b>1</b><span>Pick a starter, or add parts and they drop into the light.</span></li>
+      <li><b>2</b><span>Drag a piece to move it. Drag its amber knob to turn it.</span></li>
+      <li><b>3</b><span>Tap a piece to change it. Its settings pop up here, a few at a time.</span></li>
+      <li><b>4</b><span>Tap Sound up top and play music. Pieces with Sound turned on dance to it.</span></li>
+      <li><b>5</b><span>The stacked squares on a piece group it with others so they move as one.</span></li></ol>`]]);
 }
+// The coolest starters lead the strip; the rest follow in their usual order.
+const FEATURED=['Music prisms','Prism fan','Wormhole','Liquid lens','Black hole','Diamond fire','RGB to white','Raindrop rainbow','Relay and shift','Coffee-cup caustic','Light pipe','Grating orders'];
+function featuredStarters(){const all=starters(),rank=p=>{const i=FEATURED.indexOf(p.name);return i<0?99:i;};return all.slice().sort((a,b)=>rank(a)-rank(b));}
 function wireBench(){
   const b=$('f-bright');b.addEventListener('input',()=>{bright=parseFloat(b.value);$('f-bright-v').textContent=bright.toFixed(2)+'×';changed();});
   $('b-clear').addEventListener('click',()=>{
@@ -2030,9 +2181,23 @@ function wireBench(){
     scene=[];sel=null;benchName=null;renderInspector();changed();
     toast('Cleared the bench',()=>{restoreBench(prev);benchName=pn;});
   });
+  $('f-snap').addEventListener('change',e=>{ui.snap=e.target.checked;saveUiSoon();});
+  const cards=$('st-cards');
+  for(const p of featuredStarters()){
+    const c=document.createElement('button');c.type='button';c.className='card';c.setAttribute('role','listitem');c.title=p.blurb;c.setAttribute('aria-label','Load '+p.name+': '+p.blurb);
+    if(benchName===p.name)c.setAttribute('aria-current','true');
+    const cv=document.createElement('canvas');cv.dataset.w=124;cv.dataset.h=76;cv.setAttribute('aria-hidden','true');
+    const nm=document.createElement('span');nm.textContent=p.name;c.append(cv,nm);
+    c.addEventListener('click',()=>{loadData(p.data,p.name);});
+    cards.append(c);queueThumb(cv,p.data);
+  }
+  const cur=cards.querySelector('[aria-current="true"]');if(cur&&cur.previousElementSibling)cards.scrollLeft=Math.max(0,cur.offsetLeft-cards.offsetLeft-14);
+  $('st-quick').addEventListener('click',e=>{const q=e.target.closest('[data-q]');if(q)SMART.add(q.dataset.q);});
+  $('st-surprise').addEventListener('click',()=>SMART.add(QUICK[Math.floor(Math.random()*QUICK.length)],true));
+  $('st-remix').addEventListener('click',()=>SMART.remix());
 }
 function delSel(){
-  const i=scene.indexOf(sel);if(i<0)return;const prev=snapshotBench(),nm=nameOf(sel).toLowerCase();
+  GRP.on=false;  const i=scene.indexOf(sel);if(i<0)return;const prev=snapshotBench(),nm=nameOf(sel).toLowerCase();
   scene.splice(i,1);sel=null;renderInspector();changed();
   toast('Removed the '+nm,()=>restoreBench(prev));
 }
@@ -2062,6 +2227,9 @@ canvas.addEventListener('pointerdown',e=>{
   if(PTS.size>2)return;
   if(onKnob(sx,sy)){drag={mode:'rot',el:sel,id:e.pointerId};request();return;}
   const [wx,wy]=toWorld(sx,sy),el=pick(wx,wy);
+  if(GRP.on&&sel&&view==='insp'){ // picking a group: taps add or remove pieces; empty bench still pans
+    if(el){if(el!==sel)groupTap(el);request();return;}
+    drag={mode:'pan',id:e.pointerId,lx:sx,ly:sy};request();return;}
   if(el){if(el!==sel||view!=='insp'){sel=el;renderInspector();}drag={mode:'move',el,ox:el.x-wx,oy:el.y-wy,id:e.pointerId};}
   else{if(sel){sel=null;if(view==='insp')renderInspector();}drag={mode:'pan',id:e.pointerId,lx:sx,ly:sy};if(e.pointerType==='mouse')canvas.style.cursor='grabbing';}
   request();
@@ -2077,7 +2245,16 @@ canvas.addEventListener('pointermove',e=>{
   }
   if(e.pointerId!==drag.id)return;
   if(drag.mode==='pan'){setCenter(vx-(sx-drag.lx)/scale,vy-(sy-drag.ly)/scale);drag.lx=sx;drag.ly=sy;return;}
-  if(drag.mode==='move'){const [wx,wy]=toWorld(sx,sy),hw=VW/2/scale-6,hh=VH/2/scale-6;drag.el.x=clamp(clamp(wx+drag.ox,vx-hw,vx+hw),-3000,3000);drag.el.y=clamp(clamp(wy+drag.oy,vy-hh,vy+hh),-3000,3000);}
+  if(drag.mode==='move'){ // the piece follows the finger, snaps into line with others, and carries its group along
+    const [wx,wy]=toWorld(sx,sy),hw=VW/2/scale-6,hh=VH/2/scale-6,el=drag.el,px=el.x,py=el.y;
+    let nx=clamp(clamp(wx+drag.ox,vx-hw,vx+hw),-3000,3000),ny=clamp(clamp(wy+drag.oy,vy-hh,vy+hh),-3000,3000);
+    drag.gx=drag.gy=null;
+    if(ui.snap){let bx=8/scale,by=bx;
+      for(const o of scene){if(o===el||(el.grp&&o.grp===el.grp))continue;const dx=Math.abs(o.x-nx),dy=Math.abs(o.y-ny);if(dx<bx){bx=dx;drag.gx=o.x;}if(dy<by){by=dy;drag.gy=o.y;}}
+      if(drag.gx!=null)nx=drag.gx;if(drag.gy!=null)ny=drag.gy;}
+    el.x=nx;el.y=ny;
+    if(el.grp)for(const o of scene)if(o!==el&&o.grp===el.grp){o.x=clamp(o.x+nx-px,-3000,3000);o.y=clamp(o.y+ny-py,-3000,3000);}
+  }
   else{const [px,py]=toScreen(drag.el.x,drag.el.y);let a=Math.atan2(sy-py,sx-px)*R2D;const sn=Math.round(a/15)*15;if(Math.abs(a-sn)<2.5)a=sn;drag.el.angle=Math.round(a*10)/10;syncAngle();}
   request();
 });
@@ -2217,6 +2394,99 @@ const PRESETS=[ // the first one is what a newcomer's bench opens with
 let STARTERS=null;
 function starters(){if(!STARTERS)STARTERS=PRESETS.map(p=>({name:p.name,blurb:p.blurb,data:{scene:serialScene(p.build()),bright:p.bright||1}}));return STARTERS;}
 
+/* ================= Smart placing: parts that land on the beam, and a remix ================= */
+// "Add to the beam" traces the bench as it is, finds open spots along the light, and tries the new part there at a range of
+// angles. Each try is traced and scored: light that stays on screen, the new beams it makes, and the colors they carry.
+// The best try is kept. Remix nudges the angles of what's there a dozen ways and keeps the liveliest.
+const SMART=(()=>{
+  const aims=t=>t!=='light'&&t!=='tx';
+  const FIXED={lens:90,filter:90,amp:90,shift:90,slit:90,screen:90,liquid:0}; // set square to the beam (or along it); everything else is tried at many angles
+  function box(m){const hw=Math.max(40,VW/2/scale-m),hh=Math.max(40,VH/2/scale-m);return[vx-hw,vy-hh,vx+hw,vy+hh];}
+  function clip(x,y,dx,dy,L,B){let t0=0,t1=L;const P=[-dx,dx,-dy,dy],Q=[x-B[0],B[2]-x,y-B[1],B[3]-y];
+    for(let i=0;i<4;i++){if(Math.abs(P[i])<1e-12){if(Q[i]<0)return[0,0];continue;}const t=Q[i]/P[i];if(P[i]<0){if(t>t0)t0=t;}else if(t<t1)t1=t;}
+    return t1>t0?[t0,t1]:[0,0];}
+  // Every straight piece of every ray (the same tracer the bench draws with, minus the drawing). mark: a piece whose light we follow.
+  function segsOf(sc,mark,cap){
+    setLinks(sc);const S0=buildS(sc.map(geomOf)),stack=[],out=[];let I0=0;
+    for(const el of sc)if(el.type==='light')emit(el,stack,false);
+    for(const r of stack)I0+=r.I;
+    let n=0;
+    while(stack.length&&n<(cap||16000)){
+      const r=stack.pop();if(r.I<IMIN||r.depth>MAXD)continue;hitOf(r,S0);n++;
+      const hit=!!(mark&&r.hs&&r.hs.el===mark);
+      out.push({x:r.x,y:r.y,dx:r.dx,dy:r.dy,b:Math.min(r.b,FAR),I:r.I,lam:r.lam,depth:r.depth,nw:!!r.nw,hit,grav:!!(r.hs&&r.hs.kind==='grav'),leaves:!r.hs});
+      if(!r.hs)continue;const k=stack.length;kids(r,stack);if(r.nw||hit)for(let i=k;i<stack.length;i++)stack[i].nw=true;
+    }
+    out.I0=I0||1;return out;
+  }
+  function score(sc,mark,all){
+    const segs=segsOf(sc,mark),B=box(0),D=Math.hypot(B[2]-B[0],B[3]-B[1]);let vis=0,hit=!mark;const dirs=new Set(),hues=new Set();
+    let nv=0;
+    for(const s of segs){const c=clip(s.x,s.y,s.dx,s.dy,s.b,B),L=c[1]-c[0];vis+=L*Math.min(1,s.I);if(s.nw)nv+=L*Math.min(1,s.I);if(s.hit)hit=true;
+      if((all?s.depth>0:s.nw)&&L>25&&!s.grav&&s.I>.02){dirs.add(Math.round(Math.atan2(s.dy,s.dx)*R2D/3));hues.add(Math.round(s.lam/20));}}
+    if(!hit)return -1;
+    return Math.min(4,vis/(D*segs.I0))+Math.min(4,3*nv/(D*segs.I0))+Math.min(dirs.size,40)*.07;
+  }
+  const reach=el=>el.type==='hole'||el.type==='white'?Math.max(30,el.mass*3):isBox(el)?32:geomOf(el).r;
+  function clear(sc,x,y,r,skip){for(const el of sc){if(el===skip)continue;if(Math.hypot(x-el.x,y-el.y)<.62*(r+reach(el))+12)return false;}return true;}
+  // Open spots along the light, best first: bright rays, rays leaving the setup (so the new part extends it), a little way in.
+  function spots(sc,r){
+    const segs=segsOf(sc,null),B=box(r*.5+8),all=[],sum=new Map(),kOf=s=>Math.round(s.x/6)+','+Math.round(s.y/6)+','+Math.round(Math.atan2(s.dy,s.dx)*R2D/1.5);
+    for(const s of segs)if(!s.grav){const k=kOf(s);sum.set(k,(sum.get(k)||0)+s.I);} // colors travelling together count as one bright beam
+    for(const s of segs){s.I=s.grav?s.I:sum.get(kOf(s))/segs.I0*3;
+      if(s.grav||s.I<.02)continue;const c=clip(s.x,s.y,s.dx,s.dy,s.b,B),L=c[1]-c[0];if(L<r+40)continue;
+      for(let t=c[0]+r*.6+16;t<=c[1]-r*.4-6;t+=30){const x=s.x+s.dx*t,y=s.y+s.dy*t;if(!clear(sc,x,y,r))continue;
+        const f=(t-c[0])/L;all.push({x,y,a:Math.atan2(s.dy,s.dx)*R2D,nx:-s.dy,ny:s.dx,pr:Math.min(1,s.I)*(s.leaves?2.2:1)*(1+.25*Math.min(s.depth,4))*(1.1-Math.abs(f-.35))});}
+    }
+    all.sort((a,b)=>b.pr-a.pr);const pick=[];
+    for(const p of all){if(pick.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>80))pick.push(p);if(pick.length>=5)break;}
+    return pick;
+  }
+  function tries(t,p,c){
+    if(t==='hole'||t==='white'){const sh=Math.max(25,isFinite(shadowOf(c))?shadowOf(c):40),o=[];for(const k of[1.15,1.5,2,2.8])for(const sg of[-1,1])o.push([p.x+p.nx*sh*k*sg,p.y+p.ny*sh*k*sg,0]);return o;}
+    if(t in FIXED)return[[p.x,p.y,p.a+FIXED[t]]];
+    const o=[];for(let k=0;k<24;k++)o.push([p.x,p.y,p.a+k*15]);return o;
+  }
+  const article=n=>(/^[aeiou]/i.test(n)?'an ':'a ')+n.toLowerCase();
+  function done(c,prev,pn,msg){placed(c);toast(msg,()=>{restoreBench(prev);benchName=pn;});}
+  function addLight(t){
+    const prev=snapshotBench(),pn=benchName,c=newPiece(t,[vx,vy]),others=scene.filter(e=>e.type!=='light');
+    let tx=vx,ty=vy;if(others.length){tx=0;ty=0;for(const e of others){tx+=e.x;ty+=e.y;}tx/=others.length;ty/=others.length;}
+    scene.push(c);const B=box(50),R=Math.min(B[2]-B[0],B[3]-B[1])*.42;let best=null;
+    for(let k=0;k<8;k++){const a=Math.PI+k*Math.PI/4,x=clamp(tx+Math.cos(a)*R,B[0],B[2]),y=clamp(ty+Math.sin(a)*R,B[1],B[3]);
+      if(!clear(scene,x,y,30,c))continue;c.x=x;c.y=y;c.angle=Math.atan2(ty-y,tx-x)*R2D;const v=score(scene,null,true);if(!best||v>best.v)best={v,x,y,a:c.angle};}
+    if(best){c.x=Math.round(best.x);c.y=Math.round(best.y);c.angle=Math.round(best.a*10)/10;}
+    done(c,prev,pn,'Added '+article(nameOf(c))+(others.length?', aimed at the setup':''));
+  }
+  function add(t,surprise){
+    if(!aims(t)){addLight(t);return;}
+    const prev=snapshotBench(),pn=benchName;
+    if(!scene.some(e=>e.type==='light')){const c=newPiece(t);scene.push(c);done(c,prev,pn,'Added '+article(nameOf(c))+'. Add a light to shine on it.');return;}
+    const c=newPiece(t,[vx,vy]),sp=spots(scene,reach(c));
+    if(!sp.length){scene.push(c);done(c,prev,pn,'No room on the beam, so it’s in the middle');return;}
+    scene.push(c);const t0=performance.now();let best=null;
+    for(const p of sp){
+      for(const [x,y,a] of tries(t,p,c)){c.x=x;c.y=y;c.angle=a;const v=score(scene,c,false)+p.pr*.05;if(!best||v>best.v)best={v,x,y,a};}
+      if(performance.now()-t0>450)break;
+    }
+    if(!best||best.v<0){const p=sp[0];best={x:p.x,y:p.y,a:p.a+(FIXED[t]!=null?FIXED[t]:90)};}
+    c.x=Math.round(best.x);c.y=Math.round(best.y);c.angle=Math.round(normA(best.a)*10)/10;
+    done(c,prev,pn,(surprise?'Surprise: ':'Added ')+article(nameOf(c))+' to the beam');
+  }
+  function remix(){
+    const movers=scene.filter(e=>e.type!=='screen'&&e.type!=='hole'&&e.type!=='white'&&e.type!=='light'&&e.type!=='tx');
+    if(!scene.some(e=>e.type==='light')||movers.length<1){toast('Add a light and a part or two first, then remix.');return;}
+    const prev=snapshotBench(),pn=benchName,orig=movers.map(e=>e.angle),t0=performance.now();let best=null;
+    for(let k=0;k<16&&performance.now()-t0<500;k++){
+      movers.forEach((e,i)=>{const w=e.type==='prism'?40:22;e.angle=orig[i]+(Math.random()*2-1)*w;});
+      const v=score(scene,null,true);if(!best||v>best.v)best={v,a:movers.map(e=>e.angle)};
+    }
+    movers.forEach((e,i)=>e.angle=Math.round(normA(best.a[i])*10)/10);
+    refreshPanel();changed();toast('Remixed the angles',()=>{restoreBench(prev);benchName=pn;});
+  }
+  return{aims,add,remix,score,segsOf};
+})();
+
 /* ================= Saved setups storage ================= */
 // With Claude's page storage: one private document per setup under this viewer's own data/users/<id>/ collection.
 // Without it (a downloaded copy, signed out): this browser's localStorage.
@@ -2287,7 +2557,7 @@ function runThumbs(){
   if(thumbQ.length)thumbRaf=requestAnimationFrame(runThumbs);
 }
 function paintThumb(cv,data){
-  const w=86,h=54,pw=Math.round(w*dpr),ph=Math.round(h*dpr),key=hashStr(JSON.stringify([data.scene,data.bright,pw]));
+  const w=+cv.dataset.w||86,h=+cv.dataset.h||54,pw=Math.round(w*dpr),ph=Math.round(h*dpr),key=hashStr(JSON.stringify([data.scene,data.bright,pw]));
   let src=thumbCache.get(key);
   if(!src){
     src=document.createElement('canvas');src.width=pw;src.height=ph;const g=src.getContext('2d');
@@ -2742,12 +3012,12 @@ function loadCurrent(){
 /* ================= View, dock size and hidden interface ================= */
 // Remembered on this device apart from the bench, so setup codes stay as they were.
 const UIKEY='spectrum-bench-ui';let uiT=0;
-function saveUiSoon(){clearTimeout(uiT);uiT=setTimeout(()=>{try{localStorage.setItem(UIKEY,JSON.stringify({zoom,vx,vy,dockH:ui.dockH,dockW:ui.dockW,res:pixF,gl:GLP.want,bg:bgKind,obj:objStyle}));}catch(e){}},400);}
-const ui={dockH:0,dockW:0};const uiStyle='glass rail'; // one interface now: Glass + Rail (Peter's pick, Nov 2026)
+function saveUiSoon(){clearTimeout(uiT);uiT=setTimeout(()=>{try{localStorage.setItem(UIKEY,JSON.stringify({zoom,vx,vy,dockH:ui.dockH,dockW:ui.dockW,res:pixF,gl:GLP.want,bg:bgKind,obj:objStyle,why:!!ui.why,snap:!!ui.snap}));}catch(e){}},400);}
+const ui={dockH:0,dockW:0,why:false,snap:true};const uiStyle='glass rail'; // one interface now: Glass + Rail (Peter's pick, Nov 2026)
 function applyDock(){const r=document.documentElement.style;ui.dockH?r.setProperty('--dock-h',ui.dockH+'px'):r.removeProperty('--dock-h');ui.dockW?r.setProperty('--dock-w',ui.dockW+'px'):r.removeProperty('--dock-w');}
 try{const u=JSON.parse(localStorage.getItem(UIKEY)||'null');if(u&&typeof u==='object'){
   if(isFinite(u.zoom))zoom=clamp(+u.zoom,ZMIN,ZMAX);if(isFinite(u.vx))vx=clamp(+u.vx,-3000,3000);if(isFinite(u.vy))vy=clamp(+u.vy,-3000,3000);
-  if([1,.75,.5].includes(+u.res))pixF=+u.res;if(u.gl===false)GLP.want=false;if(u.dockH>0)ui.dockH=+u.dockH;if(u.dockW>0)ui.dockW=+u.dockW;applyDock();
+  if([1,.75,.5].includes(+u.res))pixF=+u.res;if(u.gl===false)GLP.want=false;if(u.dockH>0)ui.dockH=+u.dockH;if(u.dockW>0)ui.dockW=+u.dockW;if(u.why===true)ui.why=true;if(u.snap===false)ui.snap=false;applyDock();
   if(BGS.some(b=>b.k===u.bg))bgKind=u.bg;if(OBJ.STYLES.some(x=>x.k===u.obj))objStyle=u.obj;}}catch(e){}
 // Look panel (palette button or C): the object style and the bench background. Only this device's view changes.
 const addBar=document.querySelector('.add'),appEl=document.querySelector('.app');
@@ -2812,7 +3082,7 @@ document.addEventListener('keydown',e=>{
 
 /* ================= Boot ================= */
 if(!loadCurrent()){const p=starters()[0];scene=p.data.scene.map(sanitize);bright=p.data.bright;benchName=p.name;toast('Tap Sound, then play some music.',null,9000);}
-sel=scene.find(e=>e.type==='light')||null;
+sel=null; // open on the start page: starters, parts that land on the beam, remix
 dpr=Math.min(2,window.devicePixelRatio||1);
 renderInspector();
 resize();

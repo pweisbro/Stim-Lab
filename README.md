@@ -6,9 +6,11 @@ Open https://pweisbro.github.io/Stim-Lab/ in Safari, then use **Share → Add to
 
 ## Apps
 
-### Ray Garden
+### Refractory
 
 `spectrum-bench.html` (called Spectrum Bench until November 2026; the file name, saved benches and `SB1:` setup codes are unchanged, so old links and home-screen icons still work) is a playable optics bench: light sources, prisms, lenses, a flowing clear liquid, flat and curved mirrors, diffraction gratings, color filters, beam splitters, slits, screens, black holes, white holes, amplifiers, color shifters and transmitters.
+
+It was called Ray Garden before December 2026. It opens on a start page: starter setups to tap, parts that drop into the beam already turned to do something (**Add to the beam**, on the start page and on every part of the rail), **Surprise me** and **Remix angles**. A selected piece shows a small popout with a few tabs, so only a handful of settings are in view at once. Pieces snap into line with each other while dragged, and the stacked-squares button groups pieces so they move together. Glass pieces can use a **Custom** material with its own bending (index) and rainbow (dispersion). A piece's Sound tab turns its reaction on and starts listening in one tap, and Slow light is a switch with five speeds.
 
 Pinch or scroll to zoom the bench (the **−/100%/+** buttons do the same, and **100%** resets the view) and drag empty bench to pan. The handle between the bench and the controls resizes them. The eye button at the top hides every control so the bench fills the screen; the faint eye in the corner, or the **H** key, brings them back. Zoom, position and panel size are remembered on the device, not in setup codes.
 
