@@ -19,7 +19,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&display=swap">
 <style>
 /* Layout: a quiet, native-feeling page (system type, graphite wall) holding one dark window per app.
    Each window runs a small live preview drawn in that app's own colors; the apps carry the personality. */
@@ -103,6 +103,8 @@ body{
 .label h2.t-cant span{color:#ffd23f;text-shadow:0 0 10px rgba(255,210,63,.45)}
 .label h2.t-syz{font:600 21px/1.1 "Cinzel","Trajan Pro",Georgia,serif;letter-spacing:.24em;color:#c6b4ff;text-shadow:0 0 12px rgba(198,180,255,.45)}
 .label h2.t-goss{font:italic 500 29px/1 "Cormorant Garamond","Iowan Old Style",Georgia,serif;letter-spacing:.01em;color:#eef1f6}
+.label h2.t-track{font:600 19px/1.1 "Martian Mono",ui-monospace,Menlo,monospace;font-stretch:112.5%;letter-spacing:-.01em;color:#eafff6}
+.label h2.t-track::after{content:"";display:inline-block;width:.55em;height:.85em;margin-left:.15em;vertical-align:-.1em;background:#7cf0c8;box-shadow:0 0 10px #7cf0c8}
 .label h2.t-orrery{font:600 23px/1.1 "Fredoka","Avenir Next",system-ui,sans-serif;letter-spacing:.01em}
 
 .foot{margin-top:28px;font-size:14px;color:var(--muted)}
@@ -124,24 +126,25 @@ body{
     <ul class="shelf" id="shelf"></ul>
     <noscript>
       <ul class="shelf">
-        <li><a class="tile" href="spectrum-bench.html"><div class="label"><h2>Ray Garden</h2></div></a></li>
-        <li><a class="tile" href="resonant-ink.html"><div class="label"><h2>Resonant Ink</h2></div></a></li>
-        <li><a class="tile" href="drift-pad.html"><div class="label"><h2>Drift Pad</h2></div></a></li>
+        <li><a class="tile" href="spectrum-bench.html"><div class="label"><h2>Refractory</h2></div></a></li>
+        <li><a class="tile" href="resonant-ink.html"><div class="label"><h2>Ink</h2></div></a></li>
+        <li><a class="tile" href="drift-pad.html"><div class="label"><h2>Driftpad</h2></div></a></li>
         <li><a class="tile" href="gravity-wells.html"><div class="label"><h2>Gravity Wells</h2></div></a></li>
-        <li><a class="tile" href="grainfall.html"><div class="label"><h2>Grainfall</h2></div></a></li>
-        <li><a class="tile" href="little-orrery.html"><div class="label"><h2>Little Orrery</h2></div></a></li>
+        <li><a class="tile" href="grainfall.html"><div class="label"><h2>Dustbox</h2></div></a></li>
+        <li><a class="tile" href="little-orrery.html"><div class="label"><h2>Orrery</h2></div></a></li>
         <li><a class="tile" href="xy-scope.html"><div class="label"><h2>X-Y Scope</h2></div></a></li>
         <li><a class="tile" href="earworm.html"><div class="label"><h2>Earworm</h2></div></a></li>
-        <li><a class="tile" href="beamline.html"><div class="label"><h2>Beamline</h2></div></a></li>
-        <li><a class="tile" href="mirrorfold.html"><div class="label"><h2>Mirrorfold</h2></div></a></li>
+        <li><a class="tile" href="beamline.html"><div class="label"><h2>Showbuilder</h2></div></a></li>
+        <li><a class="tile" href="mirrorfold.html"><div class="label"><h2>Kaleidoscope</h2></div></a></li>
         <li><a class="tile" href="doom.html"><div class="label"><h2>DOOM</h2></div></a></li>
-        <li><a class="tile" href="boing.html"><div class="label"><h2>Boing</h2></div></a></li>
-        <li><a class="tile" href="overtone.html"><div class="label"><h2>Overtone</h2></div></a></li>
-        <li><a class="tile" href="far-tide.html"><div class="label"><h2>Far Tide</h2></div></a></li>
-        <li><a class="tile" href="dab.html"><div class="label"><h2>Dab</h2></div></a></li>
+        <li><a class="tile" href="boing.html"><div class="label"><h2>Doorstep</h2></div></a></li>
+        <li><a class="tile" href="overtone.html"><div class="label"><h2>Analyzer</h2></div></a></li>
+        <li><a class="tile" href="far-tide.html"><div class="label"><h2>Slingshot</h2></div></a></li>
+        <li><a class="tile" href="dab.html"><div class="label"><h2>Paint by Numbers</h2></div></a></li>
         <li><a class="tile" href="cantilever.html"><div class="label"><h2>Cantilever</h2></div></a></li>
         <li><a class="tile" href="syzygy.html"><div class="label"><h2>Syzygy</h2></div></a></li>
-        <li><a class="tile" href="gossamer.html"><div class="label"><h2>Gossamer</h2></div></a></li>
+        <li><a class="tile" href="gossamer.html"><div class="label"><h2>Spacetime</h2></div></a></li>
+        <li><a class="tile" href="lab-tracker.html"><div class="label"><h2>Lab Tracker</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -157,27 +160,27 @@ body{
    ------------------------------------------------------------------ */
 const APPS = [
   {
-    name: 'Ray Garden',
+    name: 'Refractory',
     href: 'spectrum-bench.html',
-    blurb: 'An optics bench: drag prisms, lenses, mirrors and black holes into a beam and watch it split into color. Pieces can react to music.',
+    blurb: 'A workshop to reflect, bend and split light, to the beat.',
     ground: '#0a0c10',
     accent: '#ffb340',
     titleClass: 't-bench',
     art: 'prism'
   },
   {
-    name: 'Resonant Ink',
+    name: 'Ink',
     href: 'resonant-ink.html',
-    blurb: 'A fluid simulation you stir with your fingers, restyled by shaders like oil paint, comic ink and chrome. It can pulse to a song or the microphone, and looks save as shareable presets.',
+    blurb: 'Stir colored fluid with your fingers and switch how it\'s drawn, from oil paint to chrome. It can follow music or the mic.',
     ground: '#05060a',
     accent: '#9fdcff',
     titleClass: 't-ink',
     art: 'ink'
   },
   {
-    name: 'Drift Pad',
+    name: 'Driftpad',
     href: 'drift-pad.html',
-    blurb: 'Twenty pads of ambient tones, with a dozen instruments or one you build. Set pads looping at different lengths, or let it play itself.',
+    blurb: 'Twenty pads of ambient sound. Loop them at different lengths or let it play on its own.',
     ground: '#0b0a12',
     accent: '#c9b8ff',
     titleClass: 't-pad',
@@ -186,25 +189,25 @@ const APPS = [
   {
     name: 'Gravity Wells',
     href: 'gravity-wells.html',
-    blurb: 'Each finger is a gravity well that pulls thousands of particles into orbit. Tilt to pour them around; a heavy well collapses into a shockwave.',
+    blurb: 'Each finger pulls thousands of particles into orbit. Tilt to slosh them around, and a heavy one collapses into a shockwave.',
     ground: '#04050b',
     accent: '#ffc56b',
     titleClass: 't-wells',
     art: 'wells'
   },
   {
-    name: 'Grainfall',
+    name: 'Dustbox',
     href: 'grainfall.html',
-    blurb: 'Falling sand with over a dozen materials that burn, melt, grow and explode, shown on a clay TV in a moonlit room. Tilt the device to look around.',
+    blurb: 'Falling sand with over a dozen materials that burn, melt and explode, playing on an old clay TV.',
     ground: '#2e2d57',
     accent: '#a6e3cc',
     titleClass: 't-grain',
     art: 'grain'
   },
   {
-    name: 'Little Orrery',
+    name: 'Orrery',
     href: 'little-orrery.html',
-    blurb: 'A clay solar system with moons, dwarf planets and space probes. Tap anything to follow it, or switch to true scale.',
+    blurb: 'A mini model solar system. Tap a planet, moon or probe to follow it, or switch to real scale.',
     ground: '#262649',
     accent: '#ffd3b0',
     titleClass: 't-orrery',
@@ -213,7 +216,7 @@ const APPS = [
   {
     name: 'X-Y Scope',
     href: 'xy-scope.html',
-    blurb: 'An oscilloscope that draws with sound: Lissajous figures, a spinning cube, your drawings or typed text. Play a song, a file or your computer\'s audio; the output can drive a real scope.',
+    blurb: 'An oscilloscope that draws pictures with sound. Play music through it, or draw and type your own shapes.',
     ground: '#060b08',
     accent: '#8dff72',
     titleClass: 't-scope',
@@ -222,25 +225,25 @@ const APPS = [
   {
     name: 'Earworm',
     href: 'earworm.html',
-    blurb: 'Hum a melody, a bassline and a beat one at a time and each becomes notes. Swap instruments, arrange sections and export MIDI.',
+    blurb: 'Hum a melody, a bassline and a beat, and it turns them into notes you can arrange and export as MIDI.',
     ground: '#17151d',
     accent: '#ff7a59',
     titleClass: 't-worm',
     art: 'worm'
   },
   {
-    name: 'Beamline',
+    name: 'Showbuilder',
     href: 'beamline.html',
-    blurb: 'A laser show planner. Build looks from shapes, text and beam effects, set them to music on a timeline, and export ILDA files.',
+    blurb: 'Plan a laser show on a timeline set to music, then export it as ILDA files for a real laser.',
     ground: '#05050a',
     accent: '#39ff7a',
     titleClass: 't-beam',
     art: 'beam'
   },
   {
-    name: 'Mirrorfold',
+    name: 'Kaleidoscope',
     href: 'mirrorfold.html',
-    blurb: 'A mirror-fold fractal you fly through, with feedback trails. Drag to bend it, let sound drive any setting, and bookmark or share what you find.',
+    blurb: 'Fly through a mirrored fractal. Drag to bend it, hook any setting to sound, and save the spots you like.',
     ground: '#07060d',
     accent: '#ff6fd8',
     titleClass: 't-fold',
@@ -249,43 +252,43 @@ const APPS = [
   {
     name: 'DOOM',
     href: 'doom.html',
-    blurb: 'The original 1993 DOOM engine with the shareware episode built in. Load your own WAD for the full game or DOOM II; saves and touch controls included.',
+    blurb: 'The 1993 DOOM with the shareware episode included. Load your own WAD for the full game or DOOM II.',
     ground: '#0b0302',
     accent: '#ff5a1f',
     titleClass: 't-doom',
     art: 'doomfire'
   },
   {
-    name: 'Boing',
+    name: 'Doorstep',
     href: 'boing.html',
-    blurb: 'Door stopper springs to flick, strum and shake. Each spring is a tunable synth voice, and up to twelve can be tuned to a scale.',
+    blurb: 'Doorstop springs you flick and strum. Each one is a synth voice you can tune.',
     ground: '#0d0b16',
     accent: '#ff9f6b',
     titleClass: 't-boing',
     art: 'boing'
   },
   {
-    name: 'Overtone',
+    name: 'Analyzer',
     href: 'overtone.html',
-    blurb: 'A microphone frequency analyzer: a scrolling heat map that names the note, marks overtones and finds steady resonances. Tap a frequency to inspect or isolate it.',
+    blurb: 'Shows what the mic hears as a scrolling heat map, with the note named and its overtones marked.',
     ground: '#05040b',
     accent: '#ff2a6d',
     titleClass: 't-tone',
     art: 'tone'
   },
   {
-    name: 'Far Tide',
+    name: 'Slingshot',
     href: 'far-tide.html',
-    blurb: 'An orbit hauling game. Slingshot a small freighter round planets to save fuel, fill jobs with each port\'s own resource, cross to other suns, and work outward to the cosmic web.',
+    blurb: 'A space trucking game. Slingshot a cargo ship around planets from port to port.',
     ground: '#03070a',
     accent: '#7fe9ff',
     titleClass: 't-tide',
     art: 'tide'
   },
   {
-    name: 'Dab',
+    name: 'Paint by Numbers',
     href: 'dab.html',
-    blurb: 'Paint by numbers for Apple Pencil, with brushes that follow pressure and tilt. Paint the built-in pictures or turn your own photo into one.',
+    blurb: 'Paint by number. Use the pictures it comes with or turn one of your photos into one.',
     ground: '#07080d',
     accent: '#ff9db0',
     titleClass: 't-dab',
@@ -294,7 +297,7 @@ const APPS = [
   {
     name: 'Cantilever',
     href: 'cantilever.html',
-    blurb: 'A clamped beam with its real vibration modes. Drive it at any frequency to see each mode shape and resonance peak, and hear it ring.',
+    blurb: 'A clamped beam you shake at any frequency to see and hear how it vibrates.',
     ground: '#07090e',
     accent: '#ffd23f',
     titleClass: 't-cant',
@@ -303,20 +306,31 @@ const APPS = [
   {
     name: 'Syzygy',
     href: 'syzygy.html',
-    blurb: 'The planets in their real positions, with a time control and an alignment finder. Jump to the next opposition, conjunction or planet parade, seen from the Sun or from Earth.',
+    blurb: 'The planets\' real positions back to 3000 BC, with a sky map from Earth and a finder for alignments.',
     ground: '#06060f',
     accent: '#c6b4ff',
     titleClass: 't-syz',
     art: 'syzygy'
   },
   {
-    name: 'Gossamer',
+    name: 'Spacetime',
     href: 'gossamer.html',
-    blurb: 'An N-body solar system on a clear gel sheet, where each planet makes its own dip and ripples. Hold to grow anything from a moonlet to a black hole, drag to launch it, or look straight down to see the sheet as a lens.',
+    blurb: 'Planets on a sheet of gravitational spacetime distortion, each body with its own influence. Hold to grow from a moonlet to a star, then drag to launch it.',
     ground: '#05070b',
     accent: '#dfe7f2',
     titleClass: 't-goss',
     art: 'gossamer'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Lab Tracker',
+    href: 'lab-tracker.html',
+    blurb: 'Stats for every app in The Lab: estimated tokens spent building each one, and how many messages and words of your prompts went into it.',
+    ground: '#0a0b0f',
+    accent: '#7cf0c8',
+    titleClass: 't-track',
+    art: 'tracker'
   }
 ];
 
@@ -1464,6 +1478,35 @@ ARTS.gossamer = {
 
 // Far Tide: dark water, a soft star, three ports circling it, and one small freighter crossing between them
 // on a curved path with a wake behind it and a ripple where it lands.
+// Lab Tracker: a ranked readout of the apps, each bar in that app's own accent, slowly re-sorting
+// as the numbers tick, over a faint grid like an instrument panel.
+ARTS.tracker = {
+  init(s){
+    s.bars = APPS.filter((a) => a.href !== 'lab-tracker.html').slice(0, 9).map((a, i) => ({ c: a.accent || '#7cf0c8', v: .3 + .7 * Math.abs(Math.sin(i * 7.31)), y: i }));
+  },
+  frame(ctx, s, w, h, t){
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(225,230,255,.05)'; ctx.lineWidth = 1;
+    for (let x = w * .08; x < w; x += w * .107){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    const n = s.bars.length, top = h * .12, rowH = (h * .8) / n, x0 = w * .08, span = w * .8;
+    s.bars.forEach((b, i) => { b.t = .3 + .66 * (.5 + .5 * Math.sin(t * (.07 + i * .013) + i * 1.7)); b.v += (b.t - b.v) * .05; });
+    const order = s.bars.slice().sort((a, b) => b.v - a.v);
+    order.forEach((b, rank) => { b.y += (rank - b.y) * .12; });
+    s.bars.forEach((b) => {
+      const y = top + b.y * rowH, bh = Math.max(3, rowH * .34), len = span * b.v;
+      ctx.shadowColor = rgba(b.c, .7); ctx.shadowBlur = 10;
+      ctx.fillStyle = rgba(b.c, .9);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y, len, bh, [0, bh / 2, bh / 2, 0]) : ctx.rect(x0, y, len, bh); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = rgba(b.c, .9); ctx.fillRect(x0 - 8, y + bh / 2 - 2, 4, 4);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(124,240,200,' + (.55 + .45 * (Math.sin(t * 5.6) > 0 ? 1 : 0)) + ')';
+    ctx.fillRect(x0 + span * order[0].v + 6, top + order[0].y * rowH, Math.max(4, rowH * .25), Math.max(3, rowH * .34));
+  }
+};
+
 ARTS.tide = {
   ports: [[.2, 5, '#ffb38a', 2.2], [.36, 9, '#9dffd6', 3.2], [.56, 16, '#9fc2ff', 3], [.8, 27, '#ffe6a3', 4.6]],
   init(s){ s.leg = -1; },
@@ -1523,8 +1566,8 @@ for (const app of APPS){
   label.className = 'label';
   const h2 = document.createElement('h2');
   h2.textContent = app.name;
-  if (app.titleClass === 't-beam') h2.innerHTML = 'Beam<span>line</span>';
-  if (app.titleClass === 't-tone') h2.innerHTML = 'Over<span>tone</span>';
+  if (app.titleClass === 't-beam') h2.innerHTML = 'Show<span>builder</span>';
+  if (app.titleClass === 't-tone') h2.innerHTML = 'Analy<span>zer</span>';
   if (app.titleClass === 't-cant') h2.innerHTML = 'Canti<span>lever</span>';
   if (app.titleClass) h2.className = app.titleClass;
   const p = document.createElement('p');

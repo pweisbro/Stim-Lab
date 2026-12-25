@@ -62,7 +62,7 @@ button{font:inherit;color:inherit}
 
 .hint{
   position:fixed;z-index:5;left:50%;transform:translateX(-50%);
-  top:calc(96px + env(safe-area-inset-top, 0px));
+  top:calc(104px + env(safe-area-inset-top, 0px));
   width:max-content;max-width:calc(100vw - 32px);
   padding:8px 14px;border-radius:999px;
   background:var(--glass);border:1px solid var(--line);
@@ -123,6 +123,7 @@ button{font:inherit;color:inherit}
 .dock .home{text-decoration:none}
 .dock .sep{width:1px;margin:10px 3px;background:var(--line)}
 @media (max-width:400px){ .dock button,.dock .home{width:40px} .dock .sep{margin:10px 1px} }
+@media (max-width:385px){ .dock button,.dock .home{width:36px} }
 .dock button[aria-pressed="true"],.dock button[aria-expanded="true"]{color:var(--accent)}
 .dock [hidden]{display:none}
 svg.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -156,7 +157,7 @@ svg.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 }
 .sheet-head{display:flex;align-items:center;gap:4px;padding:8px 8px 4px 10px}
 .tabs{display:flex;gap:2px;flex:1;flex-wrap:wrap}
-.tabs button{border:0;background:transparent;padding:8px 11px;border-radius:999px;font-weight:700;font-size:.84rem;color:var(--muted);cursor:pointer}
+.tabs button{border:0;background:transparent;padding:8px 7px;border-radius:999px;font-weight:700;font-size:.8rem;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:var(--text)}
 .sheet-head .x{width:38px;height:38px;border:0;border-radius:999px;background:transparent;display:grid;place-items:center;cursor:pointer}
 .sheet-body{overflow:auto;padding:4px 14px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -200,11 +201,38 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 .events .here{font:700 .66rem/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:8px 2px 4px}
 .status{font:400 .76rem/1.4 var(--font-mono);color:var(--muted);padding:6px 2px}
 
+/* caption above the readout in the sky view */
+.cap{align-self:center;max-width:100%;padding:6px 13px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font:400 .72rem/1.3 var(--font-mono);color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap b{color:var(--gold);font-weight:700}
+.cap[hidden]{display:none}
+
+/* Dates pane */
+.lede{color:var(--muted);font-size:.8rem;line-height:1.45;margin:0 0 8px}
+.dates{display:flex;flex-direction:column;gap:6px}
+.dates .preset{width:100%}
+.dates .preset .when{font:400 .72rem/1.3 var(--font-mono);color:var(--accent)}
+.dates .preset.note{cursor:default;border-style:dashed}
+.tag{display:inline-block;font:700 .58rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin:6px 4px 0 0}
+.tag.real{color:var(--gold);border-color:rgba(255,217,138,.4)}
+.goto{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1.2fr) minmax(0,.8fr) auto;gap:6px;align-items:center}
+.goto input,.goto select,.goto button{height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font:400 16px/1 var(--font-body);padding:0 8px;min-width:0;width:100%}
+.goto input{-webkit-user-select:text;user-select:text}
+.goto select{-webkit-appearance:none;appearance:none}
+.goto button{font-weight:700;font-size:.82rem;cursor:pointer;padding:0 12px}
+.goto button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+/* the long search */
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden;margin:12px 0 2px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.bar[hidden]{display:none}
+
 @media (prefers-reduced-motion:reduce){ .hint,.sheet{transition:none} }
 </style>
 </head>
 <body>
-<canvas id="stage" aria-label="The planets seen from above, circling the Sun on their real timing. Tap a planet to track it, drag one around its orbit to wind time." role="img"></canvas>
+<canvas id="stage" aria-label="The planets on their real timing: seen from above circling the Sun, or as a map of the sky from Earth. Tap a planet to track it." role="img"></canvas>
 
 <div class="brand">
   <h1>SYZYGY</h1>
@@ -219,6 +247,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 </button>
 
 <div class="stack" id="stack">
+  <div class="cap" id="skyCap" hidden></div>
   <div class="panel readout" id="readout">
     <button class="iconbtn" id="btnPrev" aria-label="Previous alignment" title="Previous alignment (,)">
       <svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
@@ -243,7 +272,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
     <button class="now" id="btnNow" title="Back to today (N)">Now</button>
     <label class="datepick" title="Jump to a date" aria-label="Jump to a date">
       <svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
-      <input type="date" id="dateIn" min="1000-01-01" max="2999-12-31">
+      <input type="date" id="dateIn" min="0001-01-01" max="3000-12-31">
     </label>
   </div>
 </div>
@@ -252,7 +281,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <div class="sheet-head">
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-track" aria-selected="true">Track</button>
-      <button role="tab" id="tab-list" aria-selected="false">Upcoming</button>
+      <button role="tab" id="tab-list" aria-selected="false">Find</button>
+      <button role="tab" id="tab-dates" aria-selected="false">Dates</button>
+      <button role="tab" id="tab-sky" aria-selected="false">Sky</button>
       <button role="tab" id="tab-look" aria-selected="false">Look</button>
       <button role="tab" id="tab-sound" aria-selected="false">Sound</button>
     </div>
@@ -271,7 +302,29 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="status" id="listStatus"></div>
       <ul class="events" id="eventList"></ul>
       <div class="actions"><button id="btnMore">Look further ahead</button></div>
+      <h3>The long search</h3>
+      <p class="lede">How tight do these planets ever get? Search far ahead from the date shown and keep the closest line-ups.</p>
+      <div class="chips" id="deepChips"></div>
+      <div class="actions"><button id="btnDeep">Search</button></div>
+      <div class="bar" id="deepBar" hidden><i></i></div>
+      <div class="status" id="deepStatus"></div>
+      <ul class="events" id="deepList"></ul>
+      <p class="small">Past the year 3000 this is a clockwork model: every planet keeps today's pace forever. The real planets tug each other out of step over tens of thousands of years, so the years it finds are not forecasts. What holds up is the scale: how tight a line-up can get, and how rarely. Angles here are true angles, with the tilt of the orbits counted.</p>
     </section>
+    <section id="pane-dates" hidden>
+      <h3>Go to a date</h3>
+      <div class="goto">
+        <input id="goYear" type="number" inputmode="numeric" min="1" max="3000" placeholder="Year" aria-label="Year">
+        <button id="goEra" aria-label="Era">AD</button>
+        <select id="goMonth" aria-label="Month"></select>
+        <input id="goDay" type="number" inputmode="numeric" min="1" max="31" placeholder="Day" aria-label="Day">
+        <button class="go" id="goBtn">Go</button>
+      </div>
+      <p class="small" id="goNote">Any date from 3000 BC to 3000 AD.</p>
+      <div id="dateGroups"></div>
+      <p class="small">Dates before 1582 are in the Julian calendar, as historians write them. Planet positions here hold to a fraction of a degree back to 3000 BC and the Moon to about its own width. The hour of an ancient eclipse depends on how fast Earth was spinning, which is only roughly known that far back. Stars are placed for the slow wobble of Earth's axis; their own small drift is left out.</p>
+    </section>
+    <section id="pane-sky" hidden></section>
     <section id="pane-look" hidden></section>
     <section id="pane-sound" hidden></section>
   </div>
@@ -284,6 +337,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <span class="sep" aria-hidden="true"></span>
   <button id="btnSheet" aria-expanded="false" aria-label="Planets and alignments" title="Planets and alignments">
     <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="12" r="6.5" opacity=".5"/><circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/><circle cx="21.5" cy="12" r="1.2" fill="currentColor"/></svg>
+  </button>
+  <button id="btnSky" aria-pressed="false" aria-label="Sky map from Earth" title="Sky map from Earth (S)">
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 18a9 9 0 0 1 18 0"/><path d="M2 18h20"/><path d="M12 5.2l.9 2 2.1.2-1.6 1.4.5 2.1-1.9-1.1-1.9 1.1.5-2.1L9 7.4l2.1-.2z" fill="currentColor" stroke="none"/><circle cx="7" cy="13.5" r=".9" fill="currentColor" stroke="none"/><circle cx="17.2" cy="13" r=".9" fill="currentColor" stroke="none"/></svg>
   </button>
   <button id="btnLook" aria-label="Look" title="Look (C)">
     <svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 1.8-1 1.4-2-.5-1.1.2-2.3 1.5-2.3H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7" r="1.2" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor"/></svg>
@@ -302,9 +358,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   </button>
 </nav>
 
-<script>
-/* ==== ASTRO CORE (shared by the page and tests) ====
-   Planet positions from JPL's approximate Keplerian elements (Standish, valid 3000 BC to 3000 AD,
+<script id="astro">
+/* ==== ASTRO CORE (shared by the page, its background search workers and tests; no page or DOM access in here) ====
+   Planet positions from JPL's approximate Keplerian elements (Standish, fitted to 3000 BC to 3000 AD,
    good to a few arcminutes for the inner planets and better than a degree for the giants).
    Each row: a (AU), e, I, L, long. perihelion, long. node (deg), then the same per Julian century,
    then the extra mean-anomaly terms b, c, s, f for Jupiter to Pluto. */
@@ -343,15 +399,20 @@ const BODIES = [
     x:[-0.01262724,0,0,0] }
 ];
 const EARTH = 2, J2000 = 2451545, DEG = Math.PI / 180;
+// The table is fitted to 3000 BC to 3000 AD (T = centuries from 2000). Outside that span the app turns into a
+// clockwork model: each planet keeps the pace it has in the table and its orbit keeps turning at the same slow
+// rate, while the orbit's shape and tilt freeze at the edge of the table. Good for asking how rare a line-up is,
+// not for saying what the real sky will do: the real planets tug each other out of step over tens of thousands of years.
+const T_LO = -50, T_HI = 10;
 BODIES.forEach((b) => { b.n = b.rt[3] / 36525; b.period = 360 / b.n; });   // mean motion, deg per day
 
 // Heliocentric ecliptic position (AU) of body i at Julian date jd.
 function helio(i, jd, out){
-  const b = BODIES[i], T = (jd - J2000) / 36525, el = b.el, rt = b.rt;
-  const a = el[0] + rt[0] * T, e = el[1] + rt[1] * T, I = (el[2] + rt[2] * T) * DEG;
+  const b = BODIES[i], T = (jd - J2000) / 36525, Tc = T < T_LO ? T_LO : T > T_HI ? T_HI : T, el = b.el, rt = b.rt;
+  const a = el[0] + rt[0] * Tc, e = el[1] + rt[1] * Tc, I = (el[2] + rt[2] * Tc) * DEG;
   const L = el[3] + rt[3] * T, wb = el[4] + rt[4] * T, Om = (el[5] + rt[5] * T) * DEG;
   let M = L - wb;
-  if (b.x) M += b.x[0] * T * T + b.x[1] * Math.cos(b.x[3] * T * DEG) + b.x[2] * Math.sin(b.x[3] * T * DEG);
+  if (b.x) M += b.x[0] * Tc * Tc + b.x[1] * Math.cos(b.x[3] * T * DEG) + b.x[2] * Math.sin(b.x[3] * T * DEG);
   M = ((M + 180) % 360 + 360) % 360 - 180;
   M *= DEG;
   let E = M + e * Math.sin(M);
@@ -456,7 +517,240 @@ function searchSync(cfg, jd0, dir, count, horizon){
   while (!g.next().done);
   return found;
 }
+
+/* ---- calendar: Julian calendar before 15 Oct 1582, Gregorian after (the historians' convention) ---- */
+// Years are astronomical: 1 BC is 0, 7 BC is -6.
+function calFromJd(jd){
+  const z = Math.floor(jd + .5), f = jd + .5 - z;
+  let a = z;
+  if (z >= 2299161){ const al = Math.floor((z - 1867216.25) / 36524.25); a = z + 1 + al - Math.floor(al / 4); }
+  const b = a + 1524, c = Math.floor((b - 122.1) / 365.25), d = Math.floor(365.25 * c), e = Math.floor((b - d) / 30.6001);
+  const day = b - d - Math.floor(30.6001 * e), month = e < 14 ? e - 1 : e - 13, year = month > 2 ? c - 4716 : c - 4715;
+  return { year, month, day, frac: f };
+}
+function jdFromCal(y, m, d){
+  const greg = y > 1582 || (y === 1582 && (m > 10 || (m === 10 && d >= 15)));
+  if (m <= 2){ y -= 1; m += 12; }
+  const A = Math.floor(y / 100), B = greg ? 2 - A + Math.floor(A / 4) : 0;
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+}
+// Delta T in seconds: how far the slowing Earth's clock (UT) lags uniform time (Espenak and Meeus fits).
+// Hours in the Bronze Age, and only known to within an hour or so there.
+function deltaT(jd){
+  const y = 2000 + (jd - J2000) / 365.25;
+  if (y < -3000 || y > 3000) return 0;
+  if (y < -500 || y > 2150){ const u = (y - 1820) / 100; return -20 + 32 * u * u; }
+  if (y < 500){ const u = y / 100; return 10583.6 + u * (-1014.41 + u * (33.78311 + u * (-5.952053 + u * (-0.1798452 + u * (0.022174192 + u * 0.0090316521))))); }
+  if (y < 1600){ const u = (y - 1000) / 100; return 1574.2 + u * (-556.01 + u * (71.23472 + u * (0.319781 + u * (-0.8503463 + u * (-0.005050998 + u * 0.0083572073))))); }
+  const tb = [1600, 120, 1700, 9, 1800, 14, 1900, -3, 1950, 29, 2000, 64, 2025, 69, 2150, 328];
+  for (let k = 0; k < tb.length - 2; k += 2) if (y <= tb[k + 2]) return tb[k + 1] + (tb[k + 3] - tb[k + 1]) * (y - tb[k]) / (tb[k + 2] - tb[k]);
+  return 328;
+}
+
+/* ---- the Moon (Meeus, main terms): ecliptic longitude and latitude of date (deg), distance (km). About 0.05 deg today. ---- */
+const MOON_L = [[0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],
+  [0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],[2,0,1,0,53322,-170733],
+  [2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],[0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],
+  [0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],[4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],
+  [2,1,-1,0,-7888,24208],[2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831]];
+const MOON_B = [[0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],
+  [2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],[2,0,1,1,4200]];
+function moonEcl(jdTT){
+  const T = (jdTT - J2000) / 36525, T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841 - T4 / 65194000;
+  const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868 - T4 / 113065000) * DEG;
+  const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000) * DEG;
+  const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699 - T4 / 14712000) * DEG;
+  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T2 - T3 / 3526000 + T4 / 863310000) * DEG;
+  const E = 1 - 0.002516 * T - 0.0000074 * T2;
+  let sl = 0, sr = 0, sb = 0;
+  for (const r of MOON_L){ const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F, k = r[1] ? E : 1; sl += r[4] * k * Math.sin(a); sr += r[5] * k * Math.cos(a); }
+  for (const r of MOON_B){ const a = r[0] * D + r[1] * M + r[2] * Mp + r[3] * F; sb += r[4] * (r[1] ? E : 1) * Math.sin(a); }
+  return { lon: wrap360(Lp + sl / 1e6), lat: sb / 1e6, dist: 385000.56 + sr / 1000 };
+}
+
+/* ---- frames: 3x3 matrices that turn coordinates from one set of axes to another ---- */
+const rotZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; };
+const rotX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; };
+function matMul(A, B){
+  const C = new Array(9);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c];
+  return C;
+}
+function matApply(M, v, out){
+  const x = v[0], y = v[1], z = v[2]; out = out || [0, 0, 0];
+  out[0] = M[0] * x + M[1] * y + M[2] * z; out[1] = M[3] * x + M[4] * y + M[5] * z; out[2] = M[6] * x + M[7] * y + M[8] * z;
+  return out;
+}
+const ASEC = DEG / 3600;
+// From the ecliptic and equinox of 2000 (what the planet table and the star list use) to the ecliptic and equinox
+// of the date: the slow wobble of Earth's axis that slides the whole sky about 1.4 degrees a century (Meeus ch. 21).
+function precession(jd){
+  const T = (jd - J2000) / 36525, Tc = Math.max(-60, Math.min(60, T));
+  const eta = (47.0029 * Tc - 0.03302 * Tc * Tc + 0.00006 * Tc * Tc * Tc) * ASEC;
+  const Pi = 174.876384 * DEG + (-869.8089 * Tc + 0.03536 * Tc * Tc) * ASEC;
+  const p = (5029.0966 * T + 1.11113 * Tc * Tc - 0.000006 * Tc * Tc * Tc) * ASEC;
+  return matMul(rotZ(-Pi - p), matMul(rotX(eta), rotZ(Pi)));
+}
+function obliquity(jd){
+  const T = Math.max(-60, Math.min(60, (jd - J2000) / 36525));
+  return (23.4392911 + (-46.815 * T - 0.00059 * T * T + 0.001813 * T * T * T) / 3600) * DEG;
+}
+// The sky for someone standing at lat, lon (deg, east positive) at Julian date jd (UT).
+// date: ecliptic of date -> [east, north, up]; star: ecliptic of 2000 -> [east, north, up]; local: -> equator, x on the meridian.
+function skyFrame(jd, lat, lon){
+  const d = jd - J2000, T = d / 36525;
+  const lst = wrap360(280.46061837 + 360.98564736629 * d + 0.000387933 * T * T + lon) * DEG;
+  const f = lat * DEG, H = [0, 1, 0, -Math.sin(f), 0, Math.cos(f), Math.cos(f), 0, Math.sin(f)];
+  const local = matMul(rotZ(lst), rotX(-obliquity(jd)));
+  const date = matMul(H, local);
+  const prec = precession(jd);
+  return { date, star: matMul(date, prec), prec, local, H, lat: f, tt: jd + deltaT(jd) / 86400 };
+}
+// Where the Sun (-1), the Moon (-2), Earth's shadow (-3) or a planet stands for that observer: unit vector [east, north, up].
+// The Moon is shifted for where on Earth you stand (it is close enough for that to move it up to a degree).
+function skyBody(fr, i, out){
+  out = out || [0, 0, 0];
+  if (i <= -2){
+    // the Moon, or (-3) the middle of Earth's shadow out at the Moon's distance: straight opposite the Sun
+    const m = moonEcl(fr.tt), r = m.dist / 6378.14;
+    if (i === -2){ const cb = Math.cos(m.lat * DEG); out[0] = r * cb * Math.cos(m.lon * DEG); out[1] = r * cb * Math.sin(m.lon * DEG); out[2] = r * Math.sin(m.lat * DEG); }
+    else { helio(EARTH, fr.tt, _e); matApply(fr.prec, _e, out); const k = r / Math.hypot(out[0], out[1], out[2]); out[0] *= k; out[1] *= k; out[2] *= k; }
+    matApply(fr.local, out, out);
+    out[0] -= Math.cos(fr.lat); out[2] -= Math.sin(fr.lat);
+    matApply(fr.H, out, out);
+  } else {
+    helio(EARTH, fr.tt, _e);
+    if (i < 0){ out[0] = -_e[0]; out[1] = -_e[1]; out[2] = -_e[2]; }
+    else { helio(i, fr.tt, out); out[0] -= _e[0]; out[1] -= _e[1]; out[2] -= _e[2]; }
+    matApply(fr.star, out, out);
+  }
+  const n = Math.hypot(out[0], out[1], out[2]); out[0] /= n; out[1] /= n; out[2] /= n; out[3] = n;
+  return out;
+}
+const angBetween = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) / DEG;
+
+/* ---- the deep search: the tightest line-ups over a very long stretch of time ---- */
+// The true angle: the widest gap between any two of the bodies as seen from the Sun or from Earth, with the
+// tilt of the orbits counted (the everyday readout only measures around the ecliptic).
+const _v = [];
+function trueSpanAt(cfg, jd, list){
+  const n = list.length, geo = cfg.view === 'earth';
+  if (geo) helio(EARTH, jd, _e);
+  for (let k = 0; k < n; k++){
+    const v = _v[k] || (_v[k] = [0, 0, 0]);
+    helio(list[k], jd, v);
+    if (geo){ v[0] -= _e[0]; v[1] -= _e[1]; v[2] -= _e[2]; }
+    const r = Math.hypot(v[0], v[1], v[2]); v[0] /= r; v[1] /= r; v[2] /= r;
+  }
+  let worst = 0;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++){
+    let s = angBetween(_v[a], _v[b]);
+    if (cfg.line && s > 90) s = 180 - s;
+    if (s > worst) worst = s;
+  }
+  return worst;
+}
+// Fastest each body can sweep across the view, deg per day. From the Sun that is its speed at perihelion;
+// from Earth it is the quickest it ever crosses our sky (Earth is not in that list).
+const GEO_RATE = [2.3, 1.3, 0, 0.85, 0.26, 0.15, 0.07, 0.05, 0.05];
+function sweepRate(cfg, i){
+  if (cfg.view === 'earth') return GEO_RATE[i];
+  const e = BODIES[i].el[1] + 0.02;
+  return BODIES[i].n * Math.sqrt(1 - e * e) / ((1 - e) * (1 - e)) * 1.02;
+}
+// Walks forward from jd0 for `horizon` days and keeps the `keep` tightest line-ups in `best` (sorted, tightest first).
+// The slow planets set the pace: while they alone are spread wider than the worst line-up kept so far, nothing can
+// beat it, and how fast they can close up says how far it is safe to jump. Only when the slow ones are together does
+// it slow down to look at the quick ones. Yields its progress (0..1) so the caller can run it in slices.
+function* deepGen(cfg, jd0, horizon, keep, best){
+  const list = members(cfg).slice().sort((a, b) => sweepRate(cfg, a) - sweepRate(cfg, b)), n = list.length;
+  if (n < 2) return;
+  const geo = cfg.view === 'earth', sun = { view: 'sun' };
+  const rates = list.map((i) => (geo ? 2 : 1) * sweepRate(cfg, i));
+  // From Earth a far planet never strays more than `par` degrees from where the Sun sees it, so the slow steady
+  // view from the Sun can rule out long stretches for the giants before the wobbly view from Earth is needed.
+  const par = list.map((i) => { const b = BODIES[i], q = b.el[0] * (1 - b.el[1] - 0.02); return geo && q > 4 ? Math.asin(1 / q) / DEG * 1.08 : -1; });
+  const hrate = list.map((i) => sweepRate(sun, i));
+  const step = stepFor(cfg), end = jd0 + horizon, top = cfg.line ? 90 : 180, far = step * 3;
+  const ang = new Array(n), hang = new Array(n), srt = [], hsrt = [], E = [0, 0, 0], P = [0, 0, 0];
+  const put = (arr, k, v) => { v = wrap360(cfg.line ? v * 2 : v); let j = k; while (j > 0 && arr[j - 1] > v){ arr[j] = arr[j - 1]; j--; } arr[j] = v; };
+  const spread = (arr, k) => { let gap = arr[0] + 360 - arr[k - 1]; for (let j = 1; j < k; j++) if (arr[j] - arr[j - 1] > gap) gap = arr[j] - arr[j - 1]; return cfg.line ? (360 - gap) / 2 : 360 - gap; };
+  // Longitude spread of the whole set at t; leapOut is how far ahead it is safe to jump. Stops early (returns
+  // Infinity) as soon as the slow planets alone allow a long jump.
+  let leapOut = 0;
+  const look = (t, cut) => {
+    leapOut = 0;
+    if (geo) helio(EARTH, t, E);
+    let s = 0, ok = true;
+    for (let k = 0; k < n; k++){
+      helio(list[k], t, P);
+      if (geo){ put(srt, k, Math.atan2(P[1] - E[1], P[0] - E[0]) / DEG); if (ok && par[k] > 0) put(hsrt, k, Math.atan2(P[1], P[0]) / DEG); else ok = false; }
+      else put(srt, k, Math.atan2(P[1], P[0]) / DEG);
+      if (!k) continue;
+      s = spread(srt, k + 1);
+      if (s > cut){ const d = (s - cut) / rates[k]; if (d > leapOut) leapOut = d; }
+      if (geo && ok){ const h = spread(hsrt, k + 1) - 2 * par[k] - cut; if (h > 0 && h / hrate[k] > leapOut) leapOut = h / hrate[k]; }
+      if (leapOut > far && k < n - 1) return Infinity;
+    }
+    return s;
+  };
+  const cutOf = () => Math.min(top, (best.length >= keep ? best[keep - 1].span : top) * 1.06 + 1);
+  let cut = cutOf(), t1 = jd0, s1 = look(t1, cut), l1 = leapOut, t0 = t1 - step, s0 = look(t0, cut), it = 0;
+  while (t1 < end){
+    if (l1 > far){
+      t1 += l1 - step; s1 = look(t1, cut); l1 = leapOut;
+      if (l1 <= far){ t0 = t1 - step; s0 = look(t0, cut); }
+    } else {
+      const t2 = t1 + step, s2 = look(t2, cut), l2 = leapOut;
+      if (s1 <= s0 && s1 < s2 && s1 <= cut){
+        // settle on the tightest moment by the true angle
+        const g = 0.6180339887;
+        let a = t0 - step, b = t2 + step, c = b - g * (b - a), d = a + g * (b - a), fc = trueSpanAt(cfg, c, list), fd = trueSpanAt(cfg, d, list);
+        for (let k = 0; k < 40 && b - a > 2e-3; k++){
+          if (fc < fd){ b = d; d = c; fd = fc; c = b - g * (b - a); fc = trueSpanAt(cfg, c, list); }
+          else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = trueSpanAt(cfg, d, list); }
+        }
+        const t = (a + b) / 2, r = { jd: t, span: trueSpanAt(cfg, t, list) };
+        if (t > jd0 && (best.length < keep || r.span < best[best.length - 1].span)){
+          const near = best.findIndex((x) => Math.abs(x.jd - t) < step * 30);
+          if (near >= 0){ if (r.span < best[near].span) best[near] = r; }
+          else best.push(r);
+          best.sort((x, y) => x.span - y.span);
+          if (best.length > keep) best.length = keep;
+          cut = cutOf();
+        }
+      }
+      t0 = t1; s0 = s1; t1 = t2; s1 = s2; l1 = l2;
+    }
+    if (++it % 2000 === 0) yield Math.min(1, (t1 - jd0) / horizon);
+  }
+}
 /* ==== END ASTRO CORE ==== */
+</script>
+<script>
+/* Star positions, magnitudes, colours, names and constellation figures are from d3-celestial
+   (https://github.com/ofrohn/d3-celestial), trimmed to stars of magnitude 4.6 and brighter.
+   Copyright (c) 2015, Olaf Frohn. All rights reserved. Redistribution and use in source and binary forms, with or
+   without modification, are permitted provided that the following conditions are met: 1. Redistributions of source
+   code must retain the above copyright notice, this list of conditions and the following disclaimer. 2. Redistributions
+   in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution. 3. Neither the name of the copyright holder nor
+   the names of its contributors may be used to endorse or promote products derived from this software without specific
+   prior written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
+   OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+   PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+   INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+   SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
+   OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+   OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+   STAR_DATA: right ascension x100, declination x100 (degrees, 2000), magnitude x10, colour index x10, brightest first.
+   STAR_NAMES: [index into the star list, name]. CONSTELLATIONS: [name, rank, label spot RA, Dec, [lines of RA x10, Dec x10]]. */
+const STAR_DATA=[10129,-1672,-14,0,9599,-5270,-6,2,21392,1918,0,12,21990,-6083,0,7,27923,3878,0,0,7917,4600,1,8,7863,-820,2,0,11483,523,4,4,2443,-5724,5,-2,8879,741,5,15,21096,-6037,6,-2,29770,887,8,2,18665,-6310,8,-2,6898,1651,9,15,20130,-1116,10,-2,24735,-2643,11,19,11633,2803,12,10,34441,-2962,12,1,19193,-5969,13,-2,31036,4528,13,1,21990,-6084,14,9,15209,1197,14,-1,10466,-2897,15,-2,11365,3189,16,0,18779,-5711,16,16,26340,-3710,16,-2,8128,635,16,-2,8157,2861,17,-1,13830,-6972,17,1,8405,-120,17,-2,33206,-4696,17,-1,8519,-194,17,-2,12238,-4734,18,-1,19351,5596,18,0,5108,4986,18,5,27604,-3438,18,0,16593,6175,18,11,10710,-2639,18,7,20689,4931,19,-1,12563,-5951,19,12,26433,-4300,19,4,8988,4495,19,1,25217,-6903,19,14,9943,1640,19,0,13118,-5471,19,0,30641,-5674,19,-1,3795,8926,20,6,9567,-1796,20,-2,14190,-866,20,14,3179,2346,20,12,15499,1984,20,11,1090,-1799,20,10,28382,-2630,21,-1,21167,-3637,21,10,210,2909,21,0,1743,3562,21,16,8694,-967,21,-2,22268,7416,21,15,34067,-4688,21,16,26373,1256,21,2,4704,4096,21,0,3097,4233,21,14,17726,1457,21,1,1418,6072,22,0,19038,-4896,22,0,12090,-4000,22,-3,13927,-5928,22,2,23367,2671,22,0,13700,-4343,22,17,20098,5493,22,1,30556,4026,22,7,1013,5654,22,12,26915,5149,22,15,8300,-30,23,-2,229,5915,23,4,20497,-5347,23,-2,24008,-2262,23,-1,25254,-3429,23,11,22048,-4739,23,-2,21888,-4216,23,-2,16546,5638,23,0,22125,2707,24,10,32605,988,24,15,26562,-3903,24,-2,657,-4231,24,11,17846,5369,24,0,25759,-1572,24,1,34594,2808,24,17,11102,-2930,25,-1,31964,6259,25,3,14053,-5501,25,-1,31155,3397,25,10,34619,1521,25,0,4557,409,25,16,24929,-1057,25,0,20888,-4729,26,-2,16853,2052,26,1,24136,-1981,26,-1,8318,-1782,26,2,18209,-5072,26,-1,18395,-1754,26,-1,28565,-2988,26,1,22925,-938,26,-1,23607,643,26,12,2866,2081,26,2,8491,-3407,27,-1,8993,3721,27,-1,18860,-2340,27,9,2145,6024,27,2,20867,1840,27,6,22463,-4313,27,-2,7425,3317,27,15,16169,-4942,27,9,18930,-6914,27,-2,26269,-3730,27,-2,10929,-3710,27,16,27525,-2983,27,14,29656,1061,27,15,24359,-369,27,16,24600,6151,27,9,16074,-6439,27,-2,19042,-145,27,4,8386,-591,28,-2,20015,-3671,28,1,22272,-1604,28,1,26587,457,28,12,7696,-509,28,2,24756,2149,28,9,25866,1439,28,12,18379,-5875,28,-2,26261,5230,28,10,23379,-4117,28,-2,8206,-2076,28,8,25032,3160,28,7,644,-7725,28,6,24897,-2822,28,-2,27699,-2542,28,10,331,1518,28,-2,12189,-2430,28,5,23879,-6343,28,3,5853,3188,28,3,26133,-5553,28,15,26296,-4988,28,-1,5687,2411,29,-1,19554,1096,29,9,32676,-1613,29,2,2969,-6157,29,3,29624,4513,29,0,9574,2251,29,16,22973,-6868,29,0,33463,-6026,29,14,4457,-4030,29,1,28744,-2102,29,4,11179,829,29,-1,19401,3832,29,-1,23971,-2611,29,-2,5946,4001,29,-2,24530,-2559,29,3,32289,-557,29,8,4620,5351,29,7,14678,-6507,29,3,34075,3022,29,9,10248,-5061,29,12,18747,-1652,29,0,33145,-32,30,10,5951,-1351,30,16,8441,2114,30,-1,14646,2377,30,8,27145,-3042,30,10,19973,-2317,30,9,26690,-4013,30,5,28635,1386,30,0,3239,3499,30,1,16742,4450,30,11,23018,7183,30,1,25297,-3805,30,-2,32848,-3736,30,-1,5573,4779,30,-1,9508,-3006,30,-2,10576,-2383,30,-1,18253,-2262,30,13,7549,4382,30,5,19157,-6811,30,-2,21802,3831,30,2,29268,2796,31,11,30525,-1478,31,8,10098,2513,31,14,15558,4150,31,16,28814,6766,31,10,27441,-3676,31,16,13385,595,31,10,16241,-1619,31,12,17395,-6302,31,0,30939,-4729,31,10,8774,-3577,31,11,13480,4804,31,2,25466,-5599,31,16,25876,2484,31,1,22479,-4210,31,-2,14026,3439,31,16,14281,-5703,32,15,25876,3681,32,14,9944,-4320,32,-1,14321,5168,32,5,25720,6571,32,-1,28141,-2699,32,-1,7663,4123,32,-1,22063,-6498,32,3,7246,696,32,5,7637,-2237,32,15,25442,938,32,12,26746,-3704,32,12,31823,3023,32,10,35484,7763,32,10,23034,-4065,32,-2,24458,-469,32,10,27533,-290,32,9,32217,7056,32,-2,10205,-6194,32,2,30283,-82,32,-1,11231,-4330,33,15,21159,-2668,33,11,22602,-2528,33,17,28474,3269,33,0,5681,-7424,33,16,983,3086,33,13,26050,-2500,33,-2,34366,-1582,33,1,7823,-1621,33,-1,15343,-7004,33,-1,23123,5897,33,12,6850,-5504,33,-1,15801,-6169,33,-1,9372,2251,33,16,26135,-5638,33,-1,1652,-4672,33,9,4629,3884,33,15,18386,5703,33,1,25804,-4324,33,4,26976,-977,33,10,28674,-2767,33,12,6361,-6247,33,9,16856,1543,33,0,11732,-2486,33,12,2860,6367,34,-1,8112,-240,34,-2,10132,1290,34,4,12757,6072,34,9,29137,311,34,3,23067,-4469,34,-2,13169,642,34,7,20367,-60,34,1,8378,993,34,-2,15427,-6133,34,15,19390,340,34,16,33271,5820,34,16,6717,1587,34,2,2209,-4332,34,15,6017,1249,34,-1,20738,-4169,34,-2,22807,-5210,34,9,31132,6184,34,9,34037,1083,34,-1,2827,2958,34,5,24003,-3840,34,-2,26661,2772,34,8,31124,-6620,34,2,13774,-5897,34,-2,15417,2342,34,3,28656,-488,34,-1,15427,4291,35,0,1228,5782,35,6,1715,-1018,35,12,11919,-5298,35,-2,22888,3331,35,10,4083,324,35,1,20740,-4247,35,-2,15183,1676,35,0,25072,3892,35,9,2602,-1594,35,7,10543,-2793,35,17,16962,3309,35,14,22549,4039,35,10,27674,-4597,35,-2,34214,-5132,35,1,10246,-3251,35,-1,11003,2198,35,4,34242,6620,35,11,29969,1949,35,16,34250,2460,35,9,5581,-976,35,9,14529,989,35,5,14922,-5457,35,-1,28252,3336,35,0,28443,-2111,35,12,33255,620,35,1,6715,1918,35,10,12413,919,35,15,17325,-3186,35,9,23741,-343,35,0,26440,-1540,35,3,6447,-3380,36,-1,8674,-1482,36,1,21485,-4606,36,-2,27526,7273,36,5,30218,-6618,36,8,486,-882,36,12,3413,-5151,36,-1,16984,-1478,36,11,25308,-3802,36,-2,11611,2440,36,9,13591,4716,36,0,21796,3037,36,13,23045,-3626,36,15,10952,1654,36,1,30451,-1254,36,9,2450,4863,36,13,7940,-684,36,-1,8612,-2245,36,5,17767,176,36,5,18534,-6040,36,14,2101,-818,36,11,10320,3396,36,1,13007,-5292,36,-2,14268,-4047,36,4,23426,-2814,36,14,26277,-6068,36,-1,4250,2726,36,-1,5120,903,36,9,15265,-1235,36,10,19557,-7155,36,12,26643,-6472,36,12,2287,1535,36,10,5729,2405,36,-1,11631,-3797,36,17,25365,-4236,36,14,34548,4233,36,-1,17640,-6673,36,2,30939,1460,36,4,6495,1563,37,10,14288,6306,37,4,23655,1542,37,1,27166,-5009,37,-1,33721,-2,37,4,23196,2911,37,3,23466,-2978,37,-2,21110,6438,37,0,31370,-5845,37,13,7280,561,37,-2,13090,-3319,37,-2,29685,1853,37,13,34736,-2117,37,12,924,5390,37,-2,2899,-5161,37,8,7562,4108,37,12,14631,-6251,37,10,17651,4778,37,12,32502,-1666,37,3,4988,-2176,37,16,26944,2925,37,9,34929,328,37,9,7356,244,37,-2,8910,-1417,37,3,11805,-4058,37,10,23770,448,37,1,27184,956,37,2,29883,641,37,9,5323,-946,37,9,5622,2411,37,-1,8988,5428,37,10,31623,4393,37,16,5179,973,37,-1,22156,189,37,0,26838,5687,37,12,32537,-7739,37,10,34315,-758,37,16,2787,-1033,37,11,24548,1915,37,3,31870,3805,37,4,13604,-4710,38,12,26697,271,38,0,8341,-6249,38,6,8783,-2088,38,10,9720,-703,38,-1,28617,-2174,38,10,29243,5173,38,1,33782,5028,38,0,4267,5590,38,17,5630,4258,38,4,6573,1754,38,10,8469,-260,38,-2,12643,-6614,38,11,13016,-4665,38,7,25245,-5904,38,16,30991,1591,38,-1,32167,-2241,38,10,33175,2535,38,4,10719,-7050,38,10,11143,2780,38,10,14775,5904,38,3,16337,-5885,38,9,22029,1373,38,0,31192,-950,38,0,4737,4486,38,10,16333,3421,38,10,16955,3153,38,6,4802,-2899,38,5,11471,-2680,38,-2,23370,1054,38,3,28928,5337,38,10,30341,4674,38,13,6889,-3056,38,10,15697,-5874,38,3,23569,2630,38,0,35439,4646,38,10,3051,276,38,0,13971,3680,38,1,17285,6933,38,16,24773,198,38,0,26487,4601,38,-2,15652,-1684,38,15,20957,-4210,38,-2,22197,-7904,38,14,5605,-6481,38,11,5608,3229,38,0,6714,1596,38,10,13376,-6064,38,-1,15820,931,38,-1,15933,-4823,38,3,18812,-7213,38,-2,27189,2876,38,0,27344,-2106,38,2,29704,7027,38,9,6350,-4229,39,11,8682,-5107,39,2,9553,-3344,39,9,15368,-4212,39,1,18837,6979,39,-1,18943,-4854,39,0,23911,1566,39,5,27592,2177,39,12,27880,-824,39,13,1419,3850,39,1,6955,-1430,39,11,8280,-3547,39,11,24386,-6369,39,11,24836,-7890,39,9,26906,3725,39,14,33541,-139,39,-1,5646,2437,39,-1,13151,-4604,39,0,20967,-4480,39,-2,22077,-566,39,4,23922,-2921,39,-2,29812,101,39,6,235,-4575,39,10,2838,1929,39,0,14819,2601,39,12,22798,-4874,39,0,34759,-4525,39,10,4411,-890,39,11,10353,-2418,39,17,13859,231,39,-1,18498,-67,39,0,29908,3508,39,10,14496,-114,39,13,17025,-5449,39,-2,20276,-3941,39,12,6079,599,39,0,12642,-391,39,0,18701,-5023,39,-2,22628,-4705,39,-1,23388,-1479,39,10,24494,4631,39,-2,25507,3093,39,0,29042,-1785,39,2,31896,525,39,5,655,-4368,39,2,2281,-4907,39,10,4356,5276,39,8,6908,-335,39,-2,11546,-7261,39,10,16715,-5897,39,12,24170,-2067,39,0,27016,293,39,0,1710,-5525,39,-1,11531,-955,39,10,11595,-2895,39,2,13117,1815,39,11,31429,4117,39,0,3086,7242,40,0,9917,-1926,40,10,6217,4771,40,0,8979,-4282,40,11,13516,4178,40,5,13782,-6232,40,-2,29066,-4446,40,-1,29097,-4062,40,-1,30387,4771,40,15,35074,-2010,40,11,6601,-3402,40,15,8787,3915,40,11,10921,-6796,40,8,13003,-3531,40,9,18291,-5237,40,-2,23774,-3363,40,0,30015,-7291,40,0,33732,-4350,40,10,34163,2357,40,11,5974,3579,40,0,32350,4559,40,9,3000,-2108,40,16,9371,-627,40,13,15610,-7403,40,4,20131,5499,40,2,34936,-5824,40,4,13561,-6640,40,1,17098,1053,40,4,24300,-1946,40,1,2592,5069,40,-1,7138,-325,40,-1,10603,2057,40,9,10870,-2677,40,-1,22049,-3779,40,-2,24047,5857,40,5,24496,-5016,40,11,28076,-7143,40,11,30735,3037,40,4,13263,-2771,40,13,18210,-2473,40,3,28491,1507,40,11,28542,-574,40,11,3433,3385,40,0,7585,6044,40,9,13167,2876,40,10,19365,-5718,40,-2,27136,250,40,9,30830,1130,40,-1,35983,686,40,4,6297,-684,40,3,17646,653,40,15,21630,5185,40,5,33884,-12,40,-1,4727,4961,41,6,12463,-7692,41,4,13110,-4265,41,9,17028,603,41,-1,20737,1580,41,15,21514,-3789,41,0,21947,-4943,41,-2,34240,-1359,41,16,7409,1351,41,12,11398,2690,41,15,17122,-1768,41,2,18439,-6796,41,16,18461,-6400,41,-2,22091,-3517,41,14,25490,-5316,41,15,21400,-600,41,5,22721,-4528,41,-2,22938,-5880,41,1,33729,5842,41,8,1183,2427,41,11,3544,-6866,41,0,3987,33,41,-2,4560,-2362,41,2,10355,-1204,41,14,14361,-5923,41,0,16494,-1830,41,11,28383,4395,41,14,31649,-1723,41,0,32052,1980,41,11,8423,929,41,10,23718,1814,41,16,2420,4141,41,5,4105,4923,41,5,11731,-4637,41,-2,27721,-4907,41,10,28751,-3934,41,12,4017,-3986,41,10,10594,-1563,41,-1,12941,-4299,41,1,14787,-1485,41,9,15887,-7861,41,16,17663,-6118,41,9,23418,-6632,41,12,28737,-3790,41,0,34522,-5275,41,10,3990,-6827,41,-1,6372,4841,41,9,9060,965,41,2,18130,873,41,10,29882,-4187,41,11,31296,-2692,41,16,33744,-4375,41,16,8099,-781,41,9,9724,2021,41,-1,23846,-1673,41,10,31152,-2527,41,4,34151,-8138,41,2,35499,563,41,5,5272,1294,41,11,5658,2395,41,-1,12941,570,41,0,18172,-6461,41,4,23323,3136,41,-1,23940,2688,41,12,32616,2565,41,4,33399,3775,41,14,10797,-49,42,0,26092,3715,42,0,35510,4433,42,-1,9103,2326,42,8,11228,3178,42,3,24109,-1137,42,5,26159,-2418,42,3,825,6293,42,1,5736,-3620,42,9,33421,-778,42,10,21322,-1027,42,13,21410,4609,42,1,24909,-3526,42,15,33376,5704,42,3,34016,-2704,42,-1,20736,-3445,42,15,28142,2055,42,5,8270,595,42,-1,11921,-2288,42,7,15697,3671,42,9,24853,4244,42,0,34167,1217,42,5,34399,-3254,42,10,5227,5994,42,4,6634,2229,42,1,25149,8204,42,9,30740,6299,42,2,32161,-6537,42,5,4265,3832,42,3,5671,-2325,42,4,11833,-4810,42,-1,24165,-3680,42,-2,24676,-1846,42,2,27519,7134,42,-1,28179,-475,42,11,28305,-6219,42,-1,28363,3690,42,16,31142,3072,42,11,31935,3939,42,1,34858,-605,42,15,502,-6487,42,6,11583,2888,42,11,19797,2788,42,6,20642,-3304,42,4,21041,154,42,1,24219,4493,42,0,25077,-7752,42,11,28660,-3706,42,5,32588,5878,42,22,32670,4931,42,-1,1719,8626,42,12,3675,-4770,42,-1,4103,-1386,42,-1,18459,-7931,42,-1,18844,4136,42,6,24785,-3470,42,-2,26535,-1288,42,1,34897,-909,42,11,1894,-6888,43,5,6165,5035,43,0,6891,1016,43,2,6917,4126,43,12,7729,-875,43,-2,12571,4319,43,16,19336,-4018,43,2,21688,7570,43,14,32636,6112,43,5,1738,4724,43,0,2635,916,43,9,4998,-4307,43,7,5345,-2163,43,-1,6401,-5149,43,3,7351,6634,43,0,13462,1186,43,1,26414,-3864,43,11,27038,2160,43,4,33095,6463,43,4,1574,789,43,10,4124,1011,43,3,6388,889,43,-1,6954,1251,43,1,7056,2296,43,-1,19673,-4991,43,-2,22963,-4788,43,-1,29080,-4480,43,4,31166,1612,43,10,35199,638,43,11,6658,2281,43,3,14427,8133,43,15,15679,-3107,43,14,26184,-2987,43,4,30335,5657,43,1,32056,-1683,43,9,33250,3318,43,5,34672,-4352,43,4,5422,40,43,6,7989,-1318,43,-2,15983,-5560,43,10,17823,-3391,43,-1,23601,7779,43,0,24778,-1661,43,9,33161,-1387,43,-1,33788,-3235,43,0,35453,4327,43,-1,1465,-2936,43,-2,3704,846,43,-1,5630,2447,43,-1,5715,-3762,43,0,6637,1793,43,0,8998,4594,43,17,13081,340,43,-2,16390,2475,43,0,17424,-82,43,10,17742,-6379,43,-1,18802,-1620,43,4,21508,-5639,43,1,30441,-1251,43,9,13015,-5976,43,-1,21673,-8367,43,13,23112,3738,43,3,24185,-2087,43,8,30958,-111,43,9,5412,4819,43,-1,7011,-1967,43,16,8305,1859,43,21,9384,2950,43,10,13159,-1355,43,9,14293,2297,43,15,18076,-6331,43,3,19750,1753,43,5,20796,-3299,43,-1,22291,-4358,43,-2,26021,-1285,43,0,11204,893,43,14,19328,-4894,43,13,21655,-4538,43,4,25884,-2660,43,9,27215,-6367,43,2,27497,3606,43,12,922,3372,43,-1,964,2931,43,9,1778,5515,43,2,8619,-6574,43,2,9796,-2342,43,-2,12516,-7748,43,12,13905,-5754,43,16,14421,-4935,43,2,21043,-4560,43,6,23451,-4257,43,14,26163,414,43,15,28119,3761,43,2,28176,1818,43,1,32613,1735,43,12,33738,4771,43,17,4791,1973,44,10,7265,890,44,0,9874,-5298,44,0,10432,5842,44,9,12198,-6862,44,-1,13211,584,44,0,18673,2827,44,11,22946,-3015,44,11,26305,8659,44,0,27581,-6149,44,15,28909,3813,44,13,32624,-3303,44,-1,789,-6296,44,-1,1084,-5746,44,0,3325,885,44,9,5264,4800,44,14,6117,2208,44,11,7322,-545,44,3,7831,-1294,44,-1,8938,-3528,44,-2,10403,-1705,44,-1,12215,-298,44,10,21151,-4118,44,-2,29418,-129,44,-1,49,-601,44,16,9414,-3514,44,10,10968,-2495,44,-1,16504,-4223,44,1,27219,2081,44,-2,29993,-3528,44,-1,19749,-554,44,0,30222,7771,44,0,35151,-2064,44,15,35324,-3782,44,-1,2841,-4630,44,16,5738,6553,44,19,8371,949,44,-2,8860,2028,44,6,9594,459,44,2,12057,233,44,13,15198,1000,44,14,22573,209,44,10,25350,1017,44,-1,26025,-2111,44,4,29502,1801,44,8,29526,1748,44,10,31997,-5345,44,2,1430,2342,44,9,11702,-2594,44,-1,12226,-1924,44,-2,28424,-6723,44,5,32948,-5499,44,3,10246,-5362,44,9,10778,3025,44,13,21576,-3951,44,-2,26268,2611,44,14,26963,3019,44,4,31948,3490,44,-1,34697,7539,44,8,34948,-918,44,-1,34971,-3253,44,11,9189,1477,44,-2,9947,-1824,44,11,10838,-4464,44,13,10856,-2635,44,-2,12351,-4035,44,12,16558,2018,44,1,22257,-2796,44,14,23661,735,44,6,27044,131,44,0,33589,5223,44,10,35134,2340,44,6,5654,-1210,44,16,6382,-765,44,8,7432,5375,44,0,28844,3915,44,-1,30066,-2771,44,16,30597,3219,44,13,31086,1507,44,3,31193,-503,44,16,366,-1893,44,16,1217,759,44,15,6412,-5930,44,11,7014,-4186,44,3,9491,5901,44,0,11351,-2230,44,5,12284,-3962,44,16,12464,-3666,44,2,21815,-5046,44,-2,29218,2466,44,15,2536,549,45,13,4227,-3241,45,10,7807,-1187,45,-1,9299,1421,45,-2,12969,334,45,12,13502,-4125,45,6,15890,-5756,45,16,16145,-8054,45,-2,16917,-365,45,2,24803,-2147,45,1,28889,7336,45,13,29352,738,45,12,3727,6740,45,2,5857,-295,45,7,7832,286,45,12,13722,5160,45,3,16791,-2283,45,0,18202,-5066,45,-2,24680,-4755,45,-1,34313,-3288,45,0,4128,-1857,45,5,5008,2905,45,16,7464,171,45,14,9704,-3258,45,-2,9823,733,45,0,11956,-4924,45,-2,13629,-7260,45,6,14116,2618,45,12,14371,5205,45,0,17779,-4517,45,13,21867,2975,45,4,22430,-435,45,3,31862,1001,45,5,33153,-3954,45,13,1118,4828,45,-1,6022,-6216,45,15,6659,1562,45,3,10197,241,45,11,15198,-37,45,0,23084,-5932,45,2,24603,-2004,45,10,34597,382,45,-1,34667,-2374,45,9,3049,7091,45,2,6838,-2977,45,10,10100,1323,45,12,10814,-4676,45,3,11816,-3886,45,-2,15186,3524,45,2,22018,1642,45,0,29411,5022,45,4,31678,-2501,45,16,32604,2874,45,5,35551,178,45,2,35568,-1454,45,0,35998,-6558,45,-1,8480,412,45,-1,8746,-5617,45,11,13168,-5677,45,-2,15523,-5604,45,-1,17700,2022,45,5,20682,1746,45,5,30394,2781,45,13,31740,-1137,45,9,32218,-2181,45,9,33210,-3299,45,1,33347,3971,45,14,34013,4428,45,13,458,3679,45,1,1792,3009,45,11,8729,3918,45,9,14231,-3595,45,14,14484,-6133,45,-1,23539,1967,45,1,30070,6787,45,13,31101,-5192,45,3,32427,-1947,45,-2,33683,-6497,45,0,35860,5750,45,12,4198,2925,45,11,20066,-6099,45,-1,20100,-6454,45,8,21478,-1337,45,1,22611,2695,45,12,27281,-4595,45,10,29043,-1595,45,1,31134,5758,45,5,32249,2364,45,16,33762,4312,45,-1,789,-6297,45,1,1245,4108,45,-1,9001,-307,45,12,11434,-3497,45,-1,21337,5179,45,2,26166,-509,45,4,26689,-2783,45,6,31185,3649,45,-1,34814,4941,45,3,7954,3337,45,13,9876,-2296,45,0,14300,-118,45,1,14356,3640,45,9,14362,6983,45,8,22285,1910,45,7,22806,-1979,45,-1,23079,-3686,45,-2,29924,-2717,45,15,34675,941,45,16,35229,1276,45,9,94,-1734,46,0,5248,5888,46,5,7610,-3548,46,12,10502,7698,46,14,11245,1201,46,13,14803,5406,46,0,23397,-4496,46,-2,24516,-2417,46,8,27202,-2846,46,9,32548,7131,46,11,33526,4654,46,-1,33613,4948,46,1,4288,3506,46,16,5969,-6140,46,16,8833,2761,46,0,13663,3845,46,10,16880,2310,46,17,21653,-4522,46,-1,26392,-4651,46,0,31303,2710,46,8,31665,4765,46,16,5427,-4027,46,10,24635,1403,46,0,24640,-2345,46,2,26548,7215,46,4,28369,2265,46,8,28709,-4050,46,11,29837,2408,46,0,8385,-484,46,-2,14792,-4655,46,12,16088,-6057,46,17,19807,-5992,46,-1,20786,6472,46,16,24308,-2793,46,-2,26446,-812,46,1,35016,2374,46,2,1033,-4608,46,10,5571,-3731,46,12,5759,7133,46,1,8171,310,46,-2,13005,6433,46,12,14229,-277,46,4,15490,-5503,46,16,16815,-6032,46,5,23740,2607,46,8,23840,-2533,46,-1,28109,3961,46,2,29418,-2488,46,-1,35723,-2813,46,0,6456,5030,46,0,15128,-1306,46,-1,16418,-3714,46,10,22131,1696,46,10,23133,-3873,46,0,23817,4245,46,6,29017,6571,46,0];
+const STAR_NAMES=[[0,"Sirius"],[1,"Canopus"],[2,"Arcturus"],[3,"Rigil Kentaurus"],[4,"Vega"],[5,"Capella"],[6,"Rigel"],[7,"Procyon"],[8,"Achernar"],[9,"Betelgeuse"],[10,"Hadar"],[11,"Altair"],[12,"Acrux"],[13,"Aldebaran"],[14,"Spica"],[15,"Antares"],[16,"Pollux"],[17,"Fomalhaut"],[18,"Mimosa"],[19,"Deneb"],[20,"Toliman"],[21,"Regulus"],[22,"Adhara"],[23,"Castor"],[24,"Gacrux"],[25,"Shaula"],[26,"Bellatrix"],[27,"Elnath"],[28,"Miaplacidus"],[29,"Alnilam"]];
+const CONSTELLATIONS=[["Andromeda",1,1,43,[[310,423,174,356,98,309,21,291],[143,234,118,243,96,293,98,309,92,337,3545,433,3455,423],[3545,433,3551,443,3544,465],[174,356,142,385,125,411,174,472,245,486],[3551,443,3565,464]]],["Antlia",3,156,-36,[[1423,-360,1568,-311,1642,-371]]],["Apus",3,240,-74,[[2220,-790,2451,-787,2508,-775,2484,-789]]],["Aquarius",2,338,-5,[[3119,-95,3132,-90,3229,-56,3314,-3,3354,-14,3372,0,3388,-1,3432,-76,3495,-92,3474,-212],[3229,-56,3316,-139],[3314,-3,3342,-78],[3372,0,3363,14],[3507,-201,3495,-92,3554,-178]]],["Aquila",1,291,8,[[2966,106,2977,89,2988,64,3028,-8,2981,10,2914,31,2864,139,2977,89,2914,31,2866,-49]]],["Ara",3,258,-56,[[2613,-564,2628,-607,2524,-590,2547,-560,2549,-532,2630,-499,2613,-555]]],["Aries",1,42,22,[[425,273,318,235,287,208,284,193]]],["Auriga",1,83,37,[[899,449,792,460,766,412,742,332,816,286,899,372,899,449,899,543,792,460,755,438,756,411]]],["Boötes",1,224,35,[[2068,175,2087,184,2139,192,2180,304,2180,383,2255,404,2289,333,2212,271,2139,192,2203,137],[2180,383,2141,461,2134,518,2163,519,2141,461]]],["Caelum",3,74,-42,[[677,-450,701,-419,705,-371,761,-355]]],["Camelopardalis",2,84,72,[[743,538,759,604,735,663,576,713,574,655,523,599],[735,663,947,693,1050,770]]],["Cancer",2,128,27,[[1346,119,1312,182,1308,215,1317,288],[1312,182,1241,92]]],["Canes Venatici",2,192,43,[[1940,383,1884,414]]],["Canis Major",1,98,-26,[[957,-180,1013,-167,1058,-238,1071,-264,1054,-279,1047,-290,951,-301],[1110,-293,1071,-264],[1013,-167,1040,-171,1059,-156,1035,-120,1040,-171]]],["Canis Minor",2,110,5,[[1148,52,1118,83]]],["Capricornus",2,315,-22,[[3044,-125,3053,-148,3072,-178,3115,-253,3130,-269,3217,-224,3268,-161,3250,-167,3206,-168,3165,-172,3044,-125]]],["Carina",1,144,-66,[[994,-432,960,-527,1383,-697,1534,-700,1607,-644,1580,-617,1543,-613,1393,-593,1256,-595,1192,-530,1224,-473,1312,-547,1393,-593],[1607,-644,1666,-624,1671,-619,1682,-603,1671,-590,1634,-589,1580,-617]]],["Cassiopeia",1,354,56,[[286,637,215,602,142,607,101,565,23,591]]],["Centaurus",1,200,-40,[[1703,-545,1821,-507,1870,-502,1904,-490,2050,-535,2089,-473,2074,-425,2074,-417,2117,-364,2189,-422,2248,-421],[2074,-417,2001,-367],[2199,-608,2050,-535,2110,-604],[1870,-502,1829,-524,1729,-594]]],["Cepheus",2,338,71,[[3074,630,3113,618,3196,626,3259,588,3338,570,3327,582,3373,584,3424,662,3548,776,3222,706,3196,626],[3222,706,3424,662]]],["Cetus",1,29,-5,[[408,32,390,56,370,85,412,101,449,89,456,41,408,32,399,3,348,-30,279,-103,260,-159,109,-180,49,-88,171,-102,210,-82,279,-103]]],["Chamaeleon",3,189,-81,[[1246,-769,1589,-786,1613,-805,1846,-793,1799,-782,1589,-786]]],["Circinus",3,218,-67,[[2294,-588,2206,-650,2308,-593]]],["Columba",3,86,-39,[[955,-334,877,-358,849,-341,828,-355],[877,-358,898,-428]]],["Coma Berenices",3,194,24,[[1975,175,1980,279,1867,283]]],["Corona Austrina",3,282,-40,[[2847,-371,2866,-371,2874,-379,2875,-393,2871,-405,2858,-421,2824,-434,2784,-423]]],["Corona Borealis",2,239,32,[[2332,314,2320,291,2337,267,2357,263,2374,261,2394,269,2404,299]]],["Corvus",3,186,-19,[[1821,-247,1825,-226,1840,-175,1875,-165,1886,-234,1825,-226]]],["Crater",3,175,-15,[[1742,-98,1712,-109,1698,-148,1649,-183,1679,-228,1708,-188,1712,-177,1762,-184,1790,-172],[1698,-148,1712,-177]]],["Crux",2,194,-62,[[1919,-597,1838,-587],[1866,-631,1878,-571]]],["Cygnus",1,308,50,[[3182,302,3116,340,3056,403,2962,451,2924,517,2893,534],[3104,453,3056,403,2991,351,2927,280]]],["Delphinus",3,309,6,[[3083,113,3094,146,3099,159,3117,161,3109,151,3094,146]]],["Dorado",3,77,-64,[[640,-515,685,-550,834,-625,862,-657,885,-631,834,-625,764,-575,685,-550]]],["Draco",2,269,64,[[2684,569,2692,515,2626,523,2631,552,2684,569,2881,677,2752,713,2572,657,2460,615,2405,586,2312,590,2111,644,1884,698,1729,693],[2752,713,2753,727],[2881,677,2970,703]]],["Equuleus",3,320,12,[[3190,52,3186,100,3176,101]]],["Eridanus",1,53,-18,[[770,-51,714,-33,691,-34,630,-68,595,-135,565,-121,558,-98,532,-95,441,-89,410,-139,413,-186,456,-236,499,-218,534,-216,567,-232,689,-306,660,-340,645,-338,574,-362,543,-403,500,-431,446,-403,402,-399,367,-477,341,-515,290,-516,244,-572]]],["Fornax",3,41,-28,[[480,-290,423,-324,311,-293]]],["Gemini",1,107,24,[[937,225,957,225,1010,251,1078,302,1136,319,1163,280,1140,269,1100,220,1060,206,994,164,1013,129],[1100,220,1095,165]]],["Grus",3,342,-41,[[3452,-528,3421,-513,3407,-469,3374,-437,3321,-470,3407,-469],[3373,-435,3339,-413,3315,-395,3285,-374]]],["Hercules",2,254,35,[[2455,192,2476,215,2503,316,2507,389,2485,424,2449,463,2422,449,2382,425],[2503,316,2551,309],[2507,389,2588,368],[2691,373,2609,371,2588,368,2551,309,2588,248,2666,277,2694,292,2719,288],[2587,144,2476,215]]],["Horologium",3,51,-52,[[635,-423,406,-508,394,-525,402,-545,459,-597,447,-641]]],["Hydra",2,150,-22,[[1317,64,1321,58,1308,34,1297,33,1294,57,1317,64,1338,59,1386,23,1450,-11,1419,-87,1479,-148,1526,-124,1565,-168,1624,-162,1733,-319,1782,-339,1997,-232,2116,-267,2226,-280]]],["Hydrus",3,35,-72,[[64,-773,568,-742,399,-683,354,-687,287,-676,297,-616]]],["Indus",3,318,-55,[[3094,-473,3110,-519,3137,-585,3295,-550,3200,-534,3094,-473]]],["Lacerta",3,342,47,[[3359,522,3378,503,3374,477,3353,465,3376,431,3401,443,3374,477,3361,495,3359,522],[3376,431,3335,397,3340,377]]],["Leo",1,159,15,[[1521,120,1518,168,1550,198,1685,205,1773,146,1686,154,1521,120],[1550,198,1542,234,1482,260,1465,238]]],["Leo Minor",3,158,30,[[1519,352,1565,338,1633,342,1570,367,1519,352,1436,364]]],["Lepus",3,89,-25,[[915,-149,891,-142,867,-148,832,-178,782,-162,764,-224,821,-208,861,-224,878,-209],[783,-129,782,-162,799,-132]]],["Libra",2,231,-26,[[2260,-253,2227,-160,2293,-94,2339,-148,2343,-281,2347,-298],[2227,-160,2339,-148]]],["Lupus",3,229,-35,[[2377,-336,2349,-344,2305,-363,2303,-406,2246,-431,2205,-474,2281,-521,2296,-479,2307,-447,2338,-412,2400,-384,2416,-368],[2303,-406,2338,-412]]],["Lynx",3,122,49,[[949,590,1043,584,1117,492,1257,432,1352,418,1397,368,1403,344]]],["Lyra",2,279,30,[[2812,376,2811,396,2792,388,2812,376,2836,369,2847,327,2825,334,2812,376]]],["Mensa",3,83,-80,[[926,-748,830,-763,738,-749,757,-713]]],["Microscopium",3,317,-37,[[3125,-338,3121,-440,3202,-408,3195,-322,3153,-323,3125,-338]]],["Monoceros",2,115,-6,[[1153,-96,1221,-30,1080,-5,972,-70,937,-63],[1080,-5,1020,24,959,46,982,73,1002,99]]],["Musca",3,195,-73,[[1764,-667,1844,-680,1893,-691,1916,-681,1956,-715,1881,-721,1893,-691]]],["Norma",3,243,-52,[[2416,-452,2468,-476,2450,-502,2408,-492,2416,-452]]],["Octans",3,300,-80,[[2167,-837,3415,-814,3254,-774,2167,-837]]],["Ophiuchus",2,258,3,[[2698,-98,2670,27,2659,46,2637,126,2544,94,2477,20,2436,-37,2446,-47,2493,-106,2576,-157],[2544,94,2493,-106,2478,-166,2468,-185,2460,-200,2464,-234],[2659,46,2576,-157,2605,-250,2618,-299]]],["Orion",1,84,13,[[919,148,886,203,910,201,930,142,906,96,888,74,813,63,737,102],[746,17,736,24,728,56,725,70,727,89,737,102,741,135,761,154,774,156],[786,-82,811,-24,830,-3,813,63,838,99,888,74,852,-19,869,-97],[852,-19,841,-12,830,-3]]],["Pavo",2,297,-62,[[3064,-567,3112,-662,3022,-662,2831,-622,2758,-615,2721,-637,2664,-647,2808,-714,3001,-729,3112,-662,3216,-654]]],["Pegasus",1,335,16,[[3325,332,3408,302,3459,281,21,291,33,152,3462,152,3417,122,3404,108,3325,62,3260,99],[3462,152,3459,281,3425,246,3416,236,3318,253,3262,256]]],["Perseus",1,66,45,[[561,323,585,319,597,358,595,400,563,426,557,478,541,482,511,499,462,535,427,559,436,528,473,496,474,449,470,410,478,396,463,388,447,397,449,410,470,410],[616,504,637,484,622,477,557,478],[473,496,410,492,259,507]]],["Phoenix",2,17,-43,[[66,-423,165,-467,221,-433,228,-491,171,-552,165,-467,24,-457,66,-423]]],["Pictor",3,83,-50,[[1020,-619,875,-562,868,-511]]],["Pisces",2,20,15,[[184,246,179,301,199,273,184,246,179,210,229,153,263,92,305,28,284,32,254,55,225,61,184,76,157,79,122,76,3598,69,3550,56,3520,64,3501,54,3493,33,3517,13,3555,18,3566,35,3550,56],[3493,33,3460,38]]],["Piscis Austrinus",2,333,-29,[[3402,-270,3444,-296,3440,-325,3431,-329,3379,-323,3321,-330,3262,-330,3269,-309,3321,-330,3402,-270]]],["Puppis",2,111,-46,[[994,-432,1093,-371,1138,-284,1147,-268,1173,-249,1192,-229,1219,-243,1209,-400,1224,-473],[1173,-249,1170,-259,1160,-290,1138,-284]]],["Pyxis",3,132,-24,[[1209,-400,1300,-353,1309,-332,1326,-277]]],["Reticulum",3,56,-61,[[636,-625,641,-593,597,-614,560,-648,636,-625]]],["Sagitta",3,291,18,[[2950,180,2968,185,2997,195],[2953,175,2968,185]]],["Sagittarius",1,293,-34,[[2744,-368,2760,-344,2752,-298,2770,-254,2734,-211],[2907,-445,2910,-406,2857,-299,2814,-270,2770,-254],[2988,-419,2999,-353,2990,-263,2942,-249,2913,-245,2889,-253,2838,-263,2814,-270,2752,-298,2715,-304,2760,-344,2857,-299,2867,-277,2838,-263,2862,-217,2874,-210,2894,-190,2904,-178,2904,-160],[2862,-217,2844,-211,2835,-227,2838,-263]]],["Scorpius",1,249,-38,[[2397,-261,2401,-226,2414,-198],[2401,-226,2453,-256,2474,-264,2490,-282,2525,-343,2530,-380,2536,-424,2580,-432,2643,-430,2669,-401,2656,-390,2634,-371]]],["Sculptor",3,2,-33,[[147,-294,3572,-281,3497,-325,3532,-378]]],["Scutum",3,282,-12,[[2788,-82,2818,-47,2806,-91,2773,-146,2788,-82]]],["Serpens Caput",3,233,5,[[2365,154,2354,197,2372,181,2391,157,2365,154,2337,105,2361,64,2377,45,2436,-37]]],["Serpens Caput",3,233,5,[[2576,-157,2644,-154,2698,-98,2708,-82,2753,-29,2841,42]]],["Sextans",3,158,-7,[[1520,-4,1481,-81,1574,-27,1576,-6]]],["Taurus",1,54,15,[[844,211,690,165,672,159,649,156,657,175,672,192,816,286],[649,156,602,125,518,97,608,60],[518,97,512,90,542,4]]],["Telescopium",3,278,-54,[[2728,-460,2767,-460,2772,-491]]],["Triangulum",3,27,34,[[283,296,324,350,343,338,283,296]]],["Triangulum Australe",2,240,-67,[[2522,-690,2388,-634,2297,-687,2522,-690]]],["Tucana",3,348,-64,[[3346,-603,3494,-582,79,-630,50,-649,3600,-656,3368,-650,3346,-603]]],["Ursa Major",1,165,48,[[1839,570,1659,618,1655,564,1785,537,1839,570,1935,560,2010,549,2069,493],[1785,537,1765,478,1696,331,1695,315],[1765,478,1674,445,1556,415],[1674,445,1543,429],[1659,618,1429,631,1276,607,1477,590,1655,564],[1655,564,1480,541,1432,517,1348,480],[1359,472,1432,517]]],["Ursa Minor",2,227,68,[[2360,778,2444,758,2302,718,2227,742,2360,778,2515,820,2631,866,380,893]]],["Vela",2,143,-46,[[1312,-547,1405,-550,1492,-546,1617,-494,1537,-421,1427,-405,1370,-434,1224,-473]]],["Virgo",1,200,-4,[[1765,65,1777,18,1850,-7,1904,-14,1975,-55,2013,-112,2140,-60,2208,-57],[1955,110,1939,34,1904,-14],[1975,-55,2037,-6,2104,15,2216,19]]],["Volans",3,111,-73,[[1356,-664,1264,-661,1220,-686,1092,-680,1072,-705,1220,-686,1356,-664]]],["Vulpecula",3,296,21,[[2891,214,2922,247,2984,241,3003,278,3039,278]]]];
+</script>
+<script>
 
 /* ==================================================================
    Syzygy: the planets on their real timing, and when they line up.
@@ -470,7 +764,9 @@ const DAY_MS = 864e5;
 const jdFromMs = (ms) => ms / DAY_MS + 2440587.5;
 const msFromJd = (jd) => (jd - 2440587.5) * DAY_MS;
 const nowJd = () => jdFromMs(Date.now());
-const JD_MIN = jdFromMs(Date.UTC(1000, 0, 1)), JD_MAX = jdFromMs(Date.UTC(2999, 11, 31));
+// The planet table covers 3000 BC to 3000 AD. Time can run on past that, two million years ahead, on the clockwork model.
+const JD_TAB_LO = jdFromCal(-2999, 1, 1), JD_TAB_HI = jdFromCal(3000, 12, 31.99);
+const JD_MIN = JD_TAB_LO, JD_MAX = J2000 + 2.05e6 * 365.25;
 
 /* ---------- settings: one table per kind of control ---------- */
 // Sliders. To add a setting, add a row here and read S[key] where it's used.
@@ -482,6 +778,8 @@ const PARAMS = [
   { key:'stars',  tab:'look',  label:'Stars',       min:0,  max:1,   step:.05, def:.6, fmt:(v) => Math.round(v * 100) + '%' },
   { key:'spiroGap', tab:'look', label:'Spiro every', min:1, max:60,  step:1,   def:6,  fmt:(v) => v + (v === 1 ? ' day' : ' days') },
   { key:'spiroInk', tab:'look', label:'Spiro ink',  min:.05, max:1,  step:.05, def:.4, fmt:(v) => Math.round(v * 100) + '%' },
+  { key:'lat',    tab:'sky',   label:'Latitude',    min:-66, max:66,  step:.5,  def:31.78, fmt:(v) => Math.abs(v).toFixed(1) + '° ' + (v < 0 ? 'S' : 'N') },
+  { key:'lon',    tab:'sky',   label:'Longitude',   min:-180, max:180, step:.5, def:35.22, fmt:(v) => Math.abs(v).toFixed(1) + '° ' + (v < 0 ? 'W' : 'E') },
   { key:'vol',    tab:'sound', label:'Volume',      min:0,  max:1,   step:.01, def:.6, fmt:(v) => Math.round(v * 100) + '%' },
   { key:'drone',  tab:'sound', label:'Drone',       min:0,  max:1,   step:.01, def:.35, fmt:(v) => v ? Math.round(v * 100) + '%' : 'off' },
   { key:'base',   tab:'sound', label:'Lowest note', min:24, max:57,  step:1,   def:33, fmt:(v) => noteName(v) },
@@ -504,11 +802,16 @@ const TOGGLES = [
   { key:'sky',    tab:'look', label:'Sky strip from Earth', def:true },
   { key:'spiro',  tab:'look', label:'Spirograph (first two planets)', def:false },
   { key:'pluto',  tab:'look', label:'Pluto', def:false },
+  { key:'conLines', tab:'sky', label:'Constellation figures', def:true },
+  { key:'conNames', tab:'sky', label:'Constellation names', def:true },
+  { key:'starNames', tab:'sky', label:'Star names', def:true },
+  { key:'ecl',    tab:'sky', label:'Sun’s path', def:true },
+  { key:'daystars', tab:'sky', label:'Stars through daylight', def:true },
   { key:'chime',  tab:'sound', label:'Chime when they line up', def:true }
 ];
 const SPEEDS = [
   [1 / 86400, 'Real time'], [1 / 24, '1 hour / s'], [1, '1 day / s'], [7, '1 week / s'],
-  [30.4375, '1 month / s'], [91.3, '3 months / s'], [365.25, '1 year / s'], [3652.5, '10 years / s']
+  [30.4375, '1 month / s'], [91.3, '3 months / s'], [365.25, '1 year / s'], [3652.5, '10 years / s'], [36525, '100 years / s']
 ];
 const PRESETS = [
   { id:'mars', name:'Mars opposition', blurb:'Earth overtakes Mars: closest and brightest', chosen:[2, 3], view:'sun', line:false, within:2 },
@@ -520,7 +823,8 @@ const PRESETS = [
   { id:'all', name:'All eight', blurb:'Every planet on one line through the Sun', chosen:[0, 1, 2, 3, 4, 5, 6, 7], view:'sun', line:true, within:30 }
 ];
 function defaults(){
-  const S = { preset:'mars', chosen:[2, 3], view:'sun', line:false, within:2, speed:4, playing:true, dir:1 };
+  const S = { preset:'mars', chosen:[2, 3], view:'sun', line:false, within:2, speed:4, playing:true, dir:1,
+    mode:'orbit', place:'jerusalem', placeName:'Jerusalem', deepYears:2e6 };
   PARAMS.forEach((p) => S[p.key] = p.def);
   CHOICES.forEach((c) => S[c.key] = c.def);
   TOGGLES.forEach((t) => S[t.key] = t.def);
@@ -536,6 +840,8 @@ try {
 S.chosen = S.chosen.filter((i) => Number.isInteger(i) && BODIES[i] && (S.pluto || i !== 8));
 if (S.chosen.length < 2) S.chosen = [2, 3];
 S.speed = clamp(S.speed | 0, 0, SPEEDS.length - 1);
+if (S.mode !== 'sky') S.mode = 'orbit';
+if (![1e4, 1e5, 1e6, 2e6].includes(S.deepYears)) S.deepYears = 2e6;
 let saveTimer = 0;
 function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 200); }
 
@@ -549,11 +855,15 @@ function glideTo(target, pause){
   glide = { from: jd, to: target, t0: performance.now(), dur: clamp(500 + Math.log10(1 + span) * 330, 500, 1900) };
   if (pause) setPlaying(false);
 }
-const fmtDate = (j, withTime) => {
-  const d = new Date(msFromJd(j));
-  const s = d.toLocaleDateString(undefined, { weekday: withTime ? 'short' : undefined, day: 'numeric', month: 'short', year: 'numeric' });
-  return withTime ? s + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : s;
-};
+// Dates are written out by hand: the browser's own calendar stops short of the Bronze Age and the far future,
+// and historians' dates before 1582 are in the Julian calendar.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtYear = (y) => y <= 0 ? (1 - y) + ' BC' : y < 1000 ? 'AD ' + y : String(y);
+const fmtCal = (j) => { const c = calFromJd(j); return c.day + ' ' + MONTHS[c.month - 1] + ' ' + fmtYear(c.year); };
+// Shift from UT to the day people would call it: the watcher's own longitude in the sky view, this device's time zone for modern dates.
+const isModern = (j) => j > 2415020 && j < JD_TAB_HI;
+const dispShift = (j) => S.mode === 'sky' ? S.lon / 360 : isModern(j) ? -new Date().getTimezoneOffset() / 1440 : 0;
+const fmtDate = (j) => j > JD_TAB_HI ? 'Year ' + Math.round(2000 + (j - J2000) / 365.2425).toLocaleString() : fmtCal(j + dispShift(j));
 function fmtGap(days){
   const a = Math.abs(days), past = days < 0;
   let s;
@@ -612,6 +922,9 @@ const prevEvent = () => { for (let k = events.length - 1; k >= 0; k--) if (event
 
 /* ---------- describing an alignment ---------- */
 const fmtAngle = (a) => a < 10 ? a.toFixed(1) + '°' : Math.round(a) + '°';
+// The number on show. Line-ups are found by direction around the ecliptic, where any two planets always reach 0,
+// so for a pair the readout gives the true angle between them instead, tilt of the orbits included.
+const shownSpan = (c, j, list) => list.length === 2 ? trueSpanAt(c, j, list) : spanAt(c, j, list);
 function describe(j){
   const c = cfg(), list = members(c);
   const ang = anglesAt(c, j, list);
@@ -633,7 +946,10 @@ function circMean(a){ let x = 0, y = 0; a.forEach((v) => { x += Math.cos(v * DEG
 /* ---------- canvas & view ---------- */
 const cv = $('#stage'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, fit = 1;
-const view = { zoom: 1, px: 0, py: 0 };
+// the orbit view and the sky map each keep their own zoom and pan
+const views = { orbit: { zoom: 1, px: 0, py: 0 }, sky: { zoom: 1, px: 0, py: 0 } };
+let view = views[S.mode];
+const zoomLim = () => S.mode === 'sky' ? [.6, 400] : [.3, 60];
 let stars = null;
 function layout(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -642,11 +958,12 @@ function layout(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const hidden = document.body.classList.contains('ui-hidden');
   const top = hidden ? 10 : $('.brand').getBoundingClientRect().bottom + 6;
-  const bot = hidden ? H - 10 : $('#stack').getBoundingClientRect().top - (S.view === 'earth' && S.sky ? 62 : 8);
+  const bot = hidden ? H - 10 : $('#stack').getBoundingClientRect().top - (S.mode === 'orbit' && S.view === 'earth' && S.sky ? 62 : 8);
   const sheetW = W >= 760 && $('#sheet').classList.contains('open') ? 390 : 0;
   cx = (W - sheetW) / 2; cy = (top + bot) / 2;
   const R = Math.max(60, Math.min((W - sheetW) / 2 - 14, (bot - top) / 2));
   fit = R / outerReach();
+  skyR = Math.max(50, R - 16);
   makeStars();
 }
 // How far out the view has to reach: the outermost tracked (or shown) planet.
@@ -700,6 +1017,7 @@ let flash = 0, flashAng = 0;
 function draw(){
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#06060f'; ctx.fillRect(0, 0, W, H);
+  if (S.mode === 'sky'){ drawSkyMap(); return; }
   if (S.stars > 0 && stars){ ctx.globalAlpha = S.stars; ctx.drawImage(stars, 0, 0, W, H); ctx.globalAlpha = 1; }
 
   const list = shownBodies(), sc = scale();
@@ -906,6 +1224,489 @@ function drawSky(){
   ctx.restore();
 }
 
+/* ---------- the sky map: stars, Sun, Moon and planets for someone standing on Earth ---------- */
+// A dome seen from below: straight up in the middle, the horizon round the rim, north at the top and
+// east on the left (the way a paper star chart is held overhead).
+const SUN = -1, MOON = -2, SHADOW = -3;
+const STARS = [], CON_LINES = [], CON_NAMES = [];
+(function(){
+  const e = 23.4392911 * DEG, ce = Math.cos(e), se = Math.sin(e);
+  // equator of 2000 -> ecliptic of 2000, as a unit vector
+  const ecl = (ra, de) => { ra *= DEG; de *= DEG; const x = Math.cos(de) * Math.cos(ra), y = Math.cos(de) * Math.sin(ra), z = Math.sin(de); return [x, y * ce + z * se, -y * se + z * ce]; };
+  const tint = (bv) => bv < 0 ? '188,208,255' : bv < .3 ? '223,230,255' : bv < .6 ? '255,246,234' : bv < 1 ? '255,226,176' : '255,197,144';
+  for (let k = 0; k < STAR_DATA.length; k += 4) STARS.push({ v: ecl(STAR_DATA[k] / 100, STAR_DATA[k + 1] / 100), mag: STAR_DATA[k + 2] / 10, rgb: tint(STAR_DATA[k + 3] / 10) });
+  STAR_NAMES.forEach(([i, name]) => { STARS[i].name = name; });
+  const zodiac = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpius', 'Sagittarius', 'Capricornus', 'Aquarius', 'Pisces'];
+  CONSTELLATIONS.forEach(([name, rank, ra, de, lines]) => {
+    lines.forEach((l) => { const pts = []; for (let k = 0; k < l.length; k += 2) pts.push(ecl(l[k] / 10, l[k + 1] / 10)); CON_LINES.push(pts); });
+    CON_NAMES.push({ name: name.toUpperCase(), v: ecl(ra, de), main: rank === 1 || zodiac.includes(name) });
+  });
+})();
+const PLACES = [['jerusalem', 'Jerusalem', 31.78, 35.22], ['babylon', 'Babylon', 32.54, 44.42], ['greenwich', 'Greenwich', 51.48, 0]];
+const SKY_SIZE = [2.4, 4.2, 0, 3, 3.8, 3.1, 1.7, 1.5, 1.1];   // how big each planet is drawn in the sky (a nod to how bright it is)
+
+// At a day a second or faster the sky would spin once a frame, so fast play (and jumps) show the same hour night after night.
+let todAnchor = 0;
+const fastSky = () => S.playing && SPEEDS[S.speed][0] >= 1 && !(dragging && dragging.moved);
+function skyJd(){
+  if (glide) return glide.to + Math.round(jd - glide.to);
+  if (fastSky()) return Math.round(jd - todAnchor) + todAnchor;
+  todAnchor = jd - Math.floor(jd);
+  return jd;
+}
+const shownJd = () => S.mode === 'sky' ? skyJd() : jd;
+// Local time by the Sun at the watcher's longitude (no time zones in 1207 BC).
+const localHours = (j) => (((j + .5 + S.lon / 360) % 1) + 1) % 1 * 24;
+const fmtClock = (h) => { const m = Math.round(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+function sunAlt(j){ return Math.asin(skyBody(skyFrame(j, S.lat, S.lon), SUN)[2]) / DEG; }
+// Jump within the local day: dawn and dusk are when the Sun is 9 degrees under the horizon (stars out, horizon still glowing).
+function goTimeOfDay(which){
+  const noon = Math.floor(jd + S.lon / 360 + .5) - S.lon / 360;
+  let t = noon;
+  if (which === 'midnight') t = noon + .5;
+  else if (which !== 'noon'){
+    const from = which === 'dawn' ? noon - .5 : noon, up = which === 'dawn';
+    t = from + (up ? .25 : .3);
+    for (let k = 0; k < 180; k++){
+      const a = from + k / 360, b = a + 1 / 360;
+      if ((sunAlt(a) + 9) * (sunAlt(b) + 9) <= 0 && (sunAlt(b) > sunAlt(a)) === up){ t = b; break; }
+    }
+  }
+  glide = null; setPlaying(false); setJd(t); startSearchIfOut();
+}
+function nudgeHours(h){ const j = shownJd(); glide = null; setPlaying(false); setJd(j + h / 24); startSearchIfOut(); }
+
+// What the sky view is pointing out: set by the Dates list. ids are bodies to ring (and measure when there are two),
+// star marks a spot among the stars (for something the app can't calculate, like a comet).
+let focus = null;
+let skyPos = new Map(), skyR = 100, skyNote = '';
+const bodyName = (i) => i === SUN ? 'Sun' : i === MOON ? 'Moon' : BODIES[i].name;
+const _a = [0, 0, 0, 0], _b = [0, 0, 0, 0];
+function drawSkyMap(){
+  const j = skyJd(), fr = skyFrame(j, S.lat, S.lon);
+  const sun = skyBody(fr, SUN, [0, 0, 0, 0]), moon = skyBody(fr, MOON, [0, 0, 0, 0]);
+  const vec = (i) => i === SUN ? sun : i === MOON ? moon : skyBody(fr, i, [0, 0, 0, 0]);
+  const planets = shownBodies().filter((i) => i !== EARTH).map((i) => [i, vec(i)]);
+
+  // keep the thing being pointed out in the middle
+  if (focus && focus.follow){
+    const m = [0, 0, 0];
+    (focus.ids || []).forEach((i) => { const v = vec(i); m[0] += v[0]; m[1] += v[1]; m[2] += v[2]; });
+    if (focus.star){ const v = matApply(fr.star, focus.star); m[0] += v[0]; m[1] += v[1]; m[2] += v[2]; }
+    const n = Math.hypot(m[0], m[1], m[2]) || 1; m[0] /= n; m[1] /= n; m[2] /= n;
+    if (m[2] > .02){
+      if (focus.fit && !glide){ view.zoom = clamp(1.5 * (1 + m[2]) / (focus.fov * DEG), 1, 400); focus.fit = false; }
+      const k = skyR * view.zoom / (1 + m[2]);
+      view.px = m[0] * k; view.py = m[1] * k;
+    } else if (!glide){ view.px = 0; view.py = 0; view.zoom = 1; }
+  }
+  const R = skyR * view.zoom, ox = cx + view.px, oy = cy + view.py;
+  const proj = (v) => { const k = R / (1 + v[2]); return [ox - v[0] * k, oy - v[1] * k, k]; };
+  const onScreen = (p, pad) => p[0] > -pad && p[0] < W + pad && p[1] > -pad && p[1] < H + pad;
+  const mono = getComputedStyle(document.body).getPropertyValue('--font-mono');
+
+  // the dome: night, twilight or (dimmed) day
+  const sAlt = Math.asin(sun[2]) / DEG, day = clamp((sAlt + 12) / 14, 0, 1);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(ox, oy, R, 0, 7); ctx.clip();
+  const mix = (a, b) => Math.round(a + (b - a) * day);
+  const bg = ctx.createRadialGradient(ox, oy, 0, ox, oy, R);
+  bg.addColorStop(0, 'rgb(' + mix(9, 20) + ',' + mix(10, 48) + ',' + mix(28, 96) + ')');
+  bg.addColorStop(1, 'rgb(' + mix(17, 36) + ',' + mix(17, 74) + ',' + mix(44, 128) + ')');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (sAlt > -18 && sAlt < 12){
+    // glow on the horizon where the Sun is rising or setting
+    const az = Math.atan2(sun[0], sun[1]), gx = ox - Math.sin(az) * R, gy = oy - Math.cos(az) * R, k = 1 - Math.abs(sAlt + 3) / 15;
+    const tw = ctx.createRadialGradient(gx, gy, 0, gx, gy, R * 1.1);
+    tw.addColorStop(0, 'rgba(255,170,110,' + (.5 * k).toFixed(3) + ')'); tw.addColorStop(.4, 'rgba(190,100,150,' + (.2 * k).toFixed(3) + ')'); tw.addColorStop(1, 'rgba(120,80,160,0)');
+    ctx.fillStyle = tw; ctx.fillRect(0, 0, W, H);
+  }
+  const dim = 1 - day * (S.daystars ? .72 : 1), zs = clamp(Math.pow(view.zoom, .3), 1, 2.6);
+  const farFuture = Math.abs(j - J2000) > 36525 * 100;   // the star patterns themselves come apart over 10,000 years or so
+
+  // the Sun's yearly path
+  if (S.ecl){
+    ctx.strokeStyle = 'rgba(255,217,138,.22)'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]); ctx.beginPath();
+    let pen = false;
+    for (let l = 0; l <= 360; l += 2){
+      _a[0] = Math.cos(l * DEG); _a[1] = Math.sin(l * DEG); _a[2] = 0; matApply(fr.date, _a, _b);
+      if (_b[2] < -.03){ pen = false; continue; }
+      const p = proj(_b); pen ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); pen = true;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // constellation figures
+  if (S.conLines && dim > .05 && !farFuture){
+    ctx.strokeStyle = 'rgba(170,165,235,' + (.26 * dim).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const line of CON_LINES){
+      let pen = false;
+      for (const v of line){
+        matApply(fr.star, v, _b);
+        if (_b[2] < -.03){ pen = false; continue; }
+        const p = proj(_b); pen ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); pen = true;
+      }
+    }
+    ctx.stroke();
+  }
+  // stars
+  if (dim > .02){
+    for (const s of STARS){
+      matApply(fr.star, s.v, _b);
+      if (_b[2] <= 0) continue;
+      const p = proj(_b);
+      if (!onScreen(p, 4)) continue;
+      const r = Math.max(.45, 2.6 - s.mag * .48) * zs, al = clamp(1.15 - s.mag * .2, .2, 1) * dim;
+      ctx.fillStyle = 'rgba(' + s.rgb + ',' + al.toFixed(3) + ')';
+      if (r < 1) ctx.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+      else { ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); }
+      if (s.mag < 1.2 && S.glow > 0){ ctx.fillStyle = 'rgba(' + s.rgb + ',' + (al * .12 * Math.min(1, S.glow)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], r * 3.2, 0, 7); ctx.fill(); }
+      if (S.starNames && s.name && !farFuture && s.mag < .2 + view.zoom * .5){
+        ctx.font = '400 9.5px ' + mono; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(205,200,235,' + (.6 * dim).toFixed(3) + ')';
+        ctx.fillText(s.name, p[0] + r + 4, p[1] + 3);
+      }
+    }
+  }
+  if (S.conNames && dim > .05 && !farFuture){
+    ctx.font = '400 9px ' + mono; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(160,155,215,' + (.5 * dim).toFixed(3) + ')';
+    for (const c of CON_NAMES){
+      if (!c.main && view.zoom < 1.7) continue;
+      matApply(fr.star, c.v, _b);
+      if (_b[2] < .06) continue;
+      const p = proj(_b);
+      if (onScreen(p, 0)) ctx.fillText(c.name, p[0], p[1]);
+    }
+  }
+  // a spot marked among the stars
+  if (focus && focus.star){
+    matApply(fr.star, focus.star, _b);
+    if (_b[2] > 0){
+      const p = proj(_b);
+      ctx.strokeStyle = 'rgba(255,217,138,.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = '700 10px ' + mono; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,217,138,.95)';
+      ctx.fillText(focus.starLabel, p[0], p[1] + 30);
+    }
+  }
+
+  // the Sun
+  const marked = new Set(focus && focus.ids || []);
+  const c = cfg(), tracked = new Set(members(c)), aligned = tracked.size >= 2 && describe(j).span <= S.within;
+  ctx.font = '400 11px ' + mono; ctx.textAlign = 'center';
+  skyPos = new Map();
+  let sunP = null, sunR = 0, sunTrue = 1;
+  if (sun[2] > -.02){
+    sunP = proj(sun); sunTrue = .2666 / sun[3] * DEG * sunP[2]; sunR = Math.max(6.5, sunTrue);
+    const g = ctx.createRadialGradient(sunP[0], sunP[1], 0, sunP[0], sunP[1], sunR * 5);
+    g.addColorStop(0, 'rgba(255,240,200,.9)'); g.addColorStop(.2, 'rgba(255,196,110,.42)'); g.addColorStop(1, 'rgba(255,150,80,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sunR * 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], sunR, 0, 7); ctx.fill();
+  }
+  // planets
+  planets.forEach(([i, v]) => {
+    if (v[2] <= 0) return;
+    const b = BODIES[i], p = proj(v), r = SKY_SIZE[i] * S.size * clamp(Math.pow(view.zoom, .15), 1, 1.6), on = S.chosen.includes(i), hot = marked.has(i);
+    skyPos.set(i, [p[0], p[1], r]);
+    if (!onScreen(p, 30)) return;
+    const al = 1 - day * .3;
+    if (S.glow > 0){
+      const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * (2.6 + 1.6 * S.glow));
+      g.addColorStop(0, rgba(b.color, .5 * Math.min(1, S.glow) * al)); g.addColorStop(1, rgba(b.color, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], r * (2.6 + 1.6 * S.glow), 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = rgba(b.color, al); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
+    if (on || hot){
+      ctx.strokeStyle = hot || (aligned && tracked.has(i)) ? 'rgba(255,217,138,.9)' : 'rgba(198,180,255,.7)';
+      ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(p[0], p[1], r + 5, 0, 7); ctx.stroke();
+    }
+    if (S.labels){
+      // the name goes under the planet, or over it when another planet sits close below
+      const crowd = planets.some(([o, w]) => { if (o === i || w[2] <= 0) return false; const q = proj(w); return q[1] > p[1] && Math.hypot(q[0] - p[0], q[1] - p[1]) < 40; });
+      ctx.font = '400 11px ' + mono; ctx.textAlign = 'center';
+      ctx.fillStyle = on || hot ? 'rgba(239,237,248,.95)' : 'rgba(190,186,215,.7)';
+      ctx.fillText(b.name, p[0], crowd ? p[1] - r - 9 : p[1] + r + 16);
+    }
+  });
+  // the Moon, with its phase; drawn over the Sun so an eclipse shows
+  let moonP = null;
+  if (moon[2] > -.02){
+    moonP = proj(moon);
+    const tr = Math.asin(.2725 / moon[3]) * moonP[2], elong = angBetween(moon, sun);
+    let r = Math.max(5.5, tr);
+    // near the Sun, keep the pair true to shape even when both are drawn larger than life
+    if (sunP && elong < 1.1){ const ex = sunR / sunTrue; r = tr * ex; moonP[0] = sunP[0] + (moonP[0] - sunP[0]) * ex; moonP[1] = sunP[1] + (moonP[1] - sunP[1]) * ex; }
+    // which way the Sun lies from the Moon on the map
+    const d = sun[0] * moon[0] + sun[1] * moon[1] + sun[2] * moon[2];
+    _a[0] = moon[0] + .01 * (sun[0] - d * moon[0]); _a[1] = moon[1] + .01 * (sun[1] - d * moon[1]); _a[2] = moon[2] + .01 * (sun[2] - d * moon[2]);
+    const q = proj(_a), th = Math.atan2(q[1] - proj(moon)[1], q[0] - proj(moon)[0]);
+    ctx.save(); ctx.translate(moonP[0], moonP[1]); ctx.rotate(th);
+    if (elong < 6){
+      ctx.fillStyle = elong < 1.1 ? '#07070f' : 'rgba(20,20,40,.55)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,220,240,.45)'; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(46,48,72,.95)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f1eee4'; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      ctx.ellipse(0, 0, Math.max(.01, r * Math.abs(Math.cos(elong * DEG))), r, 0, Math.PI / 2, -Math.PI / 2, elong < 90); ctx.fill();
+    }
+    ctx.restore();
+    // Earth's shadow crossing the full Moon
+    const sh = skyBody(fr, SHADOW, [0, 0, 0, 0]), off = angBetween(sh, moon);
+    if (off < 1.6){
+      const ex = r / tr, sp = proj(sh), ux = moonP[0] + (sp[0] - proj(moon)[0]) * ex, uy = moonP[1] + (sp[1] - proj(moon)[1]) * ex, um = moonP[2] * DEG * ex;
+      ctx.save(); ctx.beginPath(); ctx.arc(moonP[0], moonP[1], r, 0, 7); ctx.clip();
+      ctx.fillStyle = 'rgba(40,20,30,.35)'; ctx.beginPath(); ctx.arc(ux, uy, 1.25 * um, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(92,18,10,.86)'; ctx.beginPath(); ctx.arc(ux, uy, .72 * um, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    if (marked.has(MOON)){ ctx.strokeStyle = 'rgba(255,217,138,.9)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(moonP[0], moonP[1], r + 5, 0, 7); ctx.stroke(); }
+    if (S.labels && !(sunP && elong < 1.1)){ ctx.fillStyle = 'rgba(239,237,248,.85)'; ctx.fillText('Moon', moonP[0], moonP[1] + r + 16); }
+  }
+  if (sunP && S.labels){ ctx.fillStyle = 'rgba(255,236,200,.9)'; ctx.fillText('Sun', sunP[0], sunP[1] + sunR + 16); }
+  if (sunP && marked.has(SUN)){ ctx.strokeStyle = 'rgba(255,217,138,.9)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(sunP[0], sunP[1], Math.max(sunR, 6) + 6, 0, 7); ctx.stroke(); }
+  ctx.restore();
+
+  // the horizon and its compass points
+  ctx.strokeStyle = 'rgba(210,200,255,.3)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ox, oy, R, 0, 7); ctx.stroke();
+  ctx.font = '700 11px ' + mono; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(198,180,255,.85)';
+  [['N', 0, -1], ['E', -1, 0], ['S', 0, 1], ['W', 1, 0]].forEach(([t, dx, dy]) => ctx.fillText(t, ox + dx * (R + 11), oy + dy * (R + 11) + 4));
+
+  // caption: what is being pointed out, and anything tracked that has set
+  const parts = [];
+  if (focus && focus.ids && focus.ids.length === 2){
+    const [p, q] = focus.ids, s = angBetween(vec(p), vec(q)), near = s < 90 ? s : 180 - s;
+    const txt = s > 90 ? 'opposite each other, ' + fmtSep(near) + ' off the line' : fmtSep(s) + ' apart';
+    parts.push('<b>' + bodyName(p) + ' and ' + bodyName(q) + '</b> ' + txt);
+  } else if (focus && focus.label) parts.push('<b>' + focus.label + '</b>');
+  const want = new Set([...(focus && focus.ids || []), ...tracked]);
+  const down = [...want].filter((i) => vec(i)[2] <= 0).map(bodyName);
+  if (down.length) parts.push('below the horizon: ' + down.join(', '));
+  if (farFuture) parts.push('star patterns will have drifted apart by then');
+  const note = parts.join(' · ');
+  if (note !== skyNote){ skyNote = note; const el = $('#skyCap'); el.innerHTML = note; el.hidden = !note; layoutSoon(); }
+}
+const fmtSep = (s) => s < 1 ? (s * 60 < 10 ? (s * 60).toFixed(1) : Math.round(s * 60)) + '′' : s < 10 ? s.toFixed(1) + '°' : Math.round(s) + '°';
+let layoutTimer = 0;
+function layoutSoon(){ clearTimeout(layoutTimer); layoutTimer = setTimeout(layout, 0); }
+
+function setMode(m){
+  if (S.mode === 'sky' && m !== 'sky' && fastSky()) jd = skyJd();
+  S.mode = m; view = views[m]; save();
+  $('#btnSky').setAttribute('aria-pressed', m === 'sky');
+  if (m === 'sky'){
+    // when time is racing, watch the same evening hour each night
+    if (fastSky()) todAnchor = (((21 / 24 - .5 - S.lon / 360) % 1) + 1) % 1;
+  } else { skyNote = ''; $('#skyCap').hidden = true; }
+  $('#hint').textContent = m === 'sky' ? 'The sky overhead: north at the top, east on the left' : 'Tap a planet to track it, drag one to wind time';
+  buildSky(); layout(); renderReadout(true);
+}
+
+/* ---------- Sky pane ---------- */
+function buildSky(){
+  const pane = $('#pane-sky'); pane.innerHTML = '';
+  const h = (t) => { const e = document.createElement('h3'); e.textContent = t; pane.appendChild(e); };
+  const chips = () => { const r = document.createElement('div'); r.className = 'chips'; pane.appendChild(r); return r; };
+  const btn = (row, label, on, pressed) => { const b = document.createElement('button'); b.textContent = label; if (pressed != null) b.setAttribute('aria-pressed', pressed); b.addEventListener('click', on); row.appendChild(b); return b; };
+  h('View');
+  chipRow(chips(), [['orbit', 'Orbits from above'], ['sky', 'Sky from Earth']], S.mode, (v) => setMode(v));
+  h('Watching from');
+  const pr = chips();
+  PLACES.forEach(([id, name, lat, lon]) => btn(pr, name, () => setPlace(id, name, lat, lon), S.place === id));
+  if (S.place === '' && S.placeName) btn(pr, S.placeName, () => {}, true);
+  if (navigator.geolocation) btn(pr, 'My location', () => {
+    navigator.geolocation.getCurrentPosition((p) => setPlace('here', 'My location', p.coords.latitude, p.coords.longitude), () => { $('#skyWhere').textContent = 'Couldn’t get your location. Set the latitude and longitude below instead.'; }, { timeout: 10000 });
+  }, S.place === 'here');
+  PARAMS.filter((p) => p.tab === 'sky').forEach((p) => {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<label for="p-' + p.key + '">' + p.label + '</label><input type="range" id="p-' + p.key + '" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '"><output></output>';
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    inp.value = S[p.key]; out.textContent = p.fmt(S[p.key]);
+    inp.addEventListener('input', () => { S[p.key] = +inp.value; out.textContent = p.fmt(S[p.key]); S.place = ''; S.placeName = 'Custom spot'; save(); renderReadout(true); });
+    pane.appendChild(row);
+  });
+  const where = document.createElement('p'); where.className = 'small'; where.id = 'skyWhere'; pane.appendChild(where);
+  h('Time of day');
+  const tr = chips();
+  [['dawn', 'Dawn'], ['noon', 'Noon'], ['dusk', 'Dusk'], ['midnight', 'Midnight']].forEach(([k, label]) => btn(tr, label, () => { if (S.mode !== 'sky') setMode('sky'); goTimeOfDay(k); }));
+  btn(tr, '− 1 hour', () => nudgeHours(-1)); btn(tr, '+ 1 hour', () => nudgeHours(1));
+  h('Show');
+  const sr = chips();
+  TOGGLES.filter((t) => t.tab === 'sky').forEach((t) => { const b = btn(sr, t.label, () => { S[t.key] = !S[t.key]; save(); b.setAttribute('aria-pressed', S[t.key]); }, S[t.key]); });
+  const p = document.createElement('p'); p.className = 'small';
+  p.textContent = 'The dome is the whole sky over that spot: straight up in the middle, horizon round the edge. Pinch to zoom in (far enough and the Sun and Moon are true size), drag to look around, tap a planet to track it. The clock is local time by the Sun. At a day a second or faster the map holds the same hour each night. Keys: S sky, ↑ ↓ an hour.';
+  pane.appendChild(p);
+}
+function setPlace(id, name, lat, lon){
+  S.place = id; S.placeName = name; S.lat = Math.round(lat * 100) / 100; S.lon = Math.round(lon * 100) / 100;
+  save(); buildSky(); renderReadout(true);
+}
+
+/* ---------- Dates pane: moments in the Bible that people have tied to the sky ---------- */
+// when: [astronomical year, month, day, hour UT] in the Julian calendar. ids: bodies to ring in the sky view.
+// fov: how many degrees of sky to frame. track: planets to put in the line-up readout.
+const STORIES = [
+  { title: 'The star of Bethlehem', ref: 'Matthew 2',
+    lede: 'Matthew gives no date and nobody knows what the star was. Herod most likely died in 4 BC, so most candidates fall between 7 and 4 BC. A few scholars put his death in 1 BC, which opens up 3 and 2 BC. These are the real sky events people have put forward.',
+    events: [
+      { title: 'Jupiter meets Saturn, first pass', when: [-6, 5, 29, 1.5], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'before dawn', ids: [4, 5], track: [4, 5], within: 1.5, fov: 12,
+        note: 'Jupiter and Saturn pass each other three times in one year, in Pisces, about a degree apart each time. Kepler’s idea, from 1614. Rare, but never close enough to look like a single star.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'Jupiter meets Saturn, second pass', when: [-6, 10, 1, 21], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'late evening', ids: [4, 5], track: [4, 5], within: 1.5, fov: 12,
+        note: 'Around the start of October the pair is opposite the Sun: up all night and at its brightest.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'Jupiter meets Saturn, third pass', when: [-6, 12, 5, 16.5], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'evening', ids: [4, 5], track: [4, 5], within: 1.5, fov: 12,
+        note: 'The last pass, high in the south at nightfall in early December.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'Mars joins them', when: [-5, 2, 20, 16], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'dusk', track: [3, 4, 5], within: 8, fov: 30, label: 'Mars, Jupiter and Saturn gathered in the west',
+        note: 'Mars catches up with Jupiter and Saturn low in the evening west, all three within about 7°. Kepler thought a gathering like this was the sign.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'The Moon covers Jupiter', when: [-5, 4, 17, 10], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'midday', ids: [MOON, 4], fov: 30,
+        note: 'Michael Molnar’s reading (1999): Jupiter in Aries, the sign he ties to Judea, rising “in the east” just ahead of the Sun, with the thin Moon passing in front of it. It happened 13° from the Sun in daylight, so it was something astrologers worked out, not something anyone saw.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'The broom star', when: [-4, 3, 20, 2.3], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'before dawn', star: [305.25, -14.78], starLabel: 'COMET SEEN AROUND HERE', fov: 60, label: 'A comet was recorded in Capricornus',
+        note: 'Chinese court records describe a “broom star”, a comet, seen for over 70 days from March 5 BC in what we call Capricornus. Colin Humphreys’ pick. The ring shows roughly where; the comet itself can’t be calculated.', tags: ['Recorded in China', 'Link proposed'] },
+      { title: 'Herod’s eclipse', when: [-3, 3, 13, 0.75], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'night', ids: [MOON], fov: 6, label: 'The Moon in the edge of Earth’s shadow',
+        note: 'Josephus says the Moon was eclipsed shortly before Herod died. This partial eclipse is the usual match, and it is why the birth is usually placed before 4 BC.', tags: ['Real sky event', 'Dating anchor'] },
+      { title: 'Venus brushes Jupiter', when: [-2, 8, 12, 2.6], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'dawn', ids: [1, 4], track: [1, 4], within: 1, fov: 5,
+        note: 'Venus and Jupiter rise side by side in Leo before sunrise, about a tenth of a degree apart.', tags: ['Real sky event', 'Link proposed'] },
+      { title: 'Venus and Jupiter merge', when: [-1, 6, 17, 17.5], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'dusk', ids: [1, 4], track: [1, 4], within: 1, fov: 3,
+        note: 'At dusk in the west the two brightest planets close up until the eye can no longer split them: one dazzling star, in Leo. It only fits if Herod died in 1 BC, not 4 BC.', tags: ['Real sky event', 'Link proposed'] }
+    ] },
+  { title: 'The Sun stands still', ref: 'Joshua 10',
+    lede: 'Joshua, fighting at Gibeon, calls for the Sun and Moon to stop. (The raised arms are Moses, in Exodus 17: Israel beats Amalek for as long as his hands stay up, until sunset. No sky event is tied to that battle.)',
+    events: [
+      { title: 'Joshua’s eclipse', when: [-1206, 10, 30, 14.5], place: 'Gibeon', lat: 31.85, lon: 35.18, sky: 'late afternoon', ids: [MOON, SUN], fov: 4,
+        note: 'Humphreys and Waddington (2017) read the Hebrew as the Sun and Moon “ceasing to shine” and matched it to this ring eclipse, late in the afternoon over Canaan. If they are right it is the oldest eclipse with a date. The year leans on a debated chronology, and Earth’s spin that far back is only known to an hour or so, so the clock time and exact track are rough.', tags: ['Real eclipse', 'Link proposed'] }
+    ] },
+  { title: 'Other signs', ref: '',
+    lede: '',
+    events: [
+      { title: 'The Sun goes down at noon', when: [-762, 6, 15, 7.45], place: 'Samaria', lat: 32.28, lon: 35.2, sky: 'mid-morning', ids: [MOON, SUN], fov: 4,
+        note: '“I will make the Sun go down at noon” (Amos 8:9). Amos preached around the time of this eclipse, which Assyrian records pin to the day and which was close to total over northern Israel. It anchors the dates of the kings of that era, and some tie it to Jonah’s Nineveh too.', tags: ['Recorded in Assyria', 'Link proposed'] },
+      { title: 'Hezekiah’s shadow', sky: '2 Kings 20, Isaiah 38 · around 700 BC',
+        note: 'The shadow on the steps of Ahaz moves back ten steps. No eclipse or other sky event has been convincingly matched to it.', tags: ['No sky event known'] },
+      { title: 'The Moon turned to blood', when: [33, 4, 3, 16.25], place: 'Jerusalem', lat: 31.78, lon: 35.22, sky: 'moonrise', ids: [MOON], fov: 6, label: 'The Moon rising with a bite of Earth’s shadow',
+        note: 'Friday 3 April AD 33 is one of the two favoured dates for the crucifixion (the other is 7 April AD 30). That evening the full Moon rose over Jerusalem with part of it still in Earth’s shadow (Humphreys and Waddington, 1983). The three hours of darkness can’t be an eclipse of the Sun: Passover falls at full Moon.', tags: ['Real sky event', 'Link proposed'] }
+    ] }
+];
+function buildDates(){
+  const sel = $('#goMonth'); sel.innerHTML = MONTHS.map((m, k) => '<option value="' + (k + 1) + '">' + m + '</option>').join('');
+  const box = $('#dateGroups'); box.innerHTML = '';
+  STORIES.forEach((st) => {
+    const h = document.createElement('h3'); h.textContent = st.title + (st.ref ? ' · ' + st.ref : ''); box.appendChild(h);
+    if (st.lede){ const p = document.createElement('p'); p.className = 'lede'; p.textContent = st.lede; box.appendChild(p); }
+    const list = document.createElement('div'); list.className = 'dates'; box.appendChild(list);
+    st.events.forEach((ev) => {
+      const b = document.createElement(ev.when ? 'button' : 'div'); b.className = 'preset' + (ev.when ? '' : ' note');
+      if (ev.when) ev.jd = jdFromCal(ev.when[0], ev.when[1], ev.when[2] + ev.when[3] / 24);
+      const when = ev.when ? fmtCal(ev.jd + ev.lon / 360) + ' · ' + ev.place + ', ' + ev.sky : ev.sky;
+      b.innerHTML = '<b>' + ev.title + '</b><span class="when">' + when + '</span><span>' + ev.note + '</span><span>' + ev.tags.map((t, k) => '<i class="tag' + (k === 0 && /Real|Recorded/.test(t) ? ' real' : '') + '">' + t + '</i>').join('') + '</span>';
+      if (ev.when) b.addEventListener('click', () => goEvent(ev));
+      list.appendChild(b);
+    });
+  });
+}
+function goEvent(ev){
+  if (ev.track){ S.chosen = ev.track.slice(); S.view = 'earth'; S.line = false; S.within = ev.within; }
+  S.lat = ev.lat; S.lon = ev.lon; S.place = PLACES.some((p) => p[1] === ev.place) ? ev.place.toLowerCase() : ''; S.placeName = ev.place;
+  focus = { ids: ev.ids, label: ev.label, fov: ev.fov, follow: true, fit: true };
+  if (ev.star){
+    const e = 23.4392911 * DEG, ra = ev.star[0] * DEG, de = ev.star[1] * DEG, x = Math.cos(de) * Math.cos(ra), y = Math.cos(de) * Math.sin(ra), z = Math.sin(de);
+    focus.star = [x, y * Math.cos(e) + z * Math.sin(e), -y * Math.sin(e) + z * Math.cos(e)]; focus.starLabel = ev.starLabel;
+  }
+  views.sky.zoom = 1; views.sky.px = 0; views.sky.py = 0;
+  if (S.mode !== 'sky') setMode('sky'); else buildSky();
+  changed();
+  glideTo(ev.jd, true);
+  if (W < 760) closeSheet();
+}
+// the Go to a date row
+let goBC = false;
+$('#goEra').addEventListener('click', () => { goBC = !goBC; $('#goEra').textContent = goBC ? 'BC' : 'AD'; });
+function goToTyped(){
+  const y = Math.round(+$('#goYear').value), m = +$('#goMonth').value, d = clamp(Math.round(+$('#goDay').value) || 1, 1, 31);
+  if (!y || y < 1 || y > 3000){ $('#goNote').textContent = 'Type a year from 1 to 3000, and pick BC or AD.'; return; }
+  const t = jdFromCal(goBC ? 1 - y : y, m, d + (S.mode === 'sky' ? 21 / 24 : .5)) - (S.mode === 'sky' ? S.lon / 360 : 0);   // 9 in the evening for the sky map
+  $('#goNote').textContent = 'Any date from 3000 BC to 3000 AD.';
+  focus = null; glideTo(t, true);
+  if (W < 760) closeSheet();
+}
+$('#goBtn').addEventListener('click', goToTyped);
+['goYear', 'goDay'].forEach((id) => $('#' + id).addEventListener('keydown', (e) => { if (e.key === 'Enter') goToTyped(); }));
+
+/* ---------- the long search: the tightest line-ups over thousands to millions of years ---------- */
+const DEEP_SPANS = [[1e4, '10,000 years'], [1e5, '100,000 years'], [1e6, '1 million years'], [2e6, '2 million years']];
+const DEEP_KEEP = 8;
+let deep = { workers: [], parts: [], running: false, best: [], p: 0, from: 0, years: 0, timer: 0 };
+function deepStop(clear){
+  deep.workers.forEach((w) => w.terminate()); deep.workers = [];
+  clearTimeout(deep.timer); deep.running = false;
+  if (clear){ deep.best = []; deep.p = 0; deep.years = 0; }
+  renderDeep();
+}
+function deepMerge(){
+  const all = [].concat(...deep.parts.map((p) => p.best)).sort((a, b) => a.span - b.span);
+  deep.best = all.slice(0, DEEP_KEEP);
+  deep.p = deep.parts.reduce((s, p) => s + p.p, 0) / deep.parts.length;
+  if (deep.parts.every((p) => p.done)){ deep.running = false; deep.workers.forEach((w) => w.terminate()); deep.workers = []; }
+  renderDeep();
+}
+function deepStart(){
+  deepStop(true);
+  const c = cfg();
+  if (members(c).length < 2){ $('#deepStatus').textContent = 'Pick at least two planets first.'; return; }
+  const from = jd, days = Math.min(S.deepYears * 365.25, JD_MAX - from);
+  if (days < 365){ $('#deepStatus').textContent = 'Already at the far end of time here. Press Now and search again.'; return; }
+  deep.from = from; deep.years = days / 365.25; deep.running = true;
+  // one slice of the span per processor core, up to four
+  let n = S.deepYears <= 1e4 ? 1 : clamp(navigator.hardwareConcurrency || 2, 1, 4);
+  const src = $('#astro').textContent + ';onmessage=function(e){var d=e.data,best=[],g=deepGen(d.cfg,d.jd0,d.horizon,d.keep,best),last=0;for(;;){var r=g.next(),now=Date.now();if(r.done||now-last>150){last=now;postMessage({p:r.done?1:r.value,best:best,done:!!r.done});}if(r.done)break;}};';
+  let url = null;
+  try { url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); } catch (e) {}
+  deep.parts = [];
+  for (let k = 0; k < n; k++){
+    const part = { p: 0, best: [], done: false }, job = { cfg: c, jd0: from + days * k / n, horizon: days / n, keep: DEEP_KEEP };
+    deep.parts.push(part);
+    let w = null;
+    try { if (url) w = new Worker(url); } catch (e) {}
+    if (w){
+      w.onmessage = (m) => { part.p = m.data.p; part.best = m.data.best; part.done = m.data.done; deepMerge(); };
+      w.onerror = () => { part.done = true; deepMerge(); };
+      w.postMessage(job); deep.workers.push(w);
+    } else {
+      // no background workers here: run it in short slices on the page instead
+      const g = deepGen(job.cfg, job.jd0, job.horizon, job.keep, part.best);
+      const run = () => {
+        if (!deep.running || !deep.parts.includes(part)) return;
+        const until = performance.now() + 14;
+        while (performance.now() < until){ const r = g.next(); if (r.done){ part.done = true; part.p = 1; break; } part.p = r.value; }
+        deepMerge();
+        if (!part.done) deep.timer = setTimeout(run, 4);
+      };
+      deep.timer = setTimeout(run, 0);
+    }
+  }
+  if (url) setTimeout(() => URL.revokeObjectURL(url), 4000);
+  renderDeep();
+}
+let lastDeepRender = 0, deepRenderTimer = 0;
+function renderDeep(){
+  const now = performance.now();
+  if (deep.running && now - lastDeepRender < 300){ clearTimeout(deepRenderTimer); deepRenderTimer = setTimeout(renderDeep, 320); return; }
+  lastDeepRender = now;
+  chipRow($('#deepChips'), DEEP_SPANS, S.deepYears, (v) => { S.deepYears = v; save(); if (!deep.running) renderDeep(); else deepStart(); });
+  const label = DEEP_SPANS.find((d) => d[0] === S.deepYears)[1];
+  $('#btnDeep').textContent = deep.running ? 'Stop' : 'Search the next ' + label;
+  $('#deepBar').hidden = !deep.running; $('#deepBar').firstElementChild.style.width = (deep.p * 100).toFixed(1) + '%';
+  const st = $('#deepStatus'), ul = $('#deepList'); ul.innerHTML = '';
+  const yrs = Math.round(deep.years).toLocaleString();
+  if (deep.running) st.textContent = 'Searched ' + Math.round(deep.p * deep.years).toLocaleString() + ' of ' + yrs + ' years…' + (deep.best.length ? ' tightest so far ' + fmtFine(deep.best[0].span) : '');
+  else if (deep.best.length) st.textContent = 'Tightest in ' + yrs + ' years from ' + fmtDate(deep.from) + ': ' + fmtFine(deep.best[0].span) + '. Tap one to go there.';
+  else if (deep.years) st.textContent = 'Nothing found in ' + yrs + ' years.';
+  else st.textContent = '';
+  deep.best.forEach((e) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = '<b>' + fmtDate(e.jd) + '</b><span class="ago">' + fmtGap(e.jd - jd) + '</span><span class="what"><span class="span">' + fmtFine(e.span) + '</span> · ' + describe(e.jd).what + '</span>';
+    b.addEventListener('click', () => { focus = null; glideTo(e.jd, true); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+const fmtFine = (a) => a < .1 ? a.toFixed(3) + '°' : a < 10 ? a.toFixed(2) + '°' : a.toFixed(1) + '°';
+$('#btnDeep').addEventListener('click', () => deep.running ? deepStop() : deepStart());
+
 /* ---------- spirograph ---------- */
 let spiroSegs = [], spiroKey = '', spiroNext = null;
 function spiroPair(){ const m = S.chosen.slice().sort((a, b) => a - b); return m.length >= 2 ? [m[0], m[1]] : null; }
@@ -932,10 +1733,15 @@ function renderReadout(force){
   const now = performance.now();
   if (!force && now - lastReadout < 90) return;
   lastReadout = now;
-  const near = Math.abs(jd - nowJd()) < 1 / 1440 * 2;
-  $('#dateText').textContent = fmtDate(jd);
+  const near = Math.abs(jd - nowJd()) < 1 / 1440 * 2, sky = S.mode === 'sky', sj = shownJd();
+  $('#dateText').textContent = fmtDate(sj);
   const showTime = SPEEDS[S.speed][0] <= 1 || !S.playing;
   $('#btnNow').classList.toggle('away', !near);
+  // the clock: local time by the Sun in the sky view, this device's time for modern dates, UT for ancient ones
+  let clock = '';
+  if (sky) clock = fmtClock(localHours(sj)) + ' ' + (S.placeName || 'local').toUpperCase() + ' · ';
+  else if (showTime && jd < JD_TAB_HI) clock = fmtClock((((jd + .5 + dispShift(jd)) % 1) + 1) % 1 * 24) + (isModern(jd) ? '' : ' UT') + ' · ';
+  const model = jd > JD_TAB_HI ? ' · <b>CLOCKWORK MODEL</b>' : '';
   const c = cfg(), m = members(c);
   $('#who').innerHTML = m.map((i) => '<span><i style="background:' + BODIES[i].color + '"></i>' + BODIES[i].name + '</span>').join('');
   const ro = $('#readout');
@@ -943,19 +1749,18 @@ function renderReadout(force){
     $('#spanText').textContent = 'Pick two planets';
     $('#nextText').textContent = S.view === 'earth' ? 'From Earth, Earth itself doesn’t count' : 'Tap planets or open the planets list';
     ro.classList.remove('aligned');
-    $('#subText').textContent = '';
+    $('#subText').innerHTML = clock.replace(/ · $/, '') + model;
     return;
   }
-  const d = describe(jd), al = d.span <= S.within;
+  const d = describe(sj), al = d.span <= S.within, shown = shownSpan(c, sj, m);
   ro.classList.toggle('aligned', al);
   const word = S.line ? 'off one line' : (m.length === 2 ? 'apart' : 'spread');
-  $('#spanText').textContent = al ? 'Lined up · ' + fmtAngle(d.span) + ' ' + word : fmtAngle(d.span) + ' ' + word;
+  $('#spanText').textContent = al ? 'Lined up · ' + fmtAngle(shown) + ' ' + word : fmtAngle(shown) + ' ' + word;
   const nx = nextEvent();
   if (nx) $('#nextText').innerHTML = 'Next: <b>' + fmtDate(nx.jd) + '</b> · ' + fmtGap(nx.jd - jd);
   else $('#nextText').textContent = searchJob ? 'Looking ahead…' : 'None within ' + fmtAngle(S.within) + ' for 1,000 years';
   $('#btnNext').disabled = !nx; $('#btnPrev').disabled = !prevEvent();
-  const tm = showTime ? new Date(msFromJd(jd)).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ' · ' : '';
-  $('#subText').innerHTML = tm + (S.view === 'earth' ? 'FROM EARTH' : 'FROM THE SUN') + ' · WITHIN ' + fmtAngle(S.within) + (S.playing ? '' : ' · <b>PAUSED</b>');
+  $('#subText').innerHTML = clock + (sky ? '' : (S.view === 'earth' ? 'FROM EARTH' : 'FROM THE SUN') + ' · ') + 'WITHIN ' + fmtAngle(S.within) + model + (S.playing ? '' : ' · <b>PAUSED</b>');
   if ($('#pane-list').hidden === false && now - lastListRender > 1000) renderList();
 }
 let lastListRender = 0;
@@ -964,6 +1769,7 @@ function renderList(){
   $('#listStatus').textContent = searchNote || (S.view === 'earth' ? 'Seen from Earth' : 'Seen from the Sun') + ', within ' + fmtAngle(S.within) + '. Tap one to go there.';
   const ul = $('#eventList'); ul.innerHTML = '';
   let marked = false;
+  const lc = cfg(), lm = members(lc);
   const mark = () => { if (marked) return; marked = true; const li = document.createElement('li'); li.className = 'here'; li.textContent = '▸ ' + fmtDate(jd); ul.appendChild(li); };
   events.forEach((e) => {
     if (e.jd > jd) mark();
@@ -971,7 +1777,7 @@ function renderList(){
     if (e.jd < jd) li.className = 'past';
     const b = document.createElement('button');
     const d = describe(e.jd);
-    b.innerHTML = '<b>' + fmtDate(e.jd) + '</b><span class="ago">' + fmtGap(e.jd - jd) + '</span><span class="what"><span class="span">' + fmtAngle(e.span) + '</span> · ' + d.what + '</span>';
+    b.innerHTML = '<b>' + fmtDate(e.jd) + '</b><span class="ago">' + fmtGap(e.jd - jd) + '</span><span class="what"><span class="span">' + fmtAngle(shownSpan(lc, e.jd, lm)) + '</span> · ' + d.what + '</span>';
     b.addEventListener('click', () => { glideTo(e.jd, true); });
     li.appendChild(b); ul.appendChild(li);
   });
@@ -982,6 +1788,7 @@ $('#btnMore').addEventListener('click', () => { aheadCount += 10; startSearch();
 
 /* ---------- controls ---------- */
 function setPlaying(p){
+  if (!p && S.mode === 'sky' && fastSky() && !glide) jd = skyJd();   // stop on the hour the sky map was showing
   S.playing = p; save();
   $('#playIcon').innerHTML = p ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M7 4.5v15l12-7.5z"/>';
   $('#btnPlay').setAttribute('aria-label', p ? 'Pause' : 'Play');
@@ -996,23 +1803,22 @@ function setDir(d){ S.dir = d; $('#btnRev').setAttribute('aria-pressed', d < 0);
 $('#btnPlay').addEventListener('click', () => { setPlaying(!S.playing); unlockAudio(); dismissHint(); });
 $('#btnSpeed').addEventListener('click', () => setSpeed((S.speed + 1) % SPEEDS.length));
 $('#btnRev').addEventListener('click', () => { setDir(-S.dir); if (!S.playing) setPlaying(true); });
-$('#btnNow').addEventListener('click', () => { glideTo(nowJd()); });
+$('#btnNow').addEventListener('click', () => { focus = null; glideTo(nowJd()); });
 $('#btnNext').addEventListener('click', () => { const e = nextEvent(); if (e) glideTo(e.jd, true); });
 $('#btnPrev').addEventListener('click', () => { const e = prevEvent(); if (e) glideTo(e.jd, true); });
 $('#btnReadout').addEventListener('click', () => openSheet('list'));
 $('#dateIn').addEventListener('change', (ev) => {
   const v = ev.target.value; if (!v) return;
   const [y, mo, da] = v.split('-').map(Number);
-  const d = new Date(Date.UTC(2000, mo - 1, da, 12)); d.setUTCFullYear(y);
-  glideTo(jdFromMs(d.getTime()), true);
+  focus = null; glideTo(jdFromCal(y, mo, da + (S.mode === 'sky' ? 21 / 24 : .5)) - dispShift(jd), true);
 });
 $('#dateIn').addEventListener('focus', () => {
-  const d = new Date(msFromJd(jd)), y = d.getUTCFullYear();
-  if (y >= 1000 && y <= 2999) $('#dateIn').value = String(y).padStart(4, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  const c = calFromJd(jd + dispShift(jd));
+  if (c.year >= 1 && c.year <= 3000) $('#dateIn').value = String(c.year).padStart(4, '0') + '-' + String(c.month).padStart(2, '0') + '-' + String(c.day).padStart(2, '0');
 });
 
 /* ---------- sheet ---------- */
-const TABS = ['track', 'list', 'look', 'sound'];
+const TABS = ['track', 'list', 'dates', 'sky', 'look', 'sound'];
 let tab = 'track';
 function openSheet(t){
   if (t) tab = t;
@@ -1020,13 +1826,14 @@ function openSheet(t){
   $('#sheet').classList.add('open');
   document.body.classList.add('sheet-open');
   $('#btnSheet').setAttribute('aria-expanded', 'true');
-  if (tab === 'list') renderList();
+  if (tab === 'list'){ renderList(); renderDeep(); }
   layout();
 }
 function closeSheet(){ $('#sheet').classList.remove('open'); document.body.classList.remove('sheet-open'); $('#btnSheet').setAttribute('aria-expanded', 'false'); layout(); }
 TABS.forEach((k) => $('#tab-' + k).addEventListener('click', () => openSheet(k)));
 $('#btnClose').addEventListener('click', closeSheet);
 $('#btnSheet').addEventListener('click', () => $('#sheet').classList.contains('open') ? closeSheet() : openSheet(tab === 'look' || tab === 'sound' ? 'track' : tab));
+$('#btnSky').addEventListener('click', () => setMode(S.mode === 'sky' ? 'orbit' : 'sky'));
 $('#btnLook').addEventListener('click', () => $('#sheet').classList.contains('open') && tab === 'look' ? closeSheet() : openSheet('look'));
 
 // Track pane
@@ -1070,6 +1877,7 @@ function applyPreset(p){
   S.preset = p.id; S.chosen = p.chosen.slice(); S.view = p.view; S.line = p.line; S.within = p.within;
   if (p.spiro != null){ S.spiro = p.spiro; buildLook(); }
   if (p.speed != null) setSpeed(p.speed);
+  focus = null;
   spiroReset(); changed(true);
 }
 function toggleBody(i){
@@ -1085,6 +1893,7 @@ function changedSoon(){ clearTimeout(changeTimer); changeTimer = setTimeout(() =
 function changed(keepPreset){
   const match = PRESETS.find((p) => p.chosen.join() === S.chosen.join() && p.view === S.view && p.line === S.line && p.within === S.within);
   S.preset = match ? match.id : '';
+  deepStop(true);
   save(); buildTrack(); layout(); startSearch(); renderReadout(true); syncVoices();
 }
 
@@ -1123,7 +1932,7 @@ function buildPane(which){
     rst.addEventListener('click', () => { const d = defaults(); [...PARAMS, ...CHOICES, ...TOGGLES].filter((x) => x.tab === 'look').forEach((x) => S[x.key] = d[x.key]); save(); buildPane('look'); onSetting('scale'); });
     a.append(clr, rst); pane.appendChild(a);
     const p = document.createElement('p'); p.className = 'small';
-    p.innerHTML = 'Evenly spaced keeps every planet in view; true to scale shows real distances and stretched orbits (the view fits the outermost planet you track). Keys: Space play, [ ] speed, B backwards, N now, , . previous and next alignment, ← → a day (Shift: a month), R fit, F fullscreen, H hide, C look.';
+    p.innerHTML = 'Evenly spaced keeps every planet in view; true to scale shows real distances and stretched orbits (the view fits the outermost planet you track). Keys: Space play, [ ] speed, B backwards, N now, , . previous and next alignment, ← → a day (Shift: a month), ↑ ↓ an hour, S sky map, R fit, F fullscreen, H hide, C look.';
     pane.appendChild(p);
   } else {
     const p = document.createElement('p'); p.className = 'small';
@@ -1147,6 +1956,7 @@ const pointers = new Map();
 let dragging = null, pinch = null;
 function hitBody(x, y){
   let best = -1, bd = 26;
+  if (S.mode === 'sky'){ skyPos.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd + p[2]){ bd = d; best = i; } }); return best; }
   shownBodies().forEach((i) => { const p = toScreen(...worldPos(i, jd)); const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd + BODIES[i].size * S.size * .5){ bd = d; best = i; } });
   return best;
 }
@@ -1161,7 +1971,7 @@ cv.addEventListener('pointerdown', (e) => {
   }
   const i = hitBody(e.clientX, e.clientY);
   dragging = { id: e.pointerId, body: i, x0: e.clientX, y0: e.clientY, px: view.px, py: view.py, moved: false, wasPlaying: S.playing };
-  if (i >= 0) glide = null;
+  if (i >= 0 && S.mode === 'orbit') glide = null;
 });
 cv.addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
@@ -1169,13 +1979,14 @@ cv.addEventListener('pointermove', (e) => {
   if (pinch && pointers.size >= 2){
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    zoomAt(pinch.mx, pinch.my, clamp(pinch.zoom * d / pinch.d, .3, 60), pinch);
+    zoomAt(pinch.mx, pinch.my, clamp(pinch.zoom * d / pinch.d, ...zoomLim()), pinch);
     view.px += mx - pinch.mx; view.py += my - pinch.my;
     return;
   }
   if (!dragging || dragging.id !== e.pointerId) return;
   if (!dragging.moved && Math.hypot(e.clientX - dragging.x0, e.clientY - dragging.y0) > 7){
     dragging.moved = true;
+    if (S.mode === 'sky') dragging.body = -1;   // in the sky map a drag always looks around
     if (dragging.body >= 0){ dragging.wasPlaying = S.playing; if (S.playing) setPlaying(false); }
   }
   if (!dragging.moved) return;
@@ -1191,6 +2002,7 @@ cv.addEventListener('pointermove', (e) => {
       spiroStep(before, jd);
     }
   } else {
+    if (focus) focus.follow = false;
     view.px = dragging.px + e.clientX - dragging.x0; view.py = dragging.py + e.clientY - dragging.y0;
   }
 });
@@ -1214,8 +2026,8 @@ function zoomAt(x, y, z, base){
   view.py = (base.py - (y - cy)) * k + (y - cy);
   view.zoom = z;
 }
-cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, clamp(view.zoom * Math.exp(-e.deltaY * .0015), .3, 60)); }, { passive: false });
-function resetView(){ view.zoom = 1; view.px = 0; view.py = 0; layout(); }
+cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, clamp(view.zoom * Math.exp(-e.deltaY * .0015), ...zoomLim())); }, { passive: false });
+function resetView(){ if (focus) focus.follow = false; view.zoom = 1; view.px = 0; view.py = 0; layout(); }
 $('#btnFit').addEventListener('click', resetView);
 
 /* ---------- dock ---------- */
@@ -1241,7 +2053,7 @@ let hintTimer = setTimeout(dismissHint, 9000);
 function dismissHint(){ clearTimeout(hintTimer); $('#hint').classList.add('gone'); }
 
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if ((e.target.tagName === 'INPUT' && e.target.type !== 'range') || e.target.tagName === 'SELECT') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
   if (k === ' '){ e.preventDefault(); setPlaying(!S.playing); unlockAudio(); }
@@ -1252,6 +2064,8 @@ addEventListener('keydown', (e) => {
   else if (k === '.' || k === '>'){ const ev = nextEvent(); if (ev) glideTo(ev.jd, true); }
   else if (k === ',' || k === '<'){ const ev = prevEvent(); if (ev) glideTo(ev.jd, true); }
   else if (k === 'ArrowRight' || k === 'ArrowLeft'){ if (e.target.type === 'range') return; e.preventDefault(); setPlaying(false); setJd(jd + (k === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 30.4375 : 1)); startSearchIfOut(); }
+  else if (k === 'ArrowUp' || k === 'ArrowDown'){ if (e.target.type === 'range') return; e.preventDefault(); nudgeHours(k === 'ArrowUp' ? 1 : -1); }
+  else if (k === 's' || k === 'S') setMode(S.mode === 'sky' ? 'orbit' : 'sky');
   else if (k === 'r' || k === 'R') resetView();
   else if (k === 'f' || k === 'F') toggleFull();
   else if (k === 'h' || k === 'H') setUiHidden(!document.body.classList.contains('ui-hidden'));
@@ -1385,7 +2199,8 @@ function frame(now){
 }
 
 /* ---------- start ---------- */
-buildTrack(); buildPane('look'); buildPane('sound');
+buildTrack(); buildPane('look'); buildPane('sound'); buildDates(); renderDeep();
+setMode(S.mode);
 setPlaying(S.playing); setDir(S.dir); setSound(S.sound);
 addEventListener('resize', layout);
 document.fonts && document.fonts.ready.then(layout);
