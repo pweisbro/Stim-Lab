@@ -28,6 +28,7 @@ const CORE = [
   './gossamer.html',
   './lab-tracker.html',
   './lab-tracker/stats.json',
+  './storm.html',
   './resonant-ink.webmanifest',
   './resonant-ink-apple-touch-icon.png',
   './resonant-ink-icon-192.png',

@@ -192,6 +192,16 @@ The sheet is a membrane that takes a moment to follow what rests on it. Each dip
 
 The data is baked into `lab-tracker/stats.json`, so the page works offline. `lab-tracker/build_stats.py` rebuilds it from the git history plus `lab-tracker/prompts.json`, which holds one entry per chat message (word and character counts, files attached, question or not; never the text). Run `python3 lab-tracker/build_stats.py` from the repo root. To refresh the prompt counts, ask Claude in the project to re-export them. Token numbers come from a model of each change's size (tool-call steps times the context each step re-sends, plus what was written); its constants are at the top of the script. The page's name comes from its `APPS` entry in `index.html`, so renaming it there renames the page.
 
+### Storm (placeholder name)
+
+`storm.html` is a night thunderstorm to play with. **Tap anywhere** to call a bolt down to your finger: a dim stepped leader feels its way down from the cloud deck, forking as it goes, then the return stroke lights the whole channel, the clouds and the hills. Touch near the ground and it strikes the ground (with a reflection in the wet grass); touch up in the clouds and it crawls sideways through them. **Hold** to keep re-striking down the same channel, the way a real flash flickers with several strokes, and drag to pull a new one along. Every finger gets its own bolt. The sky also strikes on its own, near and far, with cloud flashes in between.
+
+**Tilt** (the phone button, then the target to set level) steers the wind sideways, which slants the rain, drifts the clouds, leans the bolts and swells the wind sound; tilting toward you pulls the storm closer. On a computer the arrow keys do the same.
+
+All sound is synthesised in the browser, with no recordings: rain is filtered noise, wind is noise through two resonant bands swept by the gusts, and thunder is brown noise shaped into a clap and a roll of swells, with a torn-paper crack and a leader sizzle for close strikes. Thunder is **tuned**: each clap rings through resonant filters at a note of the chosen key and scale, so a storm plays a slow tune. Far strikes sound lower, softer and longer. Thunder arrives either quickly or **at the speed of sound** (about 3 seconds per kilometre, so a far strike can take half a minute).
+
+**Storms** has starters (Summer squall, Supercell, Heat lightning, Dry lightning, Soft rain, Gale). **Storm** sets how often it strikes, how far away, cloud flashes, branching, jaggedness, return strokes, rain, wind and gusts. **Look** sets the bolt's glow color, glow, thickness, flash, afterimage, cloud cover, rain visibility, wet-ground reflections and resolution. **Sound** sets volume, thunder key and scale, how tuned, pitch range, rumble length, crack, sizzle, rain and wind sound, echo, and when thunder arrives. Settings are kept on the device. Keys: Space strike, arrows wind and distance, C settings, T tilt, M sound, H hide the controls, F fullscreen, P frame rate. To add a setting, add one row to `PARAMS` near the top of the script. The name comes from its `APPS` entry in `index.html`, so renaming it there renames the page.
+
 ## Updating
 
 To update an app, replace its page with the new version. Pages refresh themselves the next time you open them online.
