@@ -19,7 +19,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&family=Gluten:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&family=Exo+2:ital,wght@1,800&family=Syncopate:wght@700&family=Major+Mono+Display&family=Gluten:wght@700&display=swap">
 <style>
 /* Layout: a quiet, native-feeling page (system type, graphite wall) holding one dark window per app.
    Each window runs a small live preview drawn in that app's own colors; the apps carry the personality. */
@@ -106,6 +106,9 @@ body{
 .label h2.t-track{font:600 19px/1.1 "Martian Mono",ui-monospace,Menlo,monospace;font-stretch:112.5%;letter-spacing:-.01em;color:#eafff6}
 .label h2.t-track::after{content:"";display:inline-block;width:.55em;height:.85em;margin-left:.15em;vertical-align:-.1em;background:#7cf0c8;box-shadow:0 0 10px #7cf0c8}
 .label h2.t-garden{font:700 25px/1.05 "Gluten","Chalkboard SE","Marker Felt",system-ui,sans-serif;letter-spacing:.01em;color:#ffe7dd;text-shadow:0 0 12px rgba(255,122,98,.4)}
+.label h2.t-storm{font:italic 800 25px/1.05 "Exo 2","Avenir Next",system-ui,sans-serif;letter-spacing:.02em;color:#eef0ff;text-shadow:0 0 14px rgba(170,150,255,.6)}
+.label h2.t-pend{font:700 16px/1.25 "Syncopate","Avenir Next",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f4f2fb;text-shadow:0 0 12px rgba(255,61,139,.55)}
+.label h2.t-chladni{font:400 23px/1.1 "Major Mono Display",ui-monospace,Menlo,monospace;letter-spacing:.02em;color:#f6efe2;text-shadow:0 0 12px rgba(242,201,138,.4)}
 .label h2.t-orrery{font:600 23px/1.1 "Fredoka","Avenir Next",system-ui,sans-serif;letter-spacing:.01em}
 
 .foot{margin-top:28px;font-size:14px;color:var(--muted)}
@@ -147,6 +150,9 @@ body{
         <li><a class="tile" href="gossamer.html"><div class="label"><h2>Spacetime</h2></div></a></li>
         <li><a class="tile" href="garden.html"><div class="label"><h2>Coral Garden</h2></div></a></li>
         <li><a class="tile" href="lab-tracker.html"><div class="label"><h2>Lab Tracker</h2></div></a></li>
+        <li><a class="tile" href="storm.html"><div class="label"><h2>Storm</h2></div></a></li>
+        <li><a class="tile" href="pendulum.html"><div class="label"><h2>Magnet Pendulum</h2></div></a></li>
+        <li><a class="tile" href="chladni.html"><div class="label"><h2>Chladni</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -344,6 +350,39 @@ const APPS = [
     accent: '#7cf0c8',
     titleClass: 't-track',
     art: 'tracker'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Storm',
+    href: 'storm.html',
+    blurb: 'A night thunderstorm. Tap to call lightning down to your finger, tilt to steer the wind, and hear thunder tuned to a key.',
+    ground: '#07080f',
+    accent: '#b9c4ff',
+    titleClass: 't-storm',
+    art: 'storm'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Magnet Pendulum',
+    href: 'pendulum.html',
+    blurb: 'A pendulum swinging over magnets, and a map of which magnet it lands on from every starting point. Move the magnets and tap to drop pendulums.',
+    ground: '#06070c',
+    accent: '#ff3d8b',
+    titleClass: 't-pend',
+    art: 'pendulum'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Chladni',
+    href: 'chladni.html',
+    blurb: 'Sand on a vibrating metal plate. Change the pitch, or sing to it, and the sand gathers into a different pattern at each resonance.',
+    ground: '#08080b',
+    accent: '#f2c98a',
+    titleClass: 't-chladni',
+    art: 'chladni'
   }
 ];
 
@@ -1493,6 +1532,45 @@ ARTS.gossamer = {
 // on a curved path with a wake behind it and a ripple where it lands.
 // Lab Tracker: a ranked readout of the apps, each bar in that app's own accent, slowly re-sorting
 // as the numbers tick, over a faint grid like an instrument panel.
+// Chladni plate: sand grains hop wherever the plate shakes and come to rest on its still lines. Every few
+// seconds the pitch steps to another resonance and the sand runs into the new pattern.
+ARTS.chladni = {
+  pats: [[1, 3, 1], [2, 4, -1], [1, 5, -1], [3, 5, 1], [2, 6, -1], [1, 4, 1], [3, 7, -1], [4, 6, 1]],
+  init(s, w, h){
+    const n = Math.round(Math.min(2600, w * h / 22));
+    if (!s.px || s.px.length !== n){ s.px = new Float32Array(n); s.py = new Float32Array(n); for (let i = 0; i < n; i++){ s.px[i] = Math.random(); s.py[i] = Math.random(); } }
+  },
+  amp(p, x, y){
+    const [a, b, sg] = p, P = Math.PI;
+    return Math.abs(Math.cos(a * P * x) * Math.cos(b * P * y) + sg * Math.cos(b * P * x) * Math.cos(a * P * y)) / 2;
+  },
+  frame(ctx, s, w, h, t, dt){
+    const pat = this.pats[Math.floor(t / 5.5) % this.pats.length];
+    const side = Math.min(w * .62, h * .86), x0 = (w - side) / 2, y0 = (h - side) / 2;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h / 2, side * .1, w / 2, h / 2, side * .75);
+    g.addColorStop(0, '#1b1d26'); g.addColorStop(1, '#101117');
+    ctx.fillStyle = g; ctx.fillRect(x0, y0, side, side);
+    ctx.strokeStyle = 'rgba(255,240,215,.12)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1);
+    const u = (t % 5.5) / 5.5, kick = u < .08 ? 1 : 0, step = Math.min(.05, dt || .016);
+    for (let i = 0; i < s.px.length; i++){
+      let x = s.px[i], y = s.py[i];
+      const a = this.amp(pat, x, y) * (1 + kick * 2);
+      if (a > .09){
+        const L = 1.1 * Math.sqrt(a - .08) * step, th = Math.random() * 6.283;
+        x += Math.cos(th) * L; y += Math.sin(th) * L;
+        x = x < 0 ? -x : x > 1 ? 2 - x : x; y = y < 0 ? -y : y > 1 ? 2 - y : y;
+      }
+      s.px[i] = x; s.py[i] = y;
+    }
+    ctx.fillStyle = 'rgba(242,214,160,.9)';
+    const d = Math.max(1, side / 190);
+    for (let i = 0; i < s.px.length; i++) ctx.fillRect(x0 + s.px[i] * side - d / 2, y0 + s.py[i] * side - d / 2, d, d);
+    ctx.fillStyle = 'rgba(242,201,138,.7)'; ctx.beginPath(); ctx.arc(w / 2, h / 2, 2.2, 0, 7); ctx.fill();
+  }
+};
+
 ARTS.tracker = {
   init(s){
     s.bars = APPS.filter((a) => a.href !== 'lab-tracker.html').slice(0, 9).map((a, i) => ({ c: a.accent || '#7cf0c8', v: .3 + .7 * Math.abs(Math.sin(i * 7.31)), y: i }));
@@ -1599,6 +1677,74 @@ ARTS.garden = {
   }
 };
 
+// Magnet Pendulum: the basin map of three magnets, worked out a few rows per frame at low resolution
+// (the same pendulum rule as the app), then a glowing bob dropped from random spots swinging to rest.
+ARTS.pendulum = {
+  C: ['#ff3d8b', '#2fd4ff', '#b6ff3b'],
+  M: [0, 1, 2].map((i) => [Math.cos(-Math.PI / 2 + i * 2.0944), Math.sin(-Math.PI / 2 + i * 2.0944)]),
+  acc(p, v, a){
+    a[0] = -.5 * p[0] - .2 * v[0]; a[1] = -.5 * p[1] - .2 * v[1];
+    for (const m of this.M){ const dx = m[0] - p[0], dy = m[1] - p[1], q = dx * dx + dy * dy + .0625, f = 1 / (q * Math.sqrt(q)); a[0] += f * dx; a[1] += f * dy; }
+  },
+  land(p, v, a, maxN){
+    for (let n = 0; n < maxN; n++){
+      this.acc(p, v, a); v[0] += a[0] * .02; v[1] += a[1] * .02; p[0] += v[0] * .02; p[1] += v[1] * .02;
+      if (v[0] * v[0] + v[1] * v[1] < .12) for (let k = 0; k < 3; k++){ const m = this.M[k]; if ((m[0] - p[0]) ** 2 + (m[1] - p[1]) ** 2 < .04) return [k, n]; }
+    }
+    return [-1, maxN];
+  },
+  init(s, w, h){
+    s.gw = Math.max(40, Math.round(w / 3)); s.gh = Math.max(30, Math.round(h / 3)); s.row = 0;
+    s.k = 3.2 / Math.min(w, h);
+    s.img = document.createElement('canvas'); s.img.width = s.gw; s.img.height = s.gh;
+    s.ix = s.img.getContext('2d'); s.data = s.ix.createImageData(s.gw, s.gh);
+    s.bob = null;
+  },
+  frame(ctx, s, w, h, t){
+    const rgb = this.C.map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+    const W = (x, y) => [(x - w / 2) * s.k, (y - h / 2) * s.k];
+    const S = (p) => [w / 2 + p[0] / s.k, h / 2 + p[1] / s.k];
+    // a few rows of the map per frame
+    for (let r = 0; r < 3 && s.row < s.gh; r++, s.row++){
+      for (let x = 0; x < s.gw; x++){
+        const [k, n] = this.land(W((x + .5) * w / s.gw, (s.row + .5) * h / s.gh), [0, 0], [0, 0], 1500);
+        const c = k < 0 ? [40, 40, 50] : rgb[k], b = .2 + .8 * Math.exp(-n * .02 / 5), o = (s.row * s.gw + x) * 4;
+        s.data.data[o] = c[0] * b; s.data.data[o + 1] = c[1] * b; s.data.data[o + 2] = c[2] * b; s.data.data[o + 3] = 255;
+      }
+    }
+    s.ix.putImageData(s.data, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .85;
+    ctx.drawImage(s.img, 0, 0, s.gw, s.row, 0, 0, w, s.row * h / s.gh);
+    ctx.globalAlpha = 1;
+    // a live bob: dropped somewhere, swung to rest, then dropped again
+    if (!s.bob || (s.bob.done && t - s.bob.done > 1.4)){
+      const p = W(w * (.1 + .8 * Math.random()), h * (.1 + .8 * Math.random()));
+      s.bob = { p, v: [0, 0], a: [0, 0], trail: [], done: 0, k: -1 };
+    }
+    const b = s.bob;
+    if (!b.done) for (let i = 0; i < 4; i++){
+      this.acc(b.p, b.v, b.a); b.v[0] += b.a[0] * .02; b.v[1] += b.a[1] * .02; b.p[0] += b.v[0] * .02; b.p[1] += b.v[1] * .02;
+      b.trail.push(b.p.slice()); if (b.trail.length > 150) b.trail.shift();
+      if (b.v[0] ** 2 + b.v[1] ** 2 < .12) this.M.forEach((m, k) => { if (!b.done && (m[0] - b.p[0]) ** 2 + (m[1] - b.p[1]) ** 2 < .04){ b.done = t; b.k = k; } });
+    }
+    const col = b.k >= 0 ? this.C[b.k] : '#ffffff', fade = b.done ? Math.max(0, 1 - (t - b.done) / 1.4) : 1;
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [lw, a] of [[5, .15], [1.5, .9]]){
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a * fade;
+      ctx.beginPath(); b.trail.forEach((q, i) => { const p = S(q); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+    }
+    const bp = S(b.p), g = ctx.createRadialGradient(bp[0], bp[1], 0, bp[0], bp[1], 10);
+    g.addColorStop(0, '#fff'); g.addColorStop(.3, col); g.addColorStop(1, rgba(col, 0));
+    ctx.globalAlpha = fade; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bp[0], bp[1], 10, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // the magnets
+    this.M.forEach((m) => { const p = S(m); ctx.fillStyle = '#0b0c14'; ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4; ctx.stroke(); });
+  }
+};
+
 ARTS.tide = {
   ports: [[.2, 5, '#ffb38a', 2.2], [.36, 9, '#9dffd6', 3.2], [.56, 16, '#9fc2ff', 3], [.8, 27, '#ffe6a3', 4.6]],
   init(s){ s.leg = -1; },
@@ -1629,6 +1775,80 @@ ARTS.tide = {
     ctx.lineCap = 'round';
     for (let i = 1; i <= 22; i++){ const v0 = Math.max(0, u - i * .012), v1 = Math.max(0, u - (i - 1) * .012), q0 = at(v0), q1 = at(v1); ctx.strokeStyle = 'rgba(255,255,255,' + (.6 * (1 - i / 22)) + ')'; ctx.lineWidth = 1.4 * (1 - i / 26); ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke(); }
     const q = at(u); blot(q[0], q[1], 7, '#ffd98a', .6); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q[0], q[1], 1.5, 0, 7); ctx.fill();
+  }
+};
+
+// Storm: a dark cloud deck over two ridges, slanted rain, and every few seconds a forked bolt that lights the clouds.
+ARTS.storm = {
+  init(s, w, h){
+    s.drops = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random()]);
+    s.next = 1 + Math.random() * 2; s.bolt = null;
+    s.blobs = Array.from({ length: 9 }, (_, i) => [i / 8 + Math.random() * .08, .08 + Math.random() * .14, .12 + Math.random() * .1]);
+  },
+  grow(x, y, tx, ty, gen, out){
+    let a = Math.atan2(ty - y, tx - x);
+    for (let n = 0; n < 60; n++){
+      const want = Math.atan2(ty - y, tx - x), dist = Math.hypot(tx - x, ty - y);
+      if (dist < 6){ out.push([x, y, tx, ty, gen]); return; }
+      let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+      a += d * .5 + (Math.random() - .5) * 1.3;
+      const l = 4 + Math.random() * 6, nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l;
+      out.push([x, y, nx, ny, gen]); x = nx; y = ny;
+      if (gen < 2 && Math.random() < .09) { const b = a + (Math.random() < .5 ? -1 : 1) * (.4 + Math.random() * .5); this.grow(x, y, x + Math.cos(b) * dist * .35, y + Math.sin(b) * dist * .35, gen + 1, out); }
+    }
+  },
+  frame(ctx, s, w, h, t, dt){
+    dt = dt || 1 / 60;
+    s.next -= dt;
+    if (s.next <= 0){
+      const x = w * (.2 + Math.random() * .6), segs = [];
+      this.grow(x + (Math.random() - .5) * w * .1, h * .3, x, h * .8, 0, segs);
+      s.bolt = { segs, age: 0, x }; s.next = 1.6 + Math.random() * 2.4;
+    }
+    let k = 0;
+    if (s.bolt){
+      s.bolt.age += dt; const a = s.bolt.age;
+      k = Math.exp(-a / .08) + (a > .12 ? .8 * Math.exp(-(a - .12) / .07) : 0) + (a > .24 ? .6 * Math.exp(-(a - .24) / .07) : 0);
+      if (a > 1.2) s.bolt = null;
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#08091a'); g.addColorStop(.7, '#1b1b32'); g.addColorStop(1, '#141322');
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    if (k > .01){ ctx.fillStyle = 'rgba(120,110,190,' + Math.min(.4, k * .3).toFixed(3) + ')'; ctx.fillRect(0, 0, w, h); }
+    // clouds, drifting
+    for (const [bx, by, br] of s.blobs){
+      const x = ((bx + t * .006) % 1.2 - .1) * w, y = by * h, r = br * w;
+      const cg = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const lit = s.bolt ? Math.max(0, 1 - Math.abs(x - s.bolt.x) / (w * .4)) * k : 0;
+      cg.addColorStop(0, 'rgba(' + (60 + 150 * lit | 0) + ',' + (58 + 140 * lit | 0) + ',' + (92 + 150 * lit | 0) + ',.9)'); cg.addColorStop(1, 'rgba(40,40,66,0)');
+      ctx.fillStyle = cg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    if (s.bolt && k > .01){
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const [lw, col] of [[10, 'rgba(150,120,255,' + (.12 * k) + ')'], [4, 'rgba(180,160,255,' + (.35 * k) + ')'], [1.4, 'rgba(255,255,255,' + Math.min(1, k) + ')']]){
+        ctx.beginPath();
+        for (const q of s.bolt.segs){ if (q[4] && k < .5 && lw < 2) continue; ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); }
+        ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // ridges
+    const ridge = (base, amp, col, ph) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 6) ctx.lineTo(x, h * (base - amp * Math.sin(x / w * 4 + ph) - amp * .5 * Math.sin(x / w * 11 + ph * 2)));
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    };
+    ridge(.8, .03, k > .05 ? 'rgb(' + (16 + 40 * k | 0) + ',' + (17 + 38 * k | 0) + ',' + (29 + 60 * k | 0) + ')' : '#10111d', 1.2);
+    ridge(.9, .03, '#06070c', 4.4);
+    // rain
+    ctx.strokeStyle = 'rgba(180,190,240,' + (.22 + k * .3).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const d of s.drops){
+      d[1] += dt * (.9 + d[2] * .8); if (d[1] > 1.05){ d[1] = -.05; d[0] = Math.random() * 1.2 - .1; }
+      d[0] += dt * .12;  if (d[0] > 1.1) d[0] -= 1.2;
+      const x = d[0] * w, y = d[1] * h, l = 7 + d[2] * 8;
+      ctx.moveTo(x, y); ctx.lineTo(x - l * .2, y - l);
+    }
+    ctx.stroke();
   }
 };
 

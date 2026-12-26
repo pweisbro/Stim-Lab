@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06070c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Magnet Pendulum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: the basin map fills the screen. A floating pill dock and a glass control sheet sit over it
+   (rising above the dock on phones, docked right on wide screens), like Mirrorfold's.
+   The page's name comes from the launcher (index.html APPS entry for pendulum.html), so renaming it
+   there renames it here too. */
+:root{
+  color-scheme: dark;
+  --void:#06070c;
+  --glass:rgba(12,13,22,.74);
+  --line:rgba(228,232,255,.11);
+  --track:rgba(228,232,255,.16);
+  --text:#eef0f8;
+  --muted:#979cb4;
+  --accent:#ff5fa2;
+  --accent-ink:#1c0410;
+  --font-display:'Syncopate','Avenir Next',system-ui,sans-serif;
+  --font-body:'Instrument Sans',-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+}
+html{box-sizing:border-box;height:100%;overflow:hidden;background:var(--void)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  height:100%;overflow:hidden;margin:0;
+  background:var(--void);color:var(--text);
+  font-family:var(--font-body);font-size:14px;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;overscroll-behavior:none;
+}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+#map,#over{position:fixed;inset:0;width:100%;height:100%;display:block}
+#over{touch-action:none;cursor:crosshair}
+.progress{position:fixed;z-index:4;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,transparent,var(--accent));
+  box-shadow:0 0 8px var(--accent);opacity:0;transition:opacity .4s}
+.progress.on{opacity:.8}
+
+.brand{
+  position:fixed;z-index:5;pointer-events:none;
+  top:calc(14px + env(safe-area-inset-top, 0px));
+  left:calc(16px + env(safe-area-inset-left, 0px));
+  text-shadow:0 1px 12px rgba(0,0,0,.8);
+  transition:opacity .4s;
+}
+.brand h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.14em;line-height:1.1;text-transform:uppercase}
+.brand p{margin:6px 0 0;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+.hint{
+  position:fixed;z-index:5;left:50%;transform:translateX(-50%);
+  bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+  max-width:calc(100vw - 32px);width:max-content;
+  padding:8px 14px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-size:.82rem;text-align:center;pointer-events:none;
+  transition:opacity .6s;
+}
+.hint.gone{opacity:0}
+.toast{
+  position:fixed;z-index:9;left:50%;transform:translateX(-50%);
+  top:calc(16px + env(safe-area-inset-top, 0px));
+  max-width:calc(100vw - 32px);padding:8px 14px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-size:.82rem;pointer-events:none;opacity:0;transition:opacity .3s;
+}
+.toast.on{opacity:1}
+
+.dock{
+  position:fixed;z-index:6;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom, 0px));
+  display:flex;gap:2px;padding:5px;
+  background:var(--glass);border:1px solid var(--line);border-radius:999px;
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  transition:opacity .4s,left .3s;
+}
+.dock button,.dock .home{
+  width:44px;height:44px;border:0;border-radius:999px;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--text);
+}
+.dock button:hover,.dock .home:hover{background:rgba(255,255,255,.07)}
+/* back to The Lab homepage (a home-screen web app has no back button) */
+.dock .home{text-decoration:none}
+.dock .sep{width:1px;margin:10px 3px;background:var(--line)}
+@media (max-width:400px){ .dock button,.dock .home{width:39px} }
+.dock button[aria-pressed="true"]{color:var(--accent)}
+.dock svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dock .nofs{display:none}
+body.bare .dock,body.bare .brand,body.bare .hint{opacity:0;pointer-events:none}
+body.bare .dock *{pointer-events:none}
+.wake{position:fixed;z-index:6;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(10,11,18,.35);color:var(--muted);
+  display:none;place-items:center;cursor:pointer;opacity:.45}
+.wake svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.bare .wake{display:grid}
+
+/* ---------- control sheet ---------- */
+.panel{
+  position:fixed;z-index:7;
+  left:max(8px, env(safe-area-inset-left, 0px));right:max(8px, env(safe-area-inset-right, 0px));
+  bottom:calc(70px + env(safe-area-inset-bottom, 0px));
+  max-height:min(56vh, 560px);max-height:min(56dvh, 560px);
+  display:flex;flex-direction:column;
+  background:var(--glass);border:1px solid var(--line);border-radius:20px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  transform:translateY(calc(100% + 90px));transition:transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.panel.open{transform:none}
+@media (min-width:760px) and (min-height:560px){
+  .panel{
+    left:auto;width:360px;max-height:none;
+    top:calc(12px + env(safe-area-inset-top, 0px));bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+    right:calc(12px + env(safe-area-inset-right, 0px));
+    transform:translateX(calc(100% + 30px));
+  }
+  body.panel-open .dock{left:calc(50% - 186px)}
+  body.panel-open .hint{left:calc(50% - 186px)}
+}
+.tabs{display:flex;gap:2px;padding:6px;flex:none;border-bottom:1px solid var(--line)}
+.tabs button{
+  flex:1 1 0;border:0;background:transparent;border-radius:10px;padding:8px 4px;cursor:pointer;
+  font-size:.8rem;font-weight:600;letter-spacing:.02em;color:var(--muted);white-space:nowrap;
+}
+.tabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:var(--text)}
+.body{overflow-y:auto;padding:6px 14px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1;min-height:0}
+.page{display:none}
+.page.on{display:block}
+.page h3{margin:16px 0 6px;font-size:.7rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.page h3:first-child{margin-top:8px}
+.note{margin:6px 0 10px;color:var(--muted);font-size:.8rem;line-height:1.4;-webkit-user-select:text;user-select:text}
+
+.row{padding:7px 0 4px}
+.row .top{display:flex;align-items:center;gap:6px;min-height:22px}
+.row .name{flex:1;font-size:.86rem}
+.row .val{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem}
+.row .reset{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 2px;width:22px;height:22px;border-radius:6px;visibility:hidden}
+.row.changed .reset{visibility:visible}
+.row .reset svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;
+  --fill:50%;
+}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;border:0;background:var(--text);box-shadow:0 0 0 4px rgba(0,0,0,.28)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:0;background:var(--text)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.chip{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:7px 12px;cursor:pointer;
+  font-size:.8rem;
+}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 2px}
+.swatch{border:1px solid var(--line);border-radius:10px;height:44px;cursor:pointer;position:relative;padding:0;overflow:hidden;display:flex}
+.swatch i{flex:1}
+.swatch span{position:absolute;left:6px;bottom:4px;font-size:.66rem;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.swatch[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:1px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:4px 0}
+.preset{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:9px 10px;text-align:left;cursor:pointer}
+.preset b{display:block;font-size:.84rem;font-weight:600}
+.preset small{display:block;margin-top:3px;font-size:.72rem;color:var(--muted);line-height:1.3}
+.preset[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+
+.btn{
+  border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;cursor:pointer;
+  font-size:.85rem;font-weight:600;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.field{
+  width:100%;border:1px solid var(--line);background:rgba(0,0,0,.3);border-radius:10px;padding:9px 10px;
+  -webkit-user-select:text;user-select:text;font-size:16px;
+}
+textarea.field{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.mags{display:flex;flex-direction:column;gap:2px}
+.mag{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center}
+.mag .dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.mag.sel .dot{outline:2px solid var(--text);outline-offset:2px}
+.stat{font-variant-numeric:tabular-nums;font-size:.78rem;color:var(--muted);margin:4px 0}
+
+.nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){ .hint,.panel,.brand,.dock,.toast{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="map" aria-hidden="true"></canvas>
+<canvas id="over" role="img" aria-label="Magnetic pendulum map. Each color is the magnet a pendulum released from that spot ends up on. Tap to release a pendulum, drag a magnet to move it."></canvas>
+<div class="progress" id="progress"></div>
+
+<div class="brand">
+  <h1 id="appName">Magnet Pendulum</h1>
+  <p id="setupName">Three magnets</p>
+</div>
+
+<div class="hint" id="hint">Tap anywhere to drop a pendulum. Drag a magnet to move it.</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="dock" id="dock" aria-label="Controls">
+  <a class="home" href="./" aria-label="Back to The Lab" title="The Lab">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+  </a>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="btnPanel" aria-pressed="false" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+  <button id="btnRain" aria-label="Drop a handful of pendulums" title="Drop a handful (R)">
+    <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="18" cy="10" r="1.6"/><circle cx="9" cy="13" r="1.6"/><circle cx="15" cy="17" r="1.6"/><circle cx="6" cy="19" r="1.6"/></svg>
+  </button>
+  <button id="btnSound" aria-pressed="false" aria-label="Sound" title="Sound (S)">
+    <svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>
+  </button>
+  <button id="btnCenter" aria-label="Reset view" title="Reset view (0)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+  </button>
+  <button id="btnHide" aria-label="Hide controls" title="Hide controls (H)">
+    <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+  <button id="btnFull" class="nofs" aria-label="Fullscreen" title="Fullscreen (F)">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+  </button>
+</nav>
+<button class="wake" id="btnWake" aria-label="Show controls" title="Show controls (H)">
+  <svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+
+<section class="panel" id="panel" aria-label="Settings">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="body" id="body">
+    <div class="page" data-tab="Setups">
+      <h3>Setups</h3>
+      <div class="presets" id="presets"></div>
+      <h3>Setup code</h3>
+      <p class="note">Copy this to keep or share the exact magnets and settings. Paste one in and tap Load to bring it back.</p>
+      <textarea class="field" id="code" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="btns"><button class="btn" id="btnCopy">Copy code</button><button class="btn primary" id="btnLoad">Load</button></div>
+    </div>
+    <div class="page" data-tab="Magnets">
+      <h3>How many</h3>
+      <div class="chips" id="count"></div>
+      <div class="btns"><button class="btn" id="btnRing">Space them evenly</button><button class="btn" id="btnFlip">Flip selected</button></div>
+      <h3>Strength of each</h3>
+      <p class="note">Drag a magnet on the map to move it, and tap it to pick it here. Below zero pushes the bob away instead of pulling.</p>
+      <div class="mags" id="mags"></div>
+    </div>
+    <div class="page" data-tab="Swing"><div id="swingRows"></div></div>
+    <div class="page" data-tab="Look">
+      <h3>Colors</h3>
+      <div class="swatches" id="palettes"></div>
+      <div id="lookRows"></div>
+      <h3>Map detail</h3>
+      <div class="chips" id="res"></div>
+      <p class="stat" id="stat"></p>
+    </div>
+    <div class="page" data-tab="Sound">
+      <p class="note">Each swinging bob hums with its speed, and rings its magnet's note when it comes to rest.</p>
+      <h3>Voice</h3>
+      <div class="chips" id="wave"></div>
+      <h3>Scale</h3>
+      <div class="chips" id="scale"></div>
+      <div id="soundRows"></div>
+    </div>
+  </div>
+</section>
+
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>
+/* ------------------------------------------------------------------
+   A magnetic pendulum: an iron bob on a string, hanging over a few
+   magnets on a table. Seen from above, the bob is pulled back toward
+   the middle by gravity (a spring force, -k·p), slowed by air (-b·v),
+   and pulled toward each magnet i by
+       s_i (m_i - p) / (|m_i - p|² + h²)^(3/2)
+   where h is the bob's height above the table. Released from rest at
+   some point, it swings around chaotically and settles on one magnet.
+   Coloring every start point by the magnet it ends on gives the basin
+   map, whose borders are fractal.
+
+   The map is computed on the GPU: every pixel runs its own pendulum to
+   rest (same step rule as the live ones below: semi-implicit Euler,
+   dt = 0.02), writing which magnet it settled on and how long it took.
+   It's drawn in bands a few rows at a time so the page stays smooth,
+   first coarse, then at full detail.
+------------------------------------------------------------------ */
+const $ = (s) => document.querySelector(s);
+const DT = 0.02, MAXM = 6, MAXSTEPS = 4000;
+
+/* ---------- settings: one table drives sliders, saving and setup codes ---------- */
+const PARAMS = [
+  // key, label, group, min, max, step, default, format
+  ['b',     'Friction',            'swing', 0.02, 0.6, 0.01, 0.2, (v) => v.toFixed(2)],
+  ['k',     'Pull to the middle',  'swing', 0.05, 1.5, 0.01, 0.5, (v) => v.toFixed(2)],
+  ['h',     'Height above magnets','swing', 0.08, 0.8, 0.01, 0.25, (v) => v.toFixed(2)],
+  ['s',     'Magnet strength',     'swing', 0.2, 3, 0.05, 1, (v) => v.toFixed(2) + '×'],
+  ['T',     'Time to settle',      'swing', 5, 80, 1, 40, (v) => v + ' s'],
+  ['speed', 'Live swing speed',    'swing', 0.25, 4, 0.05, 1.5, (v) => v.toFixed(2) + '×'],
+  ['shade', 'Shade slow starts',   'look', 0, 1, 0.01, 0.7, (v) => Math.round(v * 100) + '%'],
+  ['edge',  'Border glow',         'look', 0, 1, 0.01, 0.35, (v) => Math.round(v * 100) + '%'],
+  ['trail', 'Trail length',        'look', 0.5, 12, 0.5, 4, (v) => v + ' s'],
+  ['vol',   'Volume',              'sound', 0, 1, 0.01, 0.6, (v) => Math.round(v * 100) + '%'],
+  ['hum',   'Swing hum',           'sound', 0, 1, 0.01, 0.5, (v) => Math.round(v * 100) + '%'],
+  ['chime', 'Landing chime',       'sound', 0, 1, 0.01, 0.8, (v) => Math.round(v * 100) + '%'],
+  ['root',  'Pitch',               'sound', -12, 12, 1, 0, (v) => (v > 0 ? '+' : '') + v + ' st'],
+  ['glide', 'Hum range',           'sound', 0, 2, 0.05, 1, (v) => v.toFixed(2) + ' oct'],
+  ['echo',  'Echo',                'sound', 0, 0.8, 0.01, 0.3, (v) => Math.round(v * 100) + '%'],
+];
+const DEF = Object.fromEntries(PARAMS.map((p) => [p[0], p[6]]));
+
+const PALETTES = {
+  Neon:   ['#ff3d8b', '#2fd4ff', '#b6ff3b', '#ffb02e', '#a96bff', '#ff6a4d'],
+  Spectral:['#ff4040', '#ffd23a', '#3dff7a', '#36c8ff', '#7a5cff', '#ff5ce1'],
+  Clay:   ['#ffb3c7', '#a6e3cc', '#c6b8ff', '#ffd3b0', '#9cc8ff', '#f4f0a8'],
+  Ember:  ['#ff6a2e', '#ffc44a', '#e2304e', '#ff9a7a', '#ffe7a8', '#b8462a'],
+  Ice:    ['#7af0ff', '#4c7dff', '#e4f6ff', '#58ffd0', '#a6b8ff', '#2ab4d8'],
+  Mono:   ['#f2f2f6', '#7d8090', '#c0c3d0', '#4f5262', '#e0e2ea', '#9fa2b2'],
+};
+const WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
+const SCALES = { Pentatonic: [0, 2, 4, 7, 9, 12], Major: [0, 4, 7, 11, 14, 16], Minor: [0, 3, 7, 10, 12, 15], Fourths: [0, 5, 10, 15, 20, 25] };
+const RES = [['Fast', .5], ['Sharp', .75], ['Full', 1]];
+
+const ring = (n, r, rot = -Math.PI / 2, s = 1) => Array.from({ length: n }, (_, i) => {
+  const a = rot + i * Math.PI * 2 / n; return [r * Math.cos(a), r * Math.sin(a), s];
+});
+const PRESETS = [
+  { name: 'Three magnets', blurb: 'The classic: three equal magnets in a triangle.', m: ring(3, 1), p: {} },
+  { name: 'Long swing', blurb: 'Thin air and a high bob, so it wanders a long time.', m: ring(3, 1), p: { b: .07, h: .32, T: 80 }, pal: 'Spectral' },
+  { name: 'Square', blurb: 'Four corners.', m: ring(4, 1, -Math.PI / 4), p: { b: .15 }, pal: 'Ice' },
+  { name: 'Six petals', blurb: 'A ring of six, low friction.', m: ring(6, 1.05), p: { b: .1, h: .22, T: 60 }, pal: 'Neon' },
+  { name: 'Repeller', blurb: 'Three magnets, and one in the middle that pushes.', m: ring(3, 1.1).concat([[0, 0, -.9]]), p: { b: .12, h: .3, T: 60 }, pal: 'Ember' },
+  { name: 'Lopsided', blurb: 'Uneven spacing and strengths.', m: [[-.9, -.5, 1.4], [1.05, -.25, .8], [.1, .95, 1]], p: { b: .14 }, pal: 'Clay' },
+  { name: 'Two', blurb: 'Just a pair. Simpler, but the border still frays.', m: [[-.8, 0, 1], [.8, 0, 1]], p: { b: .08, k: .35, T: 60 }, pal: 'Neon' },
+];
+
+const STORE = 'magnet-pendulum';
+let S = null;
+S = load() || fromPreset(0);
+function fromPreset(i){
+  const pr = PRESETS[i];
+  return { p: Object.assign({}, DEF, pr.p), m: pr.m.map((q) => q.slice()), pal: pr.pal || 'Neon', wave: 'triangle', scale: 'Pentatonic',
+    res: 1, sound: S ? S.sound : false, name: pr.name, view: { cx: 0, cy: 0, z: 1 } };
+}
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.m && s.p){ s.p = Object.assign({}, DEF, s.p); return s; } } catch (e){}
+  return null;
+}
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e){} }, 250); }
+
+/* ---------- canvases and view ---------- */
+const map = $('#map'), over = $('#over'), octx = over.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+// view: world units per CSS pixel comes from the zoom; at zoom 1 the magnet ring (radius ~1) fits the short side
+function baseScale(){ return 3.4 / Math.min(W, H || 1); }
+function wpp(){ return baseScale() / S.view.z; }
+function toWorld(x, y){ const k = wpp(); return [S.view.cx + (x - W / 2) * k, S.view.cy + (y - H / 2) * k]; }
+function toScreen(px, py){ const k = wpp(); return [W / 2 + (px - S.view.cx) / k, H / 2 + (py - S.view.cy) / k]; }
+
+/* ---------- WebGL ---------- */
+let gl = null, progC, progD, quad, texPool = [], front = null, back = null, job = null;
+const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FS_COMPUTE = `precision highp float;
+uniform vec2 u_tex, u_css, u_center; uniform float u_scale;
+uniform vec3 u_mag[${MAXM}]; uniform int u_n, u_steps;
+uniform float u_k, u_b, u_h2, u_cap2;
+void main(){
+  vec2 c = vec2(gl_FragCoord.x / u_tex.x * u_css.x, (1.0 - gl_FragCoord.y / u_tex.y) * u_css.y);
+  vec2 p = u_center + (c - 0.5 * u_css) * u_scale, v = vec2(0.0);
+  float idx = 7.0, st = 1.0, done = 0.0;
+  for (int i = 0; i < ${MAXSTEPS}; i++){
+    if (i >= u_steps) break;
+    vec2 a = -u_k * p - u_b * v;
+    float hit = -1.0;
+    for (int m = 0; m < ${MAXM}; m++){
+      if (m >= u_n) break;
+      vec2 d = u_mag[m].xy - p; float r2 = dot(d, d), q = r2 + u_h2;
+      a += u_mag[m].z * d / (q * sqrt(q));
+      if (u_mag[m].z > 0.0 && r2 < u_cap2) hit = float(m);
+    }
+    v += a * ${DT.toFixed(3)}; p += v * ${DT.toFixed(3)};
+    // caught: close over a magnet and slow (deep in its well), or come to rest anywhere
+    float v2 = dot(v, v);
+    if ((hit >= 0.0 && v2 < 0.12) || (v2 < 0.0004 && dot(a, a) < 0.0025)){ st = float(i) / float(u_steps); done = 1.0; break; }
+  }
+  float best = 1e9;
+  for (int m = 0; m < ${MAXM}; m++){
+    if (m >= u_n) break;
+    vec2 d = u_mag[m].xy - p; float r2 = dot(d, d);
+    if (u_mag[m].z > 0.0 && r2 < best){ best = r2; idx = float(m); }
+  }
+  gl_FragColor = vec4(idx / 7.0, st, done, 1.0);
+}`;
+const FS_DRAW = `precision highp float;
+uniform sampler2D u_f, u_bk; uniform vec2 u_fsz, u_bsz;
+uniform vec3 u_fv, u_bv; uniform vec2 u_fcss, u_bcss; uniform float u_bdone, u_hasB, u_hasF;
+uniform vec2 u_css, u_px, u_center; uniform float u_scale;
+uniform vec3 u_pal[7]; uniform float u_shade, u_edge, u_T;
+vec3 pal(float i){ vec3 c = u_pal[6]; for (int k = 0; k < 6; k++){ if (float(k) == i) c = u_pal[k]; } return c; }
+float ix(vec4 t){ return floor(t.r * 7.0 + 0.5); }
+vec3 look(sampler2D tx, vec2 uv, vec2 sz){
+  vec2 g = vec2(uv.x, 1.0 - uv.y);
+  vec4 t = texture2D(tx, g);
+  float i = ix(t);
+  vec3 c = pal(i);
+  // quick landings glow brightest; the slow, chaotic starts sink toward shadow
+  float b = t.b > 0.5 ? mix(1.0, 0.18 + 0.82 * exp(-t.g * u_T / 5.0), u_shade) : 0.12;
+  c *= b;
+  vec2 e = 1.0 / sz;
+  float diff = 0.0;
+  diff += step(0.5, abs(ix(texture2D(tx, g + vec2(e.x, 0.0))) - i));
+  diff += step(0.5, abs(ix(texture2D(tx, g - vec2(e.x, 0.0))) - i));
+  diff += step(0.5, abs(ix(texture2D(tx, g + vec2(0.0, e.y))) - i));
+  diff += step(0.5, abs(ix(texture2D(tx, g - vec2(0.0, e.y))) - i));
+  c = mix(c, vec3(1.0) * 0.5 + pal(i) * 0.7, clamp(diff * 0.35 * u_edge, 0.0, 1.0));
+  return c;
+}
+vec2 uvOf(vec3 v, vec2 css, vec2 w){ return ((w - v.xy) / v.z + 0.5 * css) / css; }
+bool inside(vec2 uv){ return uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0; }
+void main(){
+  vec2 c = vec2(gl_FragCoord.x, u_px.y - gl_FragCoord.y) / u_px * u_css;
+  vec2 w = u_center + (c - 0.5 * u_css) * u_scale;
+  vec3 col = u_pal[6] * 0.06;
+  vec2 fu = uvOf(u_fv, u_fcss, w), bu = uvOf(u_bv, u_bcss, w);
+  if (u_hasB > 0.5 && inside(bu) && bu.y < u_bdone) col = look(u_bk, bu, u_bsz);
+  else if (u_hasF > 0.5 && inside(fu)) col = look(u_f, fu, u_fsz);
+  vec2 q = c / u_css - 0.5;
+  col *= 1.0 - 0.35 * dot(q, q);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function compile(vs, fs){
+  const pr = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]){
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(pr, sh);
+  }
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  pr.u = {};
+  const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++){ const name = gl.getActiveUniform(pr, i).name.replace(/\[0\]$/, ''); pr.u[name] = gl.getUniformLocation(pr, name); }
+  return pr;
+}
+function initGL(){
+  gl = map.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  if (!gl){ document.body.insertAdjacentHTML('beforeend', '<div class="nogl">This needs WebGL, which this browser has turned off.</div>'); return false; }
+  progC = compile(VS, FS_COMPUTE); progD = compile(VS, FS_DRAW);
+  quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  texPool = []; front = back = null; job = null;
+  return true;
+}
+function makeTex(w, h){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { t, fb, w, h };
+}
+// three render targets: whatever is on screen (front), the one being drawn (back), and a spare
+function target(w, h){
+  let t = texPool.find((x) => x !== front && x !== back && x.w === w && x.h === h);
+  if (!t){
+    const spare = texPool.findIndex((x) => x !== front && x !== back);
+    if (spare >= 0 && texPool.length >= 3){ gl.deleteTexture(texPool[spare].t); gl.deleteFramebuffer(texPool[spare].fb); texPool.splice(spare, 1); }
+    t = makeTex(w, h); texPool.push(t);
+  }
+  return t;
+}
+
+/* ---------- the map job: a coarse pass, then full detail, in bands ---------- */
+let budget = 30000, dirty = true, dragging = false, viewMoving = false, lastWork = 0;
+function sizes(){
+  const k = Math.min(DPR, 2) * S.res;
+  let fw = Math.max(16, Math.round(W * k)), fh = Math.max(16, Math.round(H * k));
+  const cap = 4.2e6; if (fw * fh > cap){ const f = Math.sqrt(cap / (fw * fh)); fw = Math.round(fw * f); fh = Math.round(fh * f); }
+  return { fw, fh };
+}
+function startJob(){
+  dirty = false;
+  const { fw, fh } = sizes(), f = dragging ? 8 : 4;
+  job = { stage: 0, f, row: 0, view: [S.view.cx, S.view.cy, wpp()], css: [W, H], t0: performance.now(), fw, fh };
+  back = target(Math.max(8, Math.round(fw / f)), Math.max(8, Math.round(fh / f)));
+  back.view = job.view; back.css = job.css;
+}
+function workJob(){
+  if (!job || !gl) return;
+  const steps = Math.round(S.p.T / DT);
+  const rows = Math.max(1, Math.min(back.h - job.row, Math.floor(budget / back.w)));
+  gl.useProgram(progC);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, back.fb);
+  gl.viewport(0, 0, back.w, back.h);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, back.h - job.row - rows, back.w, rows);
+  const u = progC.u;
+  gl.uniform2f(u.u_tex, back.w, back.h); gl.uniform2f(u.u_css, job.css[0], job.css[1]);
+  gl.uniform2f(u.u_center, job.view[0], job.view[1]); gl.uniform1f(u.u_scale, job.view[2]);
+  const mags = new Float32Array(MAXM * 3);
+  S.m.forEach((q, i) => { mags[i * 3] = q[0]; mags[i * 3 + 1] = q[1]; mags[i * 3 + 2] = q[2] * S.p.s; });
+  gl.uniform3fv(u.u_mag, mags); gl.uniform1i(u.u_n, S.m.length); gl.uniform1i(u.u_steps, steps);
+  gl.uniform1f(u.u_k, S.p.k); gl.uniform1f(u.u_b, S.p.b); gl.uniform1f(u.u_h2, S.p.h * S.p.h); gl.uniform1f(u.u_cap2, capR() * capR());
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  job.row += rows;
+  if (job.row >= back.h){
+    front = back; back = null;
+    if (job.stage === 0 && !dragging){
+      job.stage = 1; job.row = 0;
+      back = target(job.fw, job.fh); back.view = job.view; back.css = job.css;
+    } else {
+      job.ms = performance.now() - job.t0; lastJob = job; job = null;
+    }
+  }
+}
+let lastJob = null;
+function drawMap(){
+  if (!gl) return;
+  gl.viewport(0, 0, map.width, map.height);
+  gl.useProgram(progD);
+  const u = progD.u;
+  const f = front || back;
+  if (!f){ gl.clearColor(.02, .02, .04, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+  const bk = back || null;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, f.t); gl.uniform1i(u.u_f, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (bk || f).t); gl.uniform1i(u.u_bk, 1);
+  gl.uniform2f(u.u_fsz, f.w, f.h); gl.uniform3f(u.u_fv, f.view[0], f.view[1], f.view[2]); gl.uniform2f(u.u_fcss, f.css[0], f.css[1]);
+  const b = bk || f;
+  gl.uniform2f(u.u_bsz, b.w, b.h); gl.uniform3f(u.u_bv, b.view[0], b.view[1], b.view[2]); gl.uniform2f(u.u_bcss, b.css[0], b.css[1]);
+  gl.uniform1f(u.u_hasB, bk ? 1 : 0); gl.uniform1f(u.u_hasF, front ? 1 : 0); gl.uniform1f(u.u_bdone, bk && job ? job.row / bk.h : 0);
+  gl.uniform2f(u.u_css, W, H); gl.uniform2f(u.u_px, map.width, map.height);
+  gl.uniform2f(u.u_center, S.view.cx, S.view.cy); gl.uniform1f(u.u_scale, wpp());
+  const pal = new Float32Array(21);
+  palette().forEach((c, i) => { pal[i * 3] = c[0]; pal[i * 3 + 1] = c[1]; pal[i * 3 + 2] = c[2]; });
+  gl.uniform3fv(u.u_pal, pal);
+  gl.uniform1f(u.u_shade, S.p.shade); gl.uniform1f(u.u_T, S.p.T); gl.uniform1f(u.u_edge, S.p.edge);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+const hex3 = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+function palette(){ return PALETTES[S.pal].map(hex3).concat([[.55, .58, .7]]); }
+function magColor(i){ return PALETTES[S.pal][i % 6]; }
+
+/* ---------- live pendulums ---------- */
+const bobs = [];
+function accel(p, v, out){
+  let ax = -S.p.k * p[0] - S.p.b * v[0], ay = -S.p.k * p[1] - S.p.b * v[1];
+  const h2 = S.p.h * S.p.h;
+  for (const m of S.m){
+    const dx = m[0] - p[0], dy = m[1] - p[1], q = dx * dx + dy * dy + h2, f = m[2] * S.p.s / (q * Math.sqrt(q));
+    ax += f * dx; ay += f * dy;
+  }
+  out[0] = ax; out[1] = ay; return out;
+}
+const capR = () => .6 * S.p.h + .05;
+function caught(p, v){
+  const v2 = v[0] * v[0] + v[1] * v[1]; if (v2 >= .12) return false;
+  const c2 = capR() * capR();
+  return S.m.some((m) => m[2] > 0 && (m[0] - p[0]) ** 2 + (m[1] - p[1]) ** 2 < c2);
+}
+function nearest(p){
+  let best = 1e9, bi = -1;
+  S.m.forEach((m, i) => { if (m[2] <= 0) return; const d = (m[0] - p[0]) ** 2 + (m[1] - p[1]) ** 2; if (d < best){ best = d; bi = i; } });
+  return bi;
+}
+function drop(x, y){
+  const p = toWorld(x, y);
+  if (bobs.length >= 24) bobs.shift().voice?.stop();
+  const b = { p, v: [0, 0], a: [0, 0], trail: [p.slice()], tt: [0], t: 0, done: -1, doneAt: 0, steps: 0, voice: null };
+  bobs.push(b);
+  b.voice = Audio.voice();
+  hideHint();
+}
+function stepBobs(dtReal){
+  const n = Math.min(400, Math.round(dtReal * S.p.speed / DT));
+  const maxSteps = S.p.T / DT;
+  for (const b of bobs){
+    if (b.done >= 0) continue;
+    for (let i = 0; i < n; i++){
+      accel(b.p, b.v, b.a);
+      b.v[0] += b.a[0] * DT; b.v[1] += b.a[1] * DT;
+      b.p[0] += b.v[0] * DT; b.p[1] += b.v[1] * DT;
+      b.steps++; b.t += DT;
+      if (caught(b.p, b.v) || (b.v[0] ** 2 + b.v[1] ** 2 < .0004 && b.a[0] ** 2 + b.a[1] ** 2 < .0025) || b.steps >= maxSteps){
+        b.done = nearest(b.p); b.doneAt = b.t; b.settled = b.steps < maxSteps;
+        if (b.voice){ b.voice.stop(); b.voice = null; }
+        if (b.settled && b.done >= 0) Audio.chime(b.done);
+        break;
+      }
+      if (i % 3 === 0){ b.trail.push(b.p.slice()); b.tt.push(b.t); }
+    }
+    // keep only the last `trail` seconds of path
+    while (b.tt.length > 2 && b.t - b.tt[0] > S.p.trail){ b.tt.shift(); b.trail.shift(); }
+    if (b.voice) b.voice.set(Math.hypot(b.v[0], b.v[1]), nearest(b.p));
+  }
+  // settled bobs fade, then go
+  for (let i = bobs.length - 1; i >= 0; i--) if (bobs[i].done !== -1 && performance.now() - (bobs[i].fadeStart ||= performance.now()) > 5000) bobs.splice(i, 1);
+}
+
+/* ---------- overlay: magnets, pivot, pendulums ---------- */
+let selected = -1, hoverMag = -1;
+function drawOver(){
+  octx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  octx.clearRect(0, 0, W, H);
+  const k = wpp();
+  // pivot: straight above the middle
+  const piv = toScreen(0, 0);
+  octx.strokeStyle = 'rgba(230,235,255,.35)'; octx.lineWidth = 1;
+  octx.beginPath(); octx.moveTo(piv[0] - 5, piv[1]); octx.lineTo(piv[0] + 5, piv[1]); octx.moveTo(piv[0], piv[1] - 5); octx.lineTo(piv[0], piv[1] + 5); octx.stroke();
+  // magnets
+  const r0 = Math.max(9, Math.min(22, S.p.h / k * .55));
+  S.m.forEach((m, i) => {
+    const [x, y] = toScreen(m[0], m[1]), c = m[2] > 0 ? magColor(i) : '#e8ecff', r = r0 * (.7 + .3 * Math.min(2, Math.abs(m[2])));
+    const g = octx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+    g.addColorStop(0, c + 'aa'); g.addColorStop(.4, c + '33'); g.addColorStop(1, c + '00');
+    octx.fillStyle = g; octx.beginPath(); octx.arc(x, y, r * 2.4, 0, 7); octx.fill();
+    octx.fillStyle = '#0b0c14'; octx.beginPath(); octx.arc(x, y, r * .62, 0, 7); octx.fill();
+    octx.strokeStyle = c; octx.lineWidth = 2.2; octx.beginPath(); octx.arc(x, y, r * .62, 0, 7); octx.stroke();
+    octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.lineWidth = 1.6;
+    octx.beginPath(); octx.moveTo(x - r * .28, y); octx.lineTo(x + r * .28, y);
+    if (m[2] > 0){ octx.moveTo(x, y - r * .28); octx.lineTo(x, y + r * .28); }
+    octx.stroke();
+    if (i === selected || i === hoverMag){ octx.strokeStyle = 'rgba(255,255,255,.6)'; octx.setLineDash([3, 4]); octx.beginPath(); octx.arc(x, y, r * 1.15, 0, 7); octx.stroke(); octx.setLineDash([]); }
+  });
+  // pendulums: string from the pivot, glowing trail, bob
+  octx.lineCap = 'round'; octx.lineJoin = 'round';
+  const now = performance.now();
+  for (const b of bobs){
+    const fade = b.done !== -1 ? Math.max(0, 1 - (now - (b.fadeStart || now)) / 5000) : 1;
+    const col = b.done >= 0 ? magColor(b.done) : '#ffffff';
+    const [bx, by] = toScreen(b.p[0], b.p[1]);
+    octx.globalAlpha = .22 * fade; octx.strokeStyle = '#dfe6ff'; octx.lineWidth = 1;
+    octx.beginPath(); octx.moveTo(piv[0], piv[1]); octx.lineTo(bx, by); octx.stroke();
+    const n = b.trail.length;
+    if (n > 1){
+      octx.globalCompositeOperation = 'lighter';
+      for (let pass = 0; pass < 2; pass++){
+        octx.lineWidth = pass ? 1.6 : 5;
+        // segments in a few chunks so older path is dimmer
+        const chunks = 6;
+        for (let c = 0; c < chunks; c++){
+          const i0 = Math.floor(c * (n - 1) / chunks), i1 = Math.floor((c + 1) * (n - 1) / chunks);
+          if (i1 <= i0) continue;
+          octx.globalAlpha = fade * (pass ? .9 : .16) * ((c + 1) / chunks);
+          octx.strokeStyle = col;
+          octx.beginPath();
+          for (let i = i0; i <= i1; i++){ const q = toScreen(b.trail[i][0], b.trail[i][1]); i === i0 ? octx.moveTo(q[0], q[1]) : octx.lineTo(q[0], q[1]); }
+          octx.stroke();
+        }
+      }
+      octx.globalCompositeOperation = 'source-over';
+    }
+    octx.globalAlpha = fade;
+    const g = octx.createRadialGradient(bx, by, 0, bx, by, 14);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.25, col); g.addColorStop(1, col + '00');
+    octx.fillStyle = g; octx.beginPath(); octx.arc(bx, by, 14, 0, 7); octx.fill();
+    octx.globalAlpha = 1;
+  }
+}
+
+/* ---------- sound: every bob is a little synth voice ---------- */
+const Audio = (() => {
+  let ac = null, master = null, wet = null, delay = null, fb = null;
+  function ensure(){
+    if (!S.sound) return null;
+    if (!ac){
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      ac = new AC();
+      master = ac.createGain(); master.connect(ac.destination);
+      delay = ac.createDelay(1); delay.delayTime.value = .27; fb = ac.createGain(); wet = ac.createGain();
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+      master.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(ac.destination);
+      apply();
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function apply(){
+    if (!ac) return;
+    master.gain.setTargetAtTime(S.p.vol * .5, ac.currentTime, .05);
+    fb.gain.setTargetAtTime(S.p.echo * .6, ac.currentTime, .05);
+    wet.gain.setTargetAtTime(S.p.echo * S.p.vol * .5, ac.currentTime, .05);
+  }
+  const base = () => 220 * Math.pow(2, S.p.root / 12);
+  const note = (i) => base() * Math.pow(2, (SCALES[S.scale][i % 6] + 12 * Math.floor(i / 6)) / 12);
+  function voice(){
+    const a = ensure(); if (!a || S.p.hum <= 0) return null;
+    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    o.type = S.wave; o.frequency.value = base() / 2;
+    f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 4;
+    g.gain.value = 0; o.connect(f); f.connect(g); g.connect(master); o.start();
+    return {
+      set(speed, near){
+        const t = a.currentTime, sp = Math.min(1, speed / 2.5);
+        const target = near >= 0 ? note(near) / 2 : base() / 2;
+        o.frequency.setTargetAtTime(target * Math.pow(2, S.p.glide * sp), t, .04);
+        f.frequency.setTargetAtTime(300 + 3200 * sp, t, .05);
+        g.gain.setTargetAtTime(S.p.hum * .12 * Math.sqrt(sp), t, .06);
+      },
+      stop(){ const t = a.currentTime; g.gain.setTargetAtTime(0, t, .08); o.stop(t + .6); }
+    };
+  }
+  function chime(i){
+    const a = ensure(); if (!a || S.p.chime <= 0) return;
+    const t = a.currentTime, f0 = note(i) * 2;
+    [[1, 1, 2.2], [2.76, .35, .9], [5.4, .14, .45]].forEach(([r, amp, dec]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = f0 * r; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.p.chime * .22 * amp, t + .008);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dec); o.connect(g); g.connect(master); o.start(t); o.stop(t + dec + .05);
+    });
+  }
+  return { voice, chime, apply, ensure };
+})();
+
+/* ---------- input: tap drops a bob, drag a magnet moves it, drag empty space pans, pinch zooms ---------- */
+const ptrs = new Map();
+let gesture = null;
+function magAt(x, y){
+  let best = 30, bi = -1;
+  S.m.forEach((m, i) => { const [sx, sy] = toScreen(m[0], m[1]), d = Math.hypot(sx - x, sy - y); if (d < best){ best = d; bi = i; } });
+  return bi;
+}
+over.addEventListener('pointerdown', (e) => {
+  over.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  Audio.ensure();
+  if (ptrs.size === 1){
+    const mi = magAt(e.clientX, e.clientY);
+    gesture = { kind: mi >= 0 ? 'mag' : 'tap', mi, x0: e.clientX, y0: e.clientY, moved: false, view0: Object.assign({}, S.view) };
+    if (mi >= 0){ selected = mi; renderMags(); }
+  } else if (ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    gesture = { kind: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], view0: Object.assign({}, S.view), w0: toWorld((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) };
+    if (dragging){ dragging = false; dirty = true; }
+  }
+});
+over.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)){ const m = magAt(e.clientX, e.clientY); if (m !== hoverMag){ hoverMag = m; over.style.cursor = m >= 0 ? 'grab' : 'crosshair'; } return; }
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!gesture) return;
+  if (gesture.kind === 'pinch' && ptrs.size >= 2){
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    S.view.z = clampZ(gesture.view0.z * d / Math.max(1, gesture.d0));
+    const k = wpp();
+    S.view.cx = gesture.w0[0] - (mid[0] - W / 2) * k; S.view.cy = gesture.w0[1] - (mid[1] - H / 2) * k;
+    viewChanged();
+    return;
+  }
+  const dx = e.clientX - gesture.x0, dy = e.clientY - gesture.y0;
+  if (!gesture.moved && Math.hypot(dx, dy) > 7){ gesture.moved = true; if (gesture.kind === 'tap') gesture.kind = 'pan'; if (gesture.kind === 'mag'){ dragging = true; } }
+  if (!gesture.moved) return;
+  if (gesture.kind === 'mag'){
+    const w = toWorld(e.clientX, e.clientY);
+    S.m[gesture.mi][0] = w[0]; S.m[gesture.mi][1] = w[1];
+    changed(true);
+  } else if (gesture.kind === 'pan'){
+    const k = wpp();
+    S.view.cx = gesture.view0.cx - dx * k; S.view.cy = gesture.view0.cy - dy * k;
+    viewChanged();
+  }
+});
+function endPtr(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (!gesture) return;
+  if (gesture.kind === 'tap' && !gesture.moved && ptrs.size === 0){ selected = -1; renderMags(); drop(e.clientX, e.clientY); }
+  if (gesture.kind === 'mag' && gesture.moved){ dragging = false; dirty = true; markCustom(); }
+  if (ptrs.size === 0) gesture = null;
+  else if (gesture.kind === 'pinch'){ const [p] = [...ptrs.values()]; gesture = { kind: 'pan', x0: p[0], y0: p[1], moved: true, view0: Object.assign({}, S.view) }; }
+  save();
+}
+over.addEventListener('pointerup', endPtr);
+over.addEventListener('pointercancel', endPtr);
+over.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const w = toWorld(e.clientX, e.clientY);
+  S.view.z = clampZ(S.view.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)));
+  const k = wpp();
+  S.view.cx = w[0] - (e.clientX - W / 2) * k; S.view.cy = w[1] - (e.clientY - H / 2) * k;
+  viewChanged(); save();
+}, { passive: false });
+const clampZ = (z) => Math.max(.25, Math.min(4000, z));
+// The map keeps showing the last finished picture (moved along with the view) and starts over once the view sits still.
+let viewT = 0;
+function viewChanged(){ viewMoving = true; clearTimeout(viewT); viewT = setTimeout(() => { viewMoving = false; dirty = true; }, 140); }
+function changed(now){ dirty = true; if (!now) save(); }
+
+/* ---------- panel UI ---------- */
+const TABS = ['Setups', 'Magnets', 'Swing', 'Look', 'Sound'];
+let tab = 'Setups';
+$('#tabs').innerHTML = TABS.map((t) => `<button role="tab" data-t="${t}">${t}</button>`).join('');
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); });
+function showTab(t){
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === t));
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('on', p.dataset.tab === t));
+  if (t === 'Setups') $('#code').value = encode();
+}
+const ICON_RESET = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>';
+function sliderRows(group, el){
+  el.innerHTML = PARAMS.filter((p) => p[2] === group).map((p) => `
+    <div class="row" data-k="${p[0]}"><div class="top"><span class="name">${p[1]}</span><span class="val"></span>
+    <button class="reset" aria-label="Reset ${p[1]}">${ICON_RESET}</button></div>
+    <input type="range" min="${p[3]}" max="${p[4]}" step="${p[5]}" aria-label="${p[1]}"></div>`).join('');
+  el.addEventListener('input', (e) => {
+    const row = e.target.closest('.row'); if (!row) return;
+    S.p[row.dataset.k] = +e.target.value; onParam(row.dataset.k);
+  });
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('.reset'); if (!b) return;
+    const k = b.closest('.row').dataset.k; S.p[k] = DEF[k]; onParam(k);
+  });
+}
+const MAP_KEYS = new Set(['b', 'k', 'h', 's', 'T']);
+function onParam(k){
+  syncRows();
+  if (MAP_KEYS.has(k)){ changed(); markCustom(); }
+  if (['vol', 'echo'].includes(k)) Audio.apply();
+  save();
+}
+function syncRows(){
+  document.querySelectorAll('.row[data-k]').forEach((row) => {
+    const p = PARAMS.find((q) => q[0] === row.dataset.k), v = S.p[p[0]], inp = row.querySelector('input');
+    inp.value = v; inp.style.setProperty('--fill', ((v - p[3]) / (p[4] - p[3]) * 100) + '%');
+    row.querySelector('.val').textContent = p[7](v);
+    row.classList.toggle('changed', Math.abs(v - p[6]) > 1e-9);
+  });
+}
+sliderRows('swing', $('#swingRows')); sliderRows('look', $('#lookRows')); sliderRows('sound', $('#soundRows'));
+
+function chips(el, items, get, set){
+  el.innerHTML = items.map(([label, val]) => `<button class="chip" data-v="${val}">${label}</button>`).join('');
+  const sync = () => el.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.v) === String(get())));
+  el.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; set(c.dataset.v); sync(); save(); });
+  el.sync = sync; sync();
+}
+chips($('#count'), [2, 3, 4, 5, 6].map((n) => [n, n]), () => S.m.length, (v) => {
+  const n = +v, r = S.m.length ? Math.max(.4, Math.hypot(S.m[0][0], S.m[0][1])) : 1;
+  while (S.m.length > n) S.m.pop();
+  while (S.m.length < n) S.m.push([0, 0, 1]);
+  arrange(r); selected = Math.min(selected, n - 1);
+});
+chips($('#res'), RES.map(([l, v]) => [l, v]), () => S.res, (v) => { S.res = +v; dirty = true; });
+chips($('#wave'), WAVES.map((w) => [w[0].toUpperCase() + w.slice(1), w]), () => S.wave, (v) => { S.wave = v; });
+chips($('#scale'), Object.keys(SCALES).map((k) => [k, k]), () => S.scale, (v) => { S.scale = v; });
+
+function arrange(r){
+  const off = S.m.length === 4 ? -Math.PI / 4 : -Math.PI / 2;
+  S.m.forEach((m, i) => { const a = off + i * Math.PI * 2 / S.m.length; m[0] = r * Math.cos(a); m[1] = r * Math.sin(a); });
+  renderMags(); changed(); markCustom();
+}
+$('#btnRing').addEventListener('click', () => arrange(Math.max(.4, S.m.reduce((s, m) => s + Math.hypot(m[0], m[1]), 0) / S.m.length || 1)));
+$('#btnFlip').addEventListener('click', () => {
+  if (selected < 0){ toast('Tap a magnet on the map first'); return; }
+  S.m[selected][2] = -S.m[selected][2]; renderMags(); changed(); markCustom();
+});
+function renderMags(){
+  $('#mags').innerHTML = S.m.map((m, i) => `
+    <div class="mag${i === selected ? ' sel' : ''}" data-i="${i}"><span class="dot" style="background:${m[2] > 0 ? magColor(i) : '#e8ecff'};color:${m[2] > 0 ? magColor(i) : '#e8ecff'}"></span>
+    <div class="row" style="padding:2px 0"><div class="top"><span class="name">Magnet ${i + 1}${m[2] < 0 ? ' (pushes)' : ''}</span><span class="val">${m[2].toFixed(2)}</span></div>
+    <input type="range" min="-2" max="3" step="0.05" value="${m[2]}" aria-label="Magnet ${i + 1} strength" style="--fill:${(m[2] + 2) / 5 * 100}%"></div></div>`).join('');
+  $('#count').sync && $('#count').sync();
+}
+$('#mags').addEventListener('input', (e) => {
+  const el = e.target.closest('.mag'); if (!el) return;
+  const i = +el.dataset.i; let v = +e.target.value; if (Math.abs(v) < .05) v = .05 * Math.sign(v || 1);
+  S.m[i][2] = v; selected = i;
+  el.querySelector('.val').textContent = v.toFixed(2); e.target.style.setProperty('--fill', (v + 2) / 5 * 100 + '%');
+  el.querySelector('.name').textContent = 'Magnet ' + (i + 1) + (v < 0 ? ' (pushes)' : '');
+  el.querySelector('.dot').style.background = el.querySelector('.dot').style.color = v > 0 ? magColor(i) : '#e8ecff';
+  dragging = true; changed(true);
+});
+$('#mags').addEventListener('change', () => { dragging = false; dirty = true; markCustom(); save(); });
+
+function renderPalettes(){
+  $('#palettes').innerHTML = Object.entries(PALETTES).map(([name, cs]) =>
+    `<button class="swatch" data-p="${name}" aria-pressed="${name === S.pal}" aria-label="${name} colors">${cs.slice(0, 4).map((c) => `<i style="background:${c}"></i>`).join('')}<span>${name}</span></button>`).join('');
+}
+$('#palettes').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (!b) return; S.pal = b.dataset.p; renderPalettes(); renderMags(); save(); });
+
+function renderPresets(){
+  $('#presets').innerHTML = PRESETS.map((p, i) => `<button class="preset" data-i="${i}" aria-pressed="${p.name === S.name}"><b>${p.name}</b><small>${p.blurb}</small></button>`).join('');
+}
+$('#presets').addEventListener('click', (e) => {
+  const b = e.target.closest('.preset'); if (!b) return;
+  const keep = { sound: S.sound, wave: S.wave, scale: S.scale, res: S.res, look: { shade: S.p.shade, edge: S.p.edge, trail: S.p.trail }, snd: PARAMS.filter((p) => p[2] === 'sound').map((p) => [p[0], S.p[p[0]]]) };
+  S = fromPreset(+b.dataset.i);
+  Object.assign(S, { sound: keep.sound, wave: keep.wave, scale: keep.scale, res: keep.res });
+  Object.assign(S.p, keep.look); keep.snd.forEach(([k, v]) => { S.p[k] = v; });
+  bobs.length = 0; selected = -1; refreshAll(); changed(); $('#code').value = encode();
+});
+function markCustom(){ if (!S.name.endsWith('(edited)')) S.name = S.name.replace(/ \(edited\)$/, '') + ' (edited)'; $('#setupName').textContent = S.name; renderPresets(); }
+
+/* ---------- setup codes: MP1: + base64 JSON ---------- */
+function encode(){
+  const o = { v: 1, n: S.name, m: S.m.map((q) => q.map((x) => +x.toFixed(4))), p: {}, pal: S.pal, w: S.wave, sc: S.scale };
+  PARAMS.forEach((p) => { if (S.p[p[0]] !== p[6]) o.p[p[0]] = S.p[p[0]]; });
+  return 'MP1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+}
+function decode(str){
+  const m = str.trim().match(/^MP1:([A-Za-z0-9+/=\s]+)$/); if (!m) throw new Error('not a code');
+  const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, '')))));
+  if (!Array.isArray(o.m) || o.m.length < 1 || o.m.length > MAXM) throw new Error('bad magnets');
+  S.m = o.m.map((q) => [+q[0] || 0, +q[1] || 0, +q[2] || 1]);
+  S.p = Object.assign({}, DEF, S.p, Object.fromEntries(PARAMS.filter((p) => p[2] !== 'sound').map((p) => [p[0], p[6]])));
+  for (const [k, v] of Object.entries(o.p || {})){ const p = PARAMS.find((q) => q[0] === k); if (p) S.p[k] = Math.max(p[3], Math.min(p[4], +v)); }
+  if (PALETTES[o.pal]) S.pal = o.pal; if (WAVES.includes(o.w)) S.wave = o.w; if (SCALES[o.sc]) S.scale = o.sc;
+  S.name = String(o.n || 'Loaded setup').slice(0, 40);
+}
+$('#btnCopy').addEventListener('click', async () => {
+  const c = encode(); $('#code').value = c;
+  try { await navigator.clipboard.writeText(c); toast('Setup code copied'); } catch (e){ $('#code').select(); toast('Select the code and copy it'); }
+});
+$('#btnLoad').addEventListener('click', () => {
+  try { decode($('#code').value); bobs.length = 0; selected = -1; refreshAll(); changed(); toast('Loaded ' + S.name); }
+  catch (e){ toast('That doesn\u2019t look like a setup code (they start with MP1:)'); }
+});
+
+function refreshAll(){
+  syncRows(); renderMags(); renderPalettes(); renderPresets();
+  ['#count', '#res', '#wave', '#scale'].forEach((s) => $(s).sync());
+  $('#setupName').textContent = S.name;
+  $('#btnSound').setAttribute('aria-pressed', S.sound);
+}
+
+/* ---------- dock, keys, panel ---------- */
+const panel = $('#panel');
+function setPanel(open, t){
+  if (t) showTab(t);
+  panel.classList.toggle('open', open); document.body.classList.toggle('panel-open', open);
+  $('#btnPanel').setAttribute('aria-pressed', open);
+}
+$('#btnPanel').addEventListener('click', () => setPanel(!panel.classList.contains('open')));
+function rain(){
+  for (let i = 0; i < 9; i++) setTimeout(() => drop(W * (.12 + .76 * Math.random()), H * (.12 + .7 * Math.random())), i * 90);
+}
+$('#btnRain').addEventListener('click', () => { Audio.ensure(); rain(); });
+function toggleSound(){
+  S.sound = !S.sound; $('#btnSound').setAttribute('aria-pressed', S.sound);
+  if (S.sound){ Audio.ensure(); toast('Sound on'); } else { bobs.forEach((b) => { b.voice?.stop(); b.voice = null; }); toast('Sound off'); }
+  save();
+}
+$('#btnSound').addEventListener('click', toggleSound);
+function resetView(){ S.view = { cx: 0, cy: 0, z: 1 }; dirty = true; save(); }
+$('#btnCenter').addEventListener('click', resetView);
+function setBare(on){ document.body.classList.toggle('bare', on); if (on) setPanel(false); }
+$('#btnHide').addEventListener('click', () => setBare(true));
+$('#btnWake').addEventListener('click', () => setBare(false));
+const fsOK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+if (fsOK) $('#btnFull').classList.remove('nofs');
+function toggleFull(){
+  if (!fsOK) return;
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+}
+$('#btnFull').addEventListener('click', toggleFull);
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h') setBare(!document.body.classList.contains('bare'));
+  else if (k === 'f') toggleFull();
+  else if (k === 'r') rain();
+  else if (k === 's') toggleSound();
+  else if (k === 'c') setPanel(!(panel.classList.contains('open') && tab === 'Look'), 'Look');
+  else if (k === 'm') setPanel(!(panel.classList.contains('open') && tab === 'Magnets'), 'Magnets');
+  else if (k === '0') resetView();
+  else if (k === ' '){ e.preventDefault(); drop(Math.random() * W, Math.random() * H); }
+  else if (k === 'escape') setPanel(false);
+  else return;
+});
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+let hintGone = false;
+function hideHint(){ if (!hintGone){ hintGone = true; $('#hint').classList.add('gone'); } }
+setTimeout(hideHint, 9000);
+
+// The name is set in one place, the launcher's APPS entry for this page.
+fetch('./').then((r) => r.text()).then((t) => {
+  for (const m of t.matchAll(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'([^']+)'/g)) if (m[2] === 'pendulum.html'){
+    const n = m[1].replace(/\\'/g, "'"); $('#appName').textContent = n; document.title = n;
+  }
+}).catch(() => {});
+
+/* ---------- size and loop ---------- */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  map.width = Math.round(W * Math.min(DPR, 2)); map.height = Math.round(H * Math.min(DPR, 2));
+  over.width = Math.round(W * DPR); over.height = Math.round(H * DPR);
+  dirty = true;
+}
+window.addEventListener('resize', resize);
+map.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; });
+map.addEventListener('webglcontextrestored', () => { initGL(); dirty = true; });
+
+let last = performance.now(), fpsAvg = 16;
+function loop(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  fpsAvg += (dt * 1000 - fpsAvg) * .1;
+  // grow the work per frame while frames stay quick, shrink it when they slow down
+  if (job){ if (dt > .03) budget = Math.max(1500, budget * .7); else if (dt < .02) budget = Math.min(2e6, budget * 1.15); }
+  if (dirty && !viewMoving) startJob();
+  if (gl) workJob();
+  drawMap();
+  stepBobs(dt);
+  drawOver();
+  const pr = $('#progress');
+  if (job){ const tot = job.stage === 0 ? .2 * job.row / (back ? back.h : 1) : .2 + .8 * job.row / (back ? back.h : 1); pr.style.width = (tot * 100) + '%'; pr.classList.add('on'); }
+  else pr.classList.remove('on');
+  if (tab === 'Look' && panel.classList.contains('open') && (now | 0) % 6 === 0){
+    $('#stat').textContent = (job ? 'Drawing the map\u2026 ' : lastJob ? 'Map drawn in ' + (lastJob.ms / 1000).toFixed(1) + ' s. ' : '') + Math.round(1000 / fpsAvg) + ' fps' + (front ? ' \u00b7 ' + front.w + '\u00d7' + front.h + ' px' : '');
+  }
+  requestAnimationFrame(loop);
+}
+
+resize();
+if (initGL()){
+  refreshAll(); showTab('Setups');
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

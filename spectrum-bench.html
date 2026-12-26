@@ -74,6 +74,7 @@ h1{margin:0;font-family:var(--display);font-weight:600;font-size:21px;line-heigh
 @media (max-width:440px){.lib-btn span{display:none}.lib-btn{padding:8px 9px}.top{gap:8px}.top-acts{gap:6px}.hide-btn,.home-btn{width:36px}}
 @media (max-width:540px){.band{display:none}h1{font-size:18px;letter-spacing:.13em}}
 @media (max-width:400px){h1{font-size:16.5px;letter-spacing:.1em}}
+@media (max-width:440px){.top-acts{gap:4px}.lib-btn{padding:8px 7px}.hide-btn,.home-btn{width:34px}h1{font-size:16px;letter-spacing:.09em}}
 
 .stage{position:relative;min-height:0;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--bench)}
 #bench{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
@@ -197,6 +198,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--rule-hi);background:rgba(18,21,27,.7);color:var(--text);opacity:.45;
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s}
 .show-ui:hover,.show-ui:focus-visible{opacity:1}
+/* TV: this page as the picture on a TV (?tv=CODE). No interface at all; a tap shows a small bar for a few seconds. */
+.tv-mode .top,.tv-mode .dock,.tv-mode .hint,.tv-mode .zoom,.tv-mode .split,.tv-mode .toast,.tv-mode .look,.tv-mode .perf,.tv-mode #b-show{display:none!important}
+.tv-mode .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0;gap:0}
+.tv-mode .app .stage{grid-column:1;grid-row:1;border:0;border-radius:0;background:#000}
+.tv-mode #bench{pointer-events:none}
+.tv-cover{position:fixed;inset:0;z-index:8;display:none;place-items:center;cursor:none}
+.tv-mode .tv-cover{display:grid}
+.tv-msg{display:grid;gap:10px;justify-items:center;text-align:center;padding:24px 28px;border-radius:14px;background:rgba(10,12,16,.82);border:1px solid var(--rule);max-width:min(560px,86vw)}
+.tv-msg h2{margin:0;font:600 15px/1.2 var(--display);letter-spacing:.17em;text-transform:uppercase}
+.tv-msg p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.tv-msg b{color:var(--text);font:500 17px/1 var(--data);letter-spacing:.12em}
+.tv-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:8px;border-radius:12px;background:rgba(18,21,27,.86);border:1px solid var(--rule-hi);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:auto}
+.tv-bar span{font:400 12px/1 var(--data);color:var(--muted);padding:0 6px;white-space:nowrap}
+.tv-link{font:400 12px/1.4 var(--data);color:var(--text);background:var(--panel-2);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.tv-code{font:500 15px/1 var(--data);letter-spacing:.12em;color:var(--text)}
+#tv-in{flex:1;min-width:0;text-transform:uppercase;font-family:var(--data);letter-spacing:.1em}
 .show-ui svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ui-hidden .top,.ui-hidden .dock,.ui-hidden .hint,.ui-hidden .zoom,.ui-hidden .split{display:none}
 .ui-hidden .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0;gap:0}
@@ -344,6 +361,7 @@ details.more>.fields{margin-top:10px}
     <div class="top-acts">
       <button type="button" class="ghost lib-btn" id="b-snd" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 4v16M15 8v8M19 10v4M21 12h0"/></svg><span>Sound</span></button>
       <button type="button" class="ghost lib-btn" id="b-lib" aria-pressed="false" aria-label="Setups"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5L12 12z"/><path d="M3 12l9 4.5L21 12"/><path d="M3 16.5L12 21l9-4.5"/></svg><span>Setups</span></button>
+      <button type="button" class="ghost lib-btn" id="b-tv" aria-pressed="false" aria-label="TV: show the beams on another screen" title="TV: show the beams on another screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/></svg><span>TV</span></button>
       <button type="button" class="ghost hide-btn" id="b-look" aria-pressed="false" aria-label="Look: object style and background" title="Look: object style and background (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.7 0-1 .8-1.6 1.9-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10.5" cy="7" r="1.1"/><circle cx="15" cy="7.5" r="1.1"/></svg></button>
       <button type="button" class="ghost hide-btn" id="b-hide" aria-label="Hide interface" title="Hide interface (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1c.5-.1.9-.1 1.4-.1 5 0 9 6 9 6a16.8 16.8 0 0 1-3.2 3.7M6.6 6.6A16.8 16.8 0 0 0 3 12s4 6 9 6c1.5 0 2.9-.4 4.2-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
     </div>
@@ -399,9 +417,13 @@ details.more>.fields{margin-top:10px}
 </div>
 <button type="button" class="show-ui" id="b-show" aria-label="Show interface" title="Show interface (H)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg></button>
 
+<div class="tv-cover" id="tv-cover" hidden><div class="tv-msg" id="tv-msg"></div><div class="tv-bar" id="tv-bar" hidden><span id="tv-bar-code"></span><button type="button" class="ghost" id="tv-full">Full screen</button><button type="button" class="ghost" id="tv-exit">Leave TV view</button></div></div>
+
 <script>
 (function(){
 'use strict';
+// ?tv=CODE makes this page the TV picture for the phone or tablet that shows that code; see TV below.
+const TVROOM=(new URLSearchParams(location.search).get('tv')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12),TV=!!TVROOM;
 const D2R=Math.PI/180, R2D=180/Math.PI, TAU=Math.PI*2, HP=Math.PI/2;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -1698,6 +1720,8 @@ function draw(){
   PF.n=0;
   last=render(ctx,sc,{dpr:bdpr,scale,cx,cy},{bright:br,lw:1,wave:null,delay:DELAYING,main:true});
   if(PF.on)PF.frame();
+  if(TV){TVS.bars();return;}
+  if(TVR.on){TVR.box();TVR.tick();}
   if(sel&&sel.grp){ // the pieces grouped with the selected one wear a soft ring
     ctx.setTransform(bdpr,0,0,bdpr,0,0);ctx.strokeStyle='rgba(255,179,64,.45)';ctx.lineWidth=1.2;ctx.setLineDash([2,6]);
     sc.forEach((o,i)=>{if(scene[i]!==sel&&scene[i].grp===sel.grp){const [x,y]=toScreen(o.x,o.y);ctx.beginPath();ctx.arc(x,y,Math.max(20,reachOf(o,last.geos[i])*scale)+12,0,TAU);ctx.stroke();}});ctx.setLineDash([]);}
@@ -1722,7 +1746,8 @@ function resize(){
   VW=Math.max(1,Math.min(sr.width,W));VH=Math.max(1,Math.min(sh,H));VXc=sr.left-r.left+sr.width/2;VYc=sr.top-r.top+sh/2;
   dpr=Math.min(2,window.devicePixelRatio||1);bdpr=dpr*pixF;
   canvas.width=Math.round(W*bdpr);canvas.height=Math.round(H*bdpr);
-  base=Math.min(VW,VH)/600;applyView();placeSplit();
+  if(TV){VW=Math.min(W,H*16/9);VH=VW*9/16;VXc=W/2;VYc=H/2;}
+  base=Math.min(VW,VH)/600;if(TV)TVS.fit();applyView();placeSplit();
 }
 function applyView(){
   scale=base*zoom;cx=VXc-vx*scale;cy=VYc-vy*scale;VIEWR=Math.hypot(W,H)/scale+Math.hypot(vx,vy);
@@ -1797,7 +1822,7 @@ const MAT_OPTS=Object.keys(MATS).map(k=>[k,MATS[k].name]);
 
 function changed(){request();saveSoon();}
 function syncAngle(){const n=$('f-angle');if(n&&sel){n.value=Math.round(normA(sel.angle));$('f-angle-v').textContent=fmtA(sel.angle);}}
-function setView(v){view=v;document.querySelectorAll('.add button[data-add]').forEach(b=>b.setAttribute('aria-pressed',String(v==='insp'&&!!sel&&!!sel._pre&&sel.type===b.dataset.add)));$('b-lib').setAttribute('aria-pressed',String(v==='lib'));$('b-snd').setAttribute('aria-pressed',String(v==='snd'));}
+function setView(v){view=v;document.querySelectorAll('.add button[data-add]').forEach(b=>b.setAttribute('aria-pressed',String(v==='insp'&&!!sel&&!!sel._pre&&sel.type===b.dataset.add)));$('b-lib').setAttribute('aria-pressed',String(v==='lib'));$('b-snd').setAttribute('aria-pressed',String(v==='snd'));$('b-tv').setAttribute('aria-pressed',String(v==='tv'));}
 
 /* ================= The settings popout ================= */
 // One small card: the piece's name, a row of tabs, and only the chosen tab's few controls in view.
@@ -2351,7 +2376,7 @@ function toast(msg,undo,ms){$('toast-msg').textContent=msg;undoFn=undo||null;$('
 function hideToast(){$('toast').hidden=true;undoFn=null;}
 $('toast-undo').addEventListener('click',()=>{const f=undoFn;hideToast();if(f)f();});
 function snapshotBench(){return{scene:serialScene(scene),bright};}
-function refreshPanel(){if(view==='lib'){const n=$('lib-name');if(n){n.value=defaultName();updSaveBtn();}}else if(view!=='snd')renderInspector();}
+function refreshPanel(){if(view==='tv')return;if(view==='lib'){const n=$('lib-name');if(n){n.value=defaultName();updSaveBtn();}}else if(view!=='snd')renderInspector();}
 function restoreBench(s){scene=s.scene.map(sanitize).filter(Boolean);bright=s.bright;sel=null;refreshPanel();changed();}
 
 /* ================= Starter setups ================= */
@@ -2697,7 +2722,7 @@ const AU={on:false,kind:null,src:'mic',ctx:null,an:null,td:null,fd:null,stream:n
   cfg:{wave:true,waveStyle:'wave',waveSpd:160,waveAmt:16,waveLen:150,sway:true,swayAmt:20,boost:true,boostAmt:4,bright:true,color:true,sens:1,listen:false}};
 try{const c=JSON.parse(localStorage.getItem(SNDKEY)||'null');if(c&&typeof c==='object'){for(const k in AU.cfg)if(typeof c[k]===typeof AU.cfg[k])AU.cfg[k]=c[k];if(c.v!==2)AU.cfg.sens=1;if(c.src==='mic'||c.src==='file')AU.src=c.src;}}catch(e){}
 AU.cfg.sens=clamp(+AU.cfg.sens||1,.5,4);
-function saveSnd(){try{localStorage.setItem(SNDKEY,JSON.stringify(Object.assign({v:2,src:AU.src},AU.cfg)));}catch(e){}}
+function saveSnd(){if(TV)return;try{localStorage.setItem(SNDKEY,JSON.stringify(Object.assign({v:2,src:AU.src},AU.cfg)));}catch(e){}}
 const inClaude=!!(window.claude&&typeof window.claude.use==='function');
 
 function liveScene(){
@@ -3001,7 +3026,7 @@ $('b-snd').addEventListener('click',()=>{if(view==='snd')renderInspector();else 
 /* ================= Autosave of the current bench ================= */
 const KEY='spectrum-bench-v1';let saveT=0;
 function saveSoon(){clearTimeout(saveT);saveT=setTimeout(saveCurrent,400);}
-function saveCurrent(){try{localStorage.setItem(KEY,JSON.stringify({scene:serialScene(scene),bright,name:benchName}));}catch(e){}}
+function saveCurrent(){if(TV)return;try{localStorage.setItem(KEY,JSON.stringify({scene:serialScene(scene),bright,name:benchName}));}catch(e){}}
 function loadCurrent(){
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');
     if(s&&Array.isArray(s.scene)&&s.scene.length){if(+s.c>0)for(const o of s.scene)if(o&&o.type==='light'&&o.c===undefined)o.c=+s.c;const g=AU.cfg;for(const o of s.scene)if(o&&o.type==='light'&&o.aWave===undefined)Object.assign(o,{aWave:g.wave,aStyle:g.waveStyle,aAmt:g.waveAmt,aLen:g.waveLen,aSpd:g.waveSpd,aSway:g.sway,aSwayAmt:g.swayAmt,aBright:g.bright,aColor:g.color});const sc=s.scene.map(sanitize).filter(Boolean);if(sc.length){scene=sc;bright=clamp(+s.bright||1,.4,2.5);benchName=typeof s.name==='string'?s.name:null;return true;}}
@@ -3012,7 +3037,7 @@ function loadCurrent(){
 /* ================= View, dock size and hidden interface ================= */
 // Remembered on this device apart from the bench, so setup codes stay as they were.
 const UIKEY='spectrum-bench-ui';let uiT=0;
-function saveUiSoon(){clearTimeout(uiT);uiT=setTimeout(()=>{try{localStorage.setItem(UIKEY,JSON.stringify({zoom,vx,vy,dockH:ui.dockH,dockW:ui.dockW,res:pixF,gl:GLP.want,bg:bgKind,obj:objStyle,why:!!ui.why,snap:!!ui.snap}));}catch(e){}},400);}
+function saveUiSoon(){if(TV)return;clearTimeout(uiT);uiT=setTimeout(()=>{try{localStorage.setItem(UIKEY,JSON.stringify({zoom,vx,vy,dockH:ui.dockH,dockW:ui.dockW,res:pixF,gl:GLP.want,bg:bgKind,obj:objStyle,why:!!ui.why,snap:!!ui.snap}));}catch(e){}},400);}
 const ui={dockH:0,dockW:0,why:false,snap:true};const uiStyle='glass rail'; // one interface now: Glass + Rail (Peter's pick, Nov 2026)
 function applyDock(){const r=document.documentElement.style;ui.dockH?r.setProperty('--dock-h',ui.dockH+'px'):r.removeProperty('--dock-h');ui.dockW?r.setProperty('--dock-w',ui.dockW+'px'):r.removeProperty('--dock-w');}
 try{const u=JSON.parse(localStorage.getItem(UIKEY)||'null');if(u&&typeof u==='object'){
@@ -3066,6 +3091,7 @@ $('b-hide').addEventListener('click',()=>setUiHidden(true));
 $('b-show').addEventListener('click',()=>setUiHidden(false));
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.defaultPrevented)return;
+  if(TV){if(e.key==='f'||e.key==='F'){TVS.full();e.preventDefault();}else TVS.poke();return;}
   const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
   switch(e.key){
     case 'h':case 'H':setUiHidden(!document.body.classList.contains('ui-hidden'));break;
@@ -3080,15 +3106,200 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 
+/* ================= TV ================= */
+// AirPlay from Safari can only mirror the whole screen, menus and all, and Safari has no way to send a second picture
+// (no Presentation API, and AirPlay refuses a canvas stream). So the TV picture is this same page opened with ?tv=CODE
+// on whatever drives the TV: an iPad or Mac using AirPlay, a computer on HDMI, or the TV's own browser.
+// The phone sends the bench to it as you work: through a BroadcastChannel when both are windows of one browser,
+// and through public MQTT relays (WebSocket) between devices. Each message is the whole bench; the newest wins.
+const TV_BROKERS=(()=>{const b=new URLSearchParams(location.search).get('broker');return b&&/^wss?:\/\//.test(b)?[b]:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];})();
+const TV_HOME='https://pweisbro.github.io/Stim-Lab/spectrum-bench.html';
+function tvUrl(room){const here=/^https?:$/.test(location.protocol)&&/spectrum-bench\.html$/.test(location.pathname)&&!inClaude?location.origin+location.pathname:TV_HOME;return here+'?tv='+room;}
+// A small MQTT 3.1.1 client: connect, subscribe, publish at QoS 0 (with retain, so a TV that joins late gets the bench at once), ping.
+function mqttLink(url,topics,onMsg){
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const cat=(...a)=>{let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
+  const str=t=>{const b=enc.encode(t);return cat([b.length>>8,b.length&255],b);};
+  const rl=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d);}while(n>0);return o;};
+  const pkt=(h,body)=>cat([h],rl(body.length),body);
+  let ws=null,buf=new Uint8Array(0),up=false,dead=false,wait=1000,ping=0,timer=0;const pend=new Map();
+  const L={up:()=>up,url,
+    pub(topic,text,retain){const p=pkt(0x30|(retain?1:0),cat(str(topic),enc.encode(text)));if(up&&ws.readyState===1)ws.send(p);else if(retain)pend.set(topic,p);},
+    close(){dead=true;clearInterval(ping);clearTimeout(timer);up=false;if(ws)try{ws.close();}catch(e){}}};
+  function parse(){
+    for(;;){
+      if(buf.length<2)return;let len=0,mul=1,i=1,b;
+      do{if(i>=buf.length)return;b=buf[i++];len+=(b&127)*mul;mul*=128;}while(b&128&&i<5);
+      if(buf.length<i+len)return;
+      const h=buf[0],body=buf.subarray(i,i+len);buf=buf.slice(i+len);
+      const type=h>>4;
+      if(type===2){if(body[1]===0){up=true;wait=1000;
+          ws.send(pkt(0x82,cat([0,1],...topics.map(t=>cat(str(t),[0])))));
+          for(const p of pend.values())ws.send(p);pend.clear();}}
+      else if(type===3){const tl=(body[0]<<8)|body[1],topic=dec.decode(body.subarray(2,2+tl));let at=2+tl;if((h>>1)&3)at+=2;try{onMsg(topic,dec.decode(body.subarray(at)));}catch(e){}}
+    }
+  }
+  function open(){
+    if(dead)return;
+    try{ws=new WebSocket(url,'mqtt');}catch(e){again();return;}
+    ws.binaryType='arraybuffer';buf=new Uint8Array(0);
+    ws.onopen=()=>ws.send(pkt(0x10,cat([0,4,77,81,84,84,4,2,0,60],str('refractory-'+Math.random().toString(36).slice(2,12)))));
+    ws.onmessage=e=>{if(typeof e.data==='string')return;buf=cat(buf,new Uint8Array(e.data));parse();};
+    ws.onerror=()=>{};
+    ws.onclose=()=>{up=false;again();};
+  }
+  function again(){if(dead)return;clearTimeout(timer);timer=setTimeout(open,wait);wait=Math.min(15000,wait*2);}
+  ping=setInterval(()=>{if(up&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]));},25000);
+  open();return L;
+}
+// Both ends talk on two topics: s (the bench, from the phone) and tv (a hello from the TV every few seconds).
+function tvChannel(room,onMsg){
+  const base='refractory-tv/'+room+'/',me=Math.random().toString(36).slice(2,10);let bc=null;
+  if(!/[?&]bc=0/.test(location.search))try{bc=new BroadcastChannel('refractory-tv-'+room);bc.onmessage=e=>{const d=e.data;if(d&&d.f!==me)onMsg(d.k,d.m,'bc');};}catch(e){}
+  const links=/[?&]relay=0/.test(location.search)?[]:TV_BROKERS.map(u=>mqttLink(u,[base+'s',base+'tv'],(t,m)=>onMsg(t.slice(base.length),m,'net')));
+  return{
+    send(k,m,retain){if(bc)try{bc.postMessage({k,m,f:me});}catch(e){}for(const L of links)L.pub(base+k,m,retain);},
+    up:()=>links.some(L=>L.up()),
+    close(){if(bc)bc.close();links.forEach(L=>L.close());}};
+}
+const TVCH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',TVKEY='spectrum-bench-tv';
+const newRoom=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>TVCH[x%TVCH.length]).join('');};
+// The phone (or iPad, or computer) you work on: the remote.
+const TVR={on:false,room:'',hold:false,fr:null,showBox:true,ch:null,lastTv:0,t0:0,last:0,lastBody:'',timer:0,q:0,
+  load(){try{const o=JSON.parse(localStorage.getItem(TVKEY)||'null');if(o&&typeof o==='object'){if(typeof o.room==='string'&&/^[A-Z0-9]{4,12}$/.test(o.room))this.room=o.room;this.hold=!!o.hold;this.showBox=o.box!==false;
+    if(Array.isArray(o.fr)&&o.fr.length===3&&o.fr.every(isFinite))this.fr=o.fr;return !!o.on;}}catch(e){}return false;},
+  save(){try{localStorage.setItem(TVKEY,JSON.stringify({on:this.on,room:this.room,hold:this.hold,fr:this.fr,box:this.showBox}));}catch(e){}},
+  resume(){if(this.load())this.start();},
+  start(){
+    if(!this.room)this.room=newRoom();
+    if(this.ch)this.ch.close();
+    this.on=true;this.t0=performance.now();this.lastBody='';
+    this.ch=tvChannel(this.room,(k,m)=>{if(k!=='tv')return;const fresh=!this.lastTv||performance.now()-this.lastTv>9000;this.lastTv=performance.now();if(fresh){this.lastBody='';this.tick();}if(view==='tv')tvStatus();});
+    this.save();$('b-tv').dataset.live='true';request();
+  },
+  stop(){this.on=false;if(this.ch){this.ch.send('s',JSON.stringify({q:Date.now(),off:1}),true);const c=this.ch;setTimeout(()=>c.close(),1500);}this.ch=null;this.lastTv=0;this.save();$('b-tv').dataset.live='false';request();},
+  // What the TV shows: the biggest 16:9 box that fits this screen's view, or the box you held.
+  frame(){if(this.hold&&this.fr)return this.fr;const r=v=>Math.round(v*10)/10;return [r(vx),r(vy),r(Math.min(VW,VH*16/9)/scale)];},
+  setHold(h){this.hold=false;this.fr=h?this.frame():null;this.hold=h;this.save();this.tick();request();},
+  box(){
+    if(!this.showBox)return;const [fx,fy,fw]=this.frame(),fh=fw*9/16,[x0,y0]=toScreen(fx-fw/2,fy-fh/2),[x1,y1]=toScreen(fx+fw/2,fy+fh/2);
+    ctx.setTransform(bdpr,0,0,bdpr,0,0);
+    ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(x0,y0,x1-x0,y1-y0);ctx.fill('evenodd');
+    ctx.strokeStyle='rgba(255,179,64,.55)';ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);ctx.setLineDash([]);
+    ctx.font='500 10px "IBM Plex Mono",ui-monospace,monospace';ctx.fillStyle='rgba(255,179,64,.8)';ctx.textAlign='left';ctx.fillText(this.hold?'TV · held':'TV',x0+7,y0+14);
+  },
+  // Sends the bench at most ten times a second, and only when something the TV shows has changed.
+  tick(){
+    if(!this.on||!this.ch||this.timer)return;
+    const dt=performance.now()-this.last;if(dt<100){this.timer=setTimeout(()=>{this.timer=0;this.tick();},100-dt);return;}
+    const sc=serialScene(scene).map((o,i)=>(o.id=scene[i].id,o));
+    const body=JSON.stringify({sc,br:bright,bg:bgKind,ob:objStyle,fr:this.frame(),snd:AU.on?1:0,nm:benchName||''});
+    if(body===this.lastBody)return;
+    this.lastBody=body;this.last=performance.now();this.q=Math.max(this.q+1,Date.now());
+    this.ch.send('s','{"q":'+this.q+','+body.slice(1),true);
+  }
+};
+function tvStatus(){
+  const el=$('tv-stat');if(!el||!TVR.on)return;
+  const seen=TVR.lastTv&&performance.now()-TVR.lastTv<10000;
+  el.textContent=seen?'TV connected':TVR.ch&&TVR.ch.up()?'Waiting for the TV…':performance.now()-TVR.t0<8000?'Connecting…':'Can’t reach the relay';
+  el.style.color=seen?'var(--amber)':'';
+}
+setInterval(()=>{if(view==='tv')tvStatus();},1000);
+function renderTV(){
+  setView('tv');FM={};
+  const box=$('insp'),R=TVR,url=R.on?tvUrl(R.room):'';
+  box.innerHTML=`<div class="insp-head"><h2>TV</h2><div class="acts"><button type="button" class="ghost" id="tv-done">Done</button></div></div>
+  <p class="lede">Show only the beams, in 16:9, on a TV or second screen, while you keep tuning here.</p>
+  ${R.on?`<div class="group"><div class="lab"><span>Link <span class="tv-code">${R.room}</span></span><span class="val" id="tv-stat"></span></div>
+    <p class="note">On the device that puts the picture on the TV, open this link. That can be an iPad or Mac using AirPlay Screen Mirroring, a computer on HDMI, or the TV’s own web browser.</p>
+    <div class="tv-link" id="tv-url">${url}</div>
+    <div class="snd-row"><button type="button" class="ghost" id="tv-copy">Copy link</button>${navigator.share?'<button type="button" class="ghost" id="tv-share">Share…</button>':''}<button type="button" class="ghost" id="tv-win">Open in a new window</button></div>
+    <p class="note">Or open Refractory there, tap TV and enter the code. A new window suits a computer with the TV as a second screen.</p></div>
+  <div class="group">
+    ${tog('tv-hold','','Hold the TV picture where it is now',R.hold)}
+    <p class="note">Off: the TV follows as you pan and zoom. On: zoom in here to fine-tune and the TV keeps its framing.</p>
+    ${tog('tv-box','','Show the TV box on my bench',R.showBox)}
+  </div>
+  <div class="group"><p class="note">Sound: while Sound is on here, the TV device listens with its own microphone. The first time, tap its screen once to allow it.</p></div>
+  <button type="button" class="ghost wide" id="tv-stop">Stop the TV link</button>`
+  :`<button type="button" class="solid" id="tv-start">Start a TV link</button>
+  <p class="note">Why not AirPlay straight from this phone? Screen Mirroring copies the whole screen, menus included, and Safari can’t send a second picture to AirPlay. So the picture runs on the device that feeds the TV and follows this one over the internet (through a free public relay; anyone with the code could watch the bench, and nothing else is sent).</p>`}
+  <div class="group"><div class="lab"><span>Make this screen the TV</span></div>
+    <form class="save-row" id="tv-join" autocomplete="off"><input type="text" id="tv-in" maxlength="12" placeholder="Code" spellcheck="false" autocapitalize="characters" autocorrect="off"><button type="submit" class="solid">Show here</button></form></div>`;
+  $('tv-done').addEventListener('click',()=>renderInspector());
+  const on=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',f);};
+  on('tv-start',()=>{TVR.start();renderTV();});
+  on('tv-stop',()=>{TVR.stop();renderTV();});
+  on('tv-copy',()=>{const done=()=>toast('Link copied');if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,()=>toast('Select the link to copy it'));else toast('Select the link to copy it');});
+  on('tv-share',()=>{navigator.share({title:'Refractory TV',url}).catch(()=>{});});
+  on('tv-win',()=>{window.open(url,'refractory-tv','popup,width=960,height=540');});
+  const h=$('tv-hold');if(h)h.addEventListener('change',e=>TVR.setHold(e.target.checked));
+  const bx=$('tv-box');if(bx)bx.addEventListener('change',e=>{TVR.showBox=e.target.checked;TVR.save();request();});
+  $('tv-join').addEventListener('submit',e=>{e.preventDefault();const c=$('tv-in').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('Enter the code shown on the other device');return;}location.href=tvUrl(c);});
+  tvStatus();
+}
+$('b-tv').addEventListener('click',()=>{if(view==='tv')renderInspector();else renderTV();});
+// The TV page itself.
+const TVS={ch:null,q:0,fr:[0,0,600],got:false,want:false,bar:0,lock:null,
+  start(){
+    $('tv-cover').hidden=false;$('tv-bar-code').textContent='TV · '+TVROOM;
+    this.msg();
+    this.ch=tvChannel(TVROOM,(k,m)=>{if(k==='s')this.take(m);});
+    const hi=()=>this.ch.send('tv',JSON.stringify({q:Date.now()}),false);hi();setInterval(()=>{hi();this.msg();},4000);
+    $('tv-cover').addEventListener('pointerdown',()=>{this.poke();keepListening();this.wake();});
+    $('tv-full').addEventListener('click',()=>this.full());
+    $('tv-exit').addEventListener('click',()=>{location.href=location.pathname;});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.wake();});
+  },
+  msg(){
+    const m=$('tv-msg');let t='';
+    if(!this.got)t=`<h2>Refractory TV</h2><p>Waiting for the bench… Open Refractory on your phone, tap TV and start the link with code</p><b>${TVROOM}</b>`;
+    else if(this.want&&!AU.on)t=`<p>Tap here to let the TV listen to the music.</p>`;
+    m.innerHTML=t;m.hidden=!t;
+  },
+  take(txt){
+    let d;try{d=JSON.parse(txt);}catch(e){return;}
+    if(!d||!(d.q>this.q))return;this.q=d.q;
+    if(d.off){this.got=false;scene=[];this.want=false;if(AU.on)stopSound();this.msg();request();return;}
+    if(!Array.isArray(d.sc))return;
+    const sc=[];let top=0;
+    for(const o of d.sc){const r=sanitize(o);if(!r)continue;if(Number.isInteger(o.id)&&o.id>0)r.id=o.id;top=Math.max(top,r.id);sc.push(r);}
+    uid=Math.max(uid,top+1);scene=sc;bright=clamp(+d.br||1,.4,2.5);benchName=d.nm||'';
+    if(typeof d.bg==='string'&&d.bg!==bgKind&&BGS.some(b=>b.k===d.bg)){bgKind=d.bg;buildBg();}
+    if(typeof d.ob==='string'&&OBJ.STYLES.some(x=>x.k===d.ob))objStyle=d.ob;
+    if(Array.isArray(d.fr)&&d.fr.length===3&&d.fr.every(isFinite)&&d.fr[2]>0){this.fr=d.fr;this.fit();applyView();}
+    const want=!!d.snd;
+    if(want&&!AU.on&&!this.want){AU.src='mic';AU.cfg.listen=true;micTry=-1e9;keepListening();}
+    if(!want&&this.want){AU.cfg.listen=false;if(AU.on)stopSound();}
+    this.want=want;
+    if(!this.got){this.got=true;this.wake();}
+    this.msg();request();
+  },
+  // Zoom and center so the phone's 16:9 box fills this screen's 16:9 box.
+  fit(){const [x,y,w]=this.fr;vx=x;vy=y;zoom=(VW/w)/base;},
+  bars(){ // black outside the 16:9 picture, when this screen is another shape
+    const bw=VW*bdpr,bh=VH*bdpr,x0=(W*bdpr-bw)/2,y0=(H*bdpr-bh)/2;if(x0<1&&y0<1)return;
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';
+    if(x0>=1){ctx.fillRect(0,0,Math.ceil(x0),canvas.height);ctx.fillRect(Math.floor(x0+bw),0,canvas.width,canvas.height);}
+    if(y0>=1){ctx.fillRect(0,0,canvas.width,Math.ceil(y0));ctx.fillRect(0,Math.floor(y0+bh),canvas.width,canvas.height);}
+  },
+  poke(){const b=$('tv-bar');b.hidden=false;$('tv-cover').style.cursor='auto';clearTimeout(this.bar);this.bar=setTimeout(()=>{b.hidden=true;$('tv-cover').style.cursor='';},3500);if(this.want&&!AU.on)setTimeout(()=>this.msg(),1500);},
+  full(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}else if(f)f.call(d);},
+  wake(){if(navigator.wakeLock&&!this.lock&&!document.hidden)navigator.wakeLock.request('screen').then(l=>{this.lock=l;l.addEventListener('release',()=>{this.lock=null;});},()=>{});}
+};
+
 /* ================= Boot ================= */
-if(!loadCurrent()){const p=starters()[0];scene=p.data.scene.map(sanitize);bright=p.data.bright;benchName=p.name;toast('Tap Sound, then play some music.',null,9000);}
+if(TV){scene=[];AU.src='mic';AU.cfg.listen=false;document.body.classList.add('tv-mode','ui-hidden');}
+else if(!loadCurrent()){const p=starters()[0];scene=p.data.scene.map(sanitize);bright=p.data.bright;benchName=p.name;toast('Tap Sound, then play some music.',null,9000);}
 sel=null; // open on the start page: starters, parts that land on the beam, remix
 dpr=Math.min(2,window.devicePixelRatio||1);
 renderInspector();
 resize();
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{updateReadout();request();});
-if(AU.cfg.listen&&AU.src==='mic'&&!inClaude){micTry=performance.now();startMic();} // picks up listening where it was left; a first tap resumes audio if the browser held it
+if(TV)TVS.start();else TVR.resume();
+if(!TV&&AU.cfg.listen&&AU.src==='mic'&&!inClaude){micTry=performance.now();startMic();} // picks up listening where it was left; a first tap resumes audio if the browser held it
 })();
 </script>
 </body>

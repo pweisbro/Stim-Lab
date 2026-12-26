@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chladni">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Chladni</title>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the plate fills the stage (WebGL: metal plate, sand grains as glowing points). Under it float the
+   pattern strip (one card per resonance, tap to play it), the drive bar (response curve, pitch, strength)
+   and the dock. One settings sheet with tabs. Dark stage; the sand carries the light.
+   The page's name comes from the launcher (index.html APPS entry for chladni.html), so renaming it there
+   renames it here too. */
+:root{
+  color-scheme:dark;
+  --void:#08080b;
+  --glass:rgba(16,15,20,.78);
+  --line:rgba(255,240,215,.11);
+  --text:#f3eee6;
+  --muted:#9a948a;
+  --accent:#f2c98a;
+  --accent-ink:#1d1405;
+  --font-display:'Major Mono Display',ui-monospace,Menlo,monospace;
+  --font-mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+  --font-body:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+}
+html{box-sizing:border-box;height:100%;overflow:hidden;background:var(--void)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;overflow:hidden;margin:0;background:var(--void);color:var(--text);font-family:var(--font-body);font-size:14px;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.brand{position:fixed;z-index:5;pointer-events:none;top:calc(12px + env(safe-area-inset-top,0px));left:calc(16px + env(safe-area-inset-left,0px));right:70px}
+.brand h1{margin:0;font:400 1.75rem/1 var(--font-display);letter-spacing:.02em;color:#f6efe2;text-shadow:0 0 18px rgba(242,201,138,.35)}
+.brand p{margin:6px 0 0;font:500 .74rem/1.3 var(--font-mono);letter-spacing:.04em;color:var(--muted)}
+.brand p b{color:var(--accent);font-weight:500}
+
+.hint{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top,0px));
+  width:max-content;max-width:calc(100vw - 32px);padding:8px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:.84rem;font-weight:600;text-align:center;pointer-events:none;transition:opacity .6s}
+.hint.gone{opacity:0}
+
+.bottom{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  width:min(640px,calc(100vw - 12px));display:flex;flex-direction:column;align-items:center;gap:6px}
+.patterns{width:100%;display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.patterns::-webkit-scrollbar{display:none}
+.pat{flex:0 0 auto;width:58px;border:1px solid var(--line);background:var(--glass);border-radius:12px;padding:4px 4px 3px;cursor:pointer;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;flex-direction:column;align-items:center;gap:2px}
+.pat canvas{width:48px;height:48px;border-radius:6px;display:block}
+.pat span{font:500 .62rem/1 var(--font-mono);color:var(--muted);white-space:nowrap}
+.pat.weak{display:none}
+.pat[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 0 14px rgba(242,201,138,.25)}
+.pat[aria-pressed="true"] span{color:var(--accent)}
+
+.drive{width:100%;padding:6px 12px 4px;border-radius:18px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+#curve{display:block;width:100%;height:50px;touch-action:none;cursor:ew-resize}
+.row{display:grid;grid-template-columns:100px 1fr 76px;align-items:center;gap:8px;min-height:36px}
+.row label{font-weight:600;font-size:.84rem}
+.row output{font:500 .78rem/1 var(--font-mono);color:var(--muted);text-align:right;white-space:nowrap}
+.drive .row{grid-template-columns:72px 1fr 104px;min-height:32px}
+.drive .row label{font:500 .72rem/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.drive .row output{font:500 .84rem/1 var(--font-mono);color:var(--text)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.16)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);margin-top:-9px;box-shadow:0 0 0 4px rgba(242,201,138,.15),0 1px 4px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--accent)}
+
+.dock{display:flex;gap:2px;padding:4px;background:var(--glass);border:1px solid var(--line);border-radius:999px;
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.dock button,.dock .home,.ghost{width:44px;height:44px;border:0;border-radius:999px;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.dock button:hover,.dock .home:hover{background:rgba(255,255,255,.07)}
+/* back to The Lab homepage (a home-screen web app has no back button) */
+.dock .home{text-decoration:none}
+.dock .sep{width:1px;margin:10px 3px;background:var(--line)}
+@media (max-width:400px){.dock button,.dock .home{width:39px}.dock .sep{margin:10px 1px}}
+.dock button[aria-pressed="true"],.dock button[aria-expanded="true"]{color:var(--accent)}
+.dock [hidden]{display:none}
+.dock svg,.ghost svg,.sheet svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ghost{position:fixed;z-index:6;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));background:var(--glass);border:1px solid var(--line);opacity:.4}
+.ghost:hover{opacity:1}
+.ghost[hidden]{display:none}
+.ghost.reset{opacity:.85;right:calc(66px + env(safe-area-inset-right,0px));width:auto;padding:0 14px;font:500 .78rem var(--font-mono)}
+.ui-hidden .brand,.ui-hidden .bottom,.ui-hidden .hint,.ui-hidden .sheet{opacity:0;pointer-events:none}
+
+.sheet{position:fixed;z-index:7;left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));
+  bottom:calc(70px + env(safe-area-inset-bottom,0px));max-height:min(62vh,580px);display:flex;flex-direction:column;
+  background:rgba(16,15,20,.93);border:1px solid var(--line);border-radius:22px;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 18px 50px rgba(0,0,0,.5);transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .2s ease-out,opacity .2s}
+.sheet.open{transform:none;opacity:1;pointer-events:auto}
+@media (min-width:760px){.sheet{left:auto;right:calc(16px + env(safe-area-inset-right,0px));top:calc(16px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:370px;max-height:none}}
+.sheet-head{display:flex;align-items:center;gap:4px;padding:8px 8px 4px 10px}
+.tabs{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:8px 11px;border-radius:999px;font-weight:700;font-size:.84rem;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:var(--text)}
+.sheet-head .x{width:38px;height:38px;border:0;border-radius:999px;background:transparent;display:grid;place-items:center;cursor:pointer}
+.sheet-body{overflow:auto;padding:4px 14px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-body section[hidden]{display:none}
+.sheet h3{margin:14px 0 6px;font:500 .7rem/1.2 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sheet h3:first-child{margin-top:6px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.preset{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;padding:9px 12px;text-align:left;cursor:pointer}
+.preset b{display:block;font:400 1rem/1.15 var(--font-display)}
+.preset span{display:block;margin-top:3px;font-size:.75rem;color:var(--muted);line-height:1.3}
+.preset[aria-pressed="true"]{border-color:var(--accent);background:rgba(242,201,138,.1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.chips button{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 11px;border-radius:999px;font-weight:600;font-size:.8rem;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.toggle{display:flex;align-items:center;justify-content:space-between;min-height:38px;font-weight:600;font-size:.84rem;cursor:pointer}
+.toggle input{width:20px;height:20px;accent-color:var(--accent)}
+.small{color:var(--muted);font-size:.78rem;line-height:1.45;margin:8px 0 0}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{border:1px solid var(--line);background:rgba(255,255,255,.05);padding:9px 14px;border-radius:999px;font-weight:700;font-size:.82rem;cursor:pointer}
+.actions button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.meter{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:var(--accent)}
+@media (prefers-reduced-motion:reduce){.hint,.sheet{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="A metal plate covered in sand. As the plate vibrates, the sand gathers on the lines that stay still and draws a pattern. Drag on the plate to pour sand; drag the ring to move where the plate is driven."></canvas>
+
+<div class="brand">
+  <h1 id="appName">Chladni</h1>
+  <p id="readout">&nbsp;</p>
+</div>
+
+<div class="hint" id="hint">Slide the pitch until the sand snaps into a pattern</div>
+
+<button class="ghost" id="btnShow" aria-label="Show controls" title="Show controls (H)" hidden>
+  <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+<button class="ghost reset" id="btnView" hidden title="Reset the view (0)">Fit</button>
+
+<div class="bottom" id="bottom">
+  <div class="patterns" id="patterns" aria-label="Resonances: tap one to play it"></div>
+  <div class="drive">
+    <canvas id="curve" aria-label="How hard the plate shakes at each pitch. Drag across it to change the pitch."></canvas>
+    <div class="row"><label for="d-pitch">Pitch</label><input type="range" id="d-pitch" min="0" max="1000" step="1"><output id="o-pitch"></output></div>
+    <div class="row"><label for="d-strength">Strength</label><input type="range" id="d-strength" min="0" max="3" step="0.01"><output id="o-strength"></output></div>
+  </div>
+  <nav class="dock" aria-label="Plate controls">
+    <a class="home" href="./" aria-label="Back to The Lab" title="The Lab">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+    </a>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="btnSheet" aria-expanded="false" aria-label="Plate and settings" title="Plate and settings">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12c3-3 5 3 8 0s5 3 8 0" opacity=".7"/><path d="M12 4c-3 3 3 5 0 8s3 5 0 8" opacity=".7"/></svg>
+    </button>
+    <button id="btnSweep" aria-pressed="false" aria-label="Sweep the pitch" title="Sweep the pitch (S)">
+      <svg viewBox="0 0 24 24"><path d="M2 12c1.5-6 2.5-6 4 0s2.2 6 3.4 0 1.8-6 2.8 0 1.4 6 2.2 0 1-6 1.6 0 .8 6 1.2 0 .6-6 .8-3"/></svg>
+    </button>
+    <button id="btnMic" aria-pressed="false" aria-label="Sing to the plate" title="Sing to the plate (M)">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+    </button>
+    <button id="btnSound" aria-pressed="true" aria-label="Sound" title="Sound">
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    </button>
+    <button id="btnScatter" aria-label="Scatter fresh sand" title="Scatter fresh sand (R)">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="18" cy="8" r="1"/><circle cx="8" cy="13" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="5" cy="19" r="1"/><circle cx="11" cy="18" r="1"/><circle cx="18" cy="17" r="1"/></svg>
+    </button>
+    <button id="btnFull" hidden aria-label="Fullscreen" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button id="btnHide" aria-label="Hide controls" title="Hide controls (H)">
+      <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>
+    </button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="Settings">
+  <div class="sheet-head">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="plate" aria-selected="true">Plate</button>
+      <button role="tab" data-tab="sand" aria-selected="false">Sand</button>
+      <button role="tab" data-tab="look" aria-selected="false">Look</button>
+      <button role="tab" data-tab="sound" aria-selected="false">Sound</button>
+      <button role="tab" data-tab="mic" aria-selected="false">Mic</button>
+    </div>
+    <button class="x" id="btnClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="sheet-body">
+    <section id="pane-plate"><h3>Plates</h3><div class="presets" id="presetList"></div></section>
+    <section id="pane-sand" hidden></section>
+    <section id="pane-look" hidden></section>
+    <section id="pane-sound" hidden></section>
+    <section id="pane-mic" hidden></section>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   A Chladni plate: sand on a vibrating metal plate gathers on the lines that stay still (the nodal lines),
+   drawing a different pattern at every resonance.
+
+   Physics: a thin rectangular Kirchhoff plate, a x b, thickness h, all edges free, Poisson ratio 0.3.
+   Its modes come from a Rayleigh-Ritz solve with products of free-free beam functions X_i(x) Y_j(y)
+   (12 x 12 terms, the classic Warburton/Leissa method; the square plate's first frequencies come out
+   at 13.47, 19.6, 24.3, 34.9 ... in units of sqrt(D / rho h) / a^2, as in the tables). "Bolted to a post"
+   adds a stiff spring at the center, which is how Chladni held his plates.
+   The plate is pushed with a sine force at the drive point. Each mode is a damped oscillator, so the
+   steady motion is   w(x, y) = sum_k phi_k(x, y) phi_k(p) / (L_k^2 - W^2 + 2i z L_k W)   (W the drive
+   frequency in the same units), and a grain hops when the plate under it accelerates harder than gravity.
+   Grains near a nodal line never get thrown, so that's where the sand piles up.
+
+   Settings: PARAMS is the one table of sliders, CHOICES the chip rows, TOGGLES the switches.
+   Add an entry and it gets a control, saving and preset support.
+   ------------------------------------------------------------------ */
+const $ = (s) => document.querySelector(s);
+const STORE = 'chladni';
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = (v) => Math.round(v * 100) + '%';
+const fmtHz = (f) => f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : f >= 100 ? f.toFixed(0) + ' Hz' : f.toFixed(1) + ' Hz';
+const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+function noteName(f){ const n = Math.round(12 * Math.log2(f / 440) + 69); return NOTES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1); }
+const isPhone = Math.min(screen.width, screen.height) < 600;
+
+/* ---------- settings ---------- */
+const MATERIALS = {
+  steel: { label: 'Steel', E: 200e9, rho: 7850 }, brass: { label: 'Brass', E: 100e9, rho: 8500 },
+  aluminium: { label: 'Aluminium', E: 69e9, rho: 2700 }, glass: { label: 'Glass', E: 70e9, rho: 2500 },
+  acrylic: { label: 'Acrylic', E: 3.2e9, rho: 1180 }, spruce: { label: 'Spruce', E: 11e9, rho: 450 }
+};
+// [key, label, min, max, step, default, tab, format, log]  (log sliders run 0..1000 internally)
+const PARAMS = [
+  ['size', 'Width', 50, 1000, 0, 240, 'plate', (v) => v >= 100 ? (v / 10).toFixed(0) + ' cm' : v.toFixed(0) + ' mm', true],
+  ['aspect', 'Height', .5, 1, .01, 1, 'plate', (v) => Math.round(v * 100) + '% of width'],
+  ['thick', 'Thickness', .2, 6, 0, 1, 'plate', (v) => v.toFixed(v < 1 ? 2 : 1) + ' mm', true],
+  ['zeta', 'Damping', .002, .1, 0, .015, 'plate', (v) => (v * 100).toFixed(v < .01 ? 2 : 1) + '%', true],
+  ['grains', 'Grains', 4000, 120000, 1000, isPhone ? 30000 : 50000, 'sand', (v) => (v / 1000).toFixed(0) + 'k'],
+  ['gsize', 'Grain size', .5, 3, .05, 1.6, 'sand', (v) => v.toFixed(2)],
+  ['bounce', 'Bounce', .2, 3, .05, 1, 'sand', (v) => '×' + v.toFixed(2)],
+  ['settle', 'Settle', 0, 2, .05, 1, 'sand', (v) => '×' + v.toFixed(2)],
+  ['heat', 'Vibration glow', 0, 1, .01, .2, 'look', pct],
+  ['volume', 'Volume', 0, 1, .01, .6, 'sound', pct],
+  ['tone', 'Driver tone', 0, 1, .01, .35, 'sound', pct],
+  ['ring', 'Plate ring', 0, 1, .01, .8, 'sound', pct],
+  ['rattle', 'Sand rattle', 0, 1, .01, .5, 'sound', pct],
+  ['bright', 'Brightness', 0, 1, .01, .45, 'sound', pct],
+  ['reverb', 'Reverb', 0, 1, .01, .3, 'sound', pct],
+  ['sens', 'Sensitivity', .2, 4, .05, 1, 'mic', (v) => '×' + v.toFixed(2)]
+];
+const CHOICES = [
+  ['material', 'Material', Object.fromEntries(Object.entries(MATERIALS).map(([k, v]) => [k, v.label])), 'plate'],
+  ['mount', 'Held by', { driver: 'The driver only', post: 'A post at the center' }, 'plate'],
+  ['resp', 'Sand moves', { true: 'Only near resonances (true)', always: 'At every pitch' }, 'sand'],
+  ['edges', 'At the edges', { keep: 'Bounces back', fall: 'Falls off (true)' }, 'sand'],
+  ['theme', 'Sand', { sand: 'Sand', glow: 'Ember glow', spectral: 'Color by pitch', salt: 'Salt', clay: 'Clay' }, 'look'],
+  ['voice', 'Voice', { sine: 'Sine', triangle: 'Triangle', sawtooth: 'Saw', square: 'Square' }, 'sound'],
+  ['oct', 'Pitch', { '-2': '−2 oct', '-1': '−1 oct', '0': 'True', '1': '+1 oct' }, 'sound'],
+  ['follow', 'Follow', { pitch: 'Your voice pitch', peak: 'Loudest frequency' }, 'mic']
+];
+const TOGGLES = [
+  ['nodes', 'Faint nodal lines', 'look'], ['linger', 'Sweep slows on patterns', 'sand'], ['micTone', 'Play the tone while listening', 'mic']
+];
+const DEFAULTS = Object.fromEntries(PARAMS.map((p) => [p[0], p[5]]));
+Object.assign(DEFAULTS, {
+  material: 'steel', mount: 'driver', resp: 'true', edges: 'keep', theme: 'sand', voice: 'sine', oct: '0', follow: 'pitch',
+  nodes: false, linger: true, micTone: false,
+  dx: .5, dy: .5, om: 0, strength: 1.4, listen: false, sound: true, preset: 'square'
+});
+const PLATE_KEYS = ['size', 'aspect', 'thick', 'zeta', 'material', 'mount', 'dx', 'dy'];
+// res = which resonance (in order, counting only ones the drive point excites) to open on
+const PRESETS = [
+  { id: 'square', name: 'steel square', blurb: '24 cm, 1 mm, shaken from the middle', set: { res: 6 } },
+  { id: 'chladni', name: 'chladni 1787', blurb: 'Brass, bolted at the center, bowed at an edge', set: { material: 'brass', mount: 'post', dx: .5, dy: .015, size: 200, thick: 1.5, rich: 3 } },
+  { id: 'corner', name: 'off center', blurb: 'Driven near a corner: lopsided patterns', set: { dx: .3, dy: .22, rich: 4 } },
+  { id: 'long', name: 'long plate', blurb: 'Aluminium, 30 x 19 cm', set: { material: 'aluminium', size: 300, aspect: .62, thick: 1.2, rich: 3 } },
+  { id: 'tile', name: 'glass tile', blurb: '10 cm, high and bright', set: { material: 'glass', size: 100, thick: 1, res: 1 } },
+  { id: 'sheet', name: 'big sheet', blurb: '70 cm steel, low rumbles', set: { size: 700, thick: 2, rich: 4 } },
+  { id: 'guitar', name: 'spruce top', blurb: 'Thin spruce, like a guitar top', set: { material: 'spruce', size: 380, aspect: .78, thick: 2.8, rich: 3 } }
+];
+
+let S = Object.assign({}, DEFAULTS);
+let fresh = true;
+try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved){ Object.assign(S, saved); fresh = false; } } catch (e) {}
+let saveTimer = 0;
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
+
+// The name lives in one place: the launcher's APPS entry for this page.
+fetch('./').then((r) => r.text()).then((t) => {
+  const m = t.match(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'chladni\.html'/);
+  if (m){ const n = m[1].replace(/\\'/g, "'"); $('#appName').textContent = n; document.title = n; }
+}).catch(() => {});
+
+/* ---------- modes: Rayleigh-Ritz on free-free beam functions ---------- */
+const NB = 20, GRID = 128, NU = .3, L_CUT = 1000;
+const BETA = (() => { const b = [0, 0], r = [4.730040745, 7.853204624, 10.995607838, 14.137165491, 17.278759657]; for (let k = 2; k < NB; k++) b.push(k - 2 < r.length ? r[k - 2] : (2 * (k - 1) + 1) * Math.PI / 2); return b; })();
+const BCO = BETA.map((b, k) => { if (k < 2) return null; const sh = Math.sinh(b), den = sh - Math.sin(b); return { s: (Math.cosh(b) - Math.cos(b)) / den, d: (-Math.exp(-b) - Math.sin(b) + Math.cos(b)) / den }; });
+// value, slope and curvature of beam function k at x in [0, 1] (written so nothing overflows)
+function beam(k, x, out){
+  if (k === 0){ out[0] = 1; out[1] = 0; out[2] = 0; return; }
+  if (k === 1){ out[0] = Math.sqrt(3) * (1 - 2 * x); out[1] = -2 * Math.sqrt(3); out[2] = 0; return; }
+  const b = BETA[k], { s, d } = BCO[k], bx = b * x, e = Math.exp(-bx), sh = Math.sinh(bx), ch = Math.cosh(bx), c = Math.cos(bx), sn = Math.sin(bx);
+  out[0] = e + d * sh + c - s * sn;
+  out[1] = b * (-e + d * ch - sn - s * c);
+  out[2] = b * b * (e + d * sh - c + s * sn);
+}
+function jacobiEigen(A, n){
+  const a = Float64Array.from(A), V = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) V[i * n + i] = 1;
+  for (let sweep = 0; sweep < 50; sweep++){
+    let off = 0, diag = 0;
+    for (let p = 0; p < n; p++){ diag += a[p * n + p] ** 2; for (let q = p + 1; q < n; q++) off += a[p * n + q] ** 2; }
+    if (off < 1e-22 * diag) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){
+      const apq = a[p * n + q]; if (Math.abs(apq) < 1e-12) continue;
+      const th = (a[q * n + q] - a[p * n + p]) / (2 * apq), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const akp = a[k * n + p], akq = a[k * n + q]; a[k * n + p] = c * akp - s * akq; a[k * n + q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++){ const apk = a[p * n + k], aqk = a[q * n + k]; a[p * n + k] = c * apk - s * aqk; a[q * n + k] = s * apk + c * aqk; }
+      for (let k = 0; k < n; k++){ const vp = V[k * n + p], vq = V[k * n + q]; V[k * n + p] = c * vp - s * vq; V[k * n + q] = s * vp + c * vq; }
+    }
+  }
+  return { w: Array.from({ length: n }, (_, i) => a[i * n + i]), V };
+}
+// 1D integrals of products of beam functions and their derivatives (midpoint rule, 400 points)
+const INT = (() => {
+  const G = 1000, f = [], f1 = [], f2 = [], o = [0, 0, 0];
+  for (let k = 0; k < NB; k++){ const a = new Float64Array(G), b = new Float64Array(G), c = new Float64Array(G); for (let g = 0; g < G; g++){ beam(k, (g + .5) / G, o); a[g] = o[0]; b[g] = o[1]; c[g] = o[2]; } f.push(a); f1.push(b); f2.push(c); }
+  const M = (X, Y) => { const m = new Float64Array(NB * NB); for (let i = 0; i < NB; i++) for (let k = 0; k < NB; k++){ let s = 0; for (let g = 0; g < G; g++) s += X[i][g] * Y[k][g]; m[i * NB + k] = s / G; } return m; };
+  return { A0: M(f, f), A2: M(f2, f2), A11: M(f1, f1), A02: M(f, f2), A20: M(f2, f) };
+})();
+// tabulate beam functions on the grid once
+const BG = (() => { const t = [], o = [0, 0, 0]; for (let k = 0; k < NB; k++){ const a = new Float32Array(GRID); for (let g = 0; g < GRID; g++){ beam(k, g / (GRID - 1), o); a[g] = o[0]; } t.push(a); } return t; })();
+
+let MODES = [];      // { lam, c (NB*NB coefficients), grid (GRID*GRID), cp (value at drive point) }
+let RES = [];        // resonances as heard: degenerate modes merged, { lam, ks, shape, couple, idx }
+let modeKey = '';
+function solveModes(){
+  const key = S.aspect.toFixed(3) + S.mount;
+  if (key === modeKey) return;
+  modeKey = key;
+  const r = S.aspect, r2 = 1 / (r * r), r4 = r2 * r2, n = NB * NB, { A0, A2, A11, A02, A20 } = INT;
+  const Kel = (i, j, k, l) => { const ik = i * NB + k, jl = j * NB + l; return A2[ik] * A0[jl] + r4 * A0[ik] * A2[jl] + NU * r2 * (A02[ik] * A20[jl] + A20[ik] * A02[jl]) + 2 * (1 - NU) * r2 * A11[ik] * A11[jl]; };
+  const o = [0, 0, 0], X5 = [];
+  for (let i = 0; i < NB; i++){ beam(i, .5, o); X5.push(o[0]); }
+  const found = [];
+  // Even beam functions are symmetric about the middle and odd ones antisymmetric, so the plate splits
+  // into four independent symmetry classes, each solved on its own (much faster than one big solve).
+  for (const px of [0, 1]) for (const py of [0, 1]){
+    const idx = [];
+    for (let i = px; i < NB; i += 2) for (let j = py; j < NB; j += 2) idx.push([i, j]);
+    const m = idx.length, K = new Float64Array(m * m);
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) K[a * m + b] = Kel(idx[a][0], idx[a][1], idx[b][0], idx[b][1]);
+    if (S.mount === 'post' && px === 0 && py === 0){
+      const kc = 4e7;
+      for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) K[a * m + b] += kc * X5[idx[a][0]] * X5[idx[a][1]] * X5[idx[b][0]] * X5[idx[b][1]];
+    }
+    const { w, V } = jacobiEigen(K, m);
+    for (let e = 0; e < m; e++){
+      const lam = Math.sqrt(Math.max(0, w[e]));
+      if (lam < 2 || lam > L_CUT) continue;
+      const c = new Float32Array(n);
+      for (let a = 0; a < m; a++) c[idx[a][0] * NB + idx[a][1]] = V[a * m + e];
+      found.push({ lam, c, sym: px * 2 + py });
+    }
+  }
+  found.sort((a, b) => a.lam - b.lam);
+  MODES = found.map(({ lam, c, sym }) => {
+    // phi on the grid: separable, T[i][y] = sum_j c_ij Y_j(y), then phi[y][x] = sum_i X_i(x) T[i][y]
+    const T = new Float32Array(NB * GRID);
+    for (let i = 0; i < NB; i++) for (let g = 0; g < GRID; g++){ let s = 0; for (let j = 0; j < NB; j++){ const cc = c[i * NB + j]; if (cc) s += cc * BG[j][g]; } T[i * GRID + g] = s; }
+    const grid = new Float32Array(GRID * GRID);
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++){ let s = 0; for (let i = 0; i < NB; i++) s += BG[i][x] * T[i * GRID + y]; grid[y * GRID + x] = s; }
+    return { lam, c, grid, sym, cp: 0 };
+  });
+}
+function phiAt(m, x, y){
+  const o = [0, 0, 0], X = [], Y = [];
+  for (let i = 0; i < NB; i++){ beam(i, x, o); X.push(o[0]); beam(i, y, o); Y.push(o[0]); }
+  let s = 0; for (let i = 0; i < NB; i++) for (let j = 0; j < NB; j++) s += m.c[i * NB + j] * X[i] * Y[j];
+  return s;
+}
+function couple(){
+  // at the post, the plate can't move; a "post" plate is still pushed at the drive point
+  for (const m of MODES) m.cp = phiAt(m, S.dx, S.dy);
+  RES = [];
+  for (let k = 0; k < MODES.length; k++){
+    const m = MODES[k], last = RES[RES.length - 1];
+    if (last && Math.abs(m.lam - last.lam) < 1e-3 * m.lam) last.ks.push(k); else RES.push({ lam: m.lam, ks: [k] });
+  }
+  let cmax = 0;
+  for (const r of RES){ r.couple = Math.sqrt(r.ks.reduce((s, k) => s + MODES[k].cp ** 2, 0)); cmax = Math.max(cmax, r.couple); }
+  RES.forEach((r, i) => {
+    r.idx = i; r.weak = r.couple < .12 * cmax;
+    // the shape you actually get: the drive picks the mix of degenerate partners
+    const sh = new Float32Array(GRID * GRID), wsum = r.couple > 1e-6;
+    for (const k of r.ks){ const wgt = wsum ? MODES[k].cp : (k === r.ks[0] ? 1 : 0); for (let p = 0; p < sh.length; p++) sh[p] += wgt * MODES[k].grid[p]; }
+    let mx = 0; for (let p = 0; p < sh.length; p++) mx = Math.max(mx, Math.abs(sh[p]));
+    for (let p = 0; p < sh.length; p++) sh[p] /= mx || 1;
+    r.shape = sh;
+  });
+}
+// Hz per unit of the dimensionless frequency
+function hzScale(){
+  const M = MATERIALS[S.material] || MATERIALS.steel, a = S.size / 1000, h = S.thick / 1000;
+  const D = M.E * h * h * h / (12 * (1 - NU * NU));
+  return Math.sqrt(D / (M.rho * h)) / (a * a) / TAU;
+}
+const omLo = () => (RES[0] ? RES[0].lam : 10) * .7;
+const omHi = () => (RES.length ? RES[RES.length - 1].lam : 400) * 1.03;
+
+/* ---------- vibration field ---------- */
+const FIELD = new Float32Array(GRID * GRID);   // how many g the plate pulls at each point, over the hop threshold of 1
+let fieldMax = 0, plateLevel = 0, fieldDirty = true, drive = 1;  // drive = strength x mic level
+function computeField(){
+  const W = S.om, z = S.zeta, all = [];
+  let wmax = 0;
+  for (const m of MODES){
+    const a = m.lam * m.lam - W * W, b = 2 * z * m.lam * W, d = a * a + b * b;
+    const re = m.cp * a / d, im = -m.cp * b / d, mag = Math.hypot(re, im);
+    all.push([re, im, m.grid, mag]); wmax = Math.max(wmax, mag);
+  }
+  // modes far from the drive pitch add next to nothing: leave them out
+  const ws = all.filter((q) => q[3] > wmax * .004);
+  let mx = 0, ms = 0;
+  const n = ws.length;
+  for (let p = 0; p < FIELD.length; p++){
+    let re = 0, im = 0;
+    for (let k = 0; k < n; k++){ const q = ws[k], g = q[2][p]; re += q[0] * g; im += q[1] * g; }
+    const v = Math.sqrt(re * re + im * im) * W * W * 2 * z;
+    FIELD[p] = v; if (v > mx) mx = v; ms += v * v;
+  }
+  fieldMax = mx; plateLevel = Math.sqrt(ms / FIELD.length);
+  const k = S.resp === 'always' ? 2.6 / (mx || 1) : 1;
+  for (let p = 0; p < FIELD.length; p++) FIELD[p] *= k;
+  if (S.resp === 'always'){ fieldMax = 2.6; }
+  fieldDirty = false; heatDirty = true;
+}
+// response curve: rms acceleration over the plate (modes are orthonormal, so it's a sum of squares)
+function respAt(W){
+  let s = 0; const z = S.zeta;
+  for (const m of MODES){ const a = m.lam * m.lam - W * W, b = 2 * z * m.lam * W; s += m.cp * m.cp / (a * a + b * b); }
+  return Math.sqrt(s) * W * W * 2 * z;
+}
+
+/* ---------- sand ---------- */
+const MAXG = 120000;
+const PX = new Float32Array(MAXG), PY = new Float32Array(MAXG), HOP = new Float32Array(MAXG), ALIVE = new Uint8Array(MAXG);
+const VB = new Float32Array(MAXG * 3);
+let hopFrac = 0;
+function scatter(){
+  for (let i = 0; i < MAXG; i++){ PX[i] = Math.random(); PY[i] = Math.random(); HOP[i] = 0; ALIVE[i] = i < S.grains ? 1 : 0; }
+}
+function sampleField(x, y){
+  const fx = clamp(x, 0, 1) * (GRID - 1), fy = clamp(y, 0, 1) * (GRID - 1), ix = Math.min(GRID - 2, fx | 0), iy = Math.min(GRID - 2, fy | 0), tx = fx - ix, ty = fy - iy, p = iy * GRID + ix;
+  return (FIELD[p] * (1 - tx) + FIELD[p + 1] * tx) * (1 - ty) + (FIELD[p + GRID] * (1 - tx) + FIELD[p + GRID + 1] * tx) * ty;
+}
+function stepSand(dt){
+  const n = S.grains, g = drive, hopK = .085 * S.bounce, creepK = .0035 * S.settle, fall = S.edges === 'fall', asp = S.aspect, eps = 1 / (GRID - 1);
+  let hopping = 0;
+  for (let i = 0; i < n; i++){
+    if (!ALIVE[i]) continue;
+    let x = PX[i], y = PY[i];
+    const a = sampleField(x, y) * g;
+    let h = 0;
+    if (a > 1){
+      // thrown: a random hop, longer the harder the plate kicks
+      h = Math.min(a - 1, 5);
+      const L = hopK * Math.sqrt(h) * dt * (.4 + Math.random()), th = Math.random() * TAU;
+      x += Math.cos(th) * L; y += Math.sin(th) * L / asp;
+      hopping++;
+    }
+    else if (a > .02){
+      // not thrown, but buzzing in place: a tiny jiggle gives the lines some body
+      const j = .0045 * Math.min(1, Math.sqrt(a * 3)) * S.bounce;
+      x += (Math.random() - .5) * j; y += (Math.random() - .5) * j / asp;
+    }
+    if (a > .03){
+      // creeping downhill toward the stillest line
+      const gx = sampleField(x + eps, y) - sampleField(x - eps, y), gy = sampleField(x, y + eps) - sampleField(x, y - eps);
+      const c = creepK * g * dt * Math.min(1, a) / eps;
+      x -= gx * c; y -= gy * c / (asp * asp);
+    }
+    if (x < 0 || x > 1 || y < 0 || y > 1){
+      if (fall && h > 0){ ALIVE[i] = 0; continue; }
+      x = x < 0 ? -x * .5 : x > 1 ? 1 - (x - 1) * .5 : x; y = y < 0 ? -y * .5 : y > 1 ? 1 - (y - 1) * .5 : y;
+      x = clamp(x, 0, 1); y = clamp(y, 0, 1);
+    }
+    PX[i] = x; PY[i] = y; HOP[i] += (Math.min(1, h * .6) - HOP[i]) * Math.min(1, dt * 10);
+  }
+  hopFrac = hopping / Math.max(1, n);
+}
+function pour(x, y, count, rad){
+  let made = 0, i = 0;
+  for (; i < S.grains && made < count; i++) if (!ALIVE[i]){ ALIVE[i] = 1; place(i); made++; }
+  // no spare grains: borrow random ones from elsewhere on the plate
+  for (let t = 0; made < count && t < count * 3; t++){ const j = (Math.random() * S.grains) | 0; place(j); made++; }
+  function place(j){ const r = rad * Math.sqrt(Math.random()), th = Math.random() * TAU; PX[j] = clamp(x + Math.cos(th) * r, 0, 1); PY[j] = clamp(y + Math.sin(th) * r / S.aspect, 0, 1); HOP[j] = 1; }
+}
+
+/* ---------- view ---------- */
+const canvas = $('#stage');
+let W = 0, H = 0, DPR = 1, view = { z: 1, x: 0, y: 0 }, plateRect = [0, 0, 1, 1];
+function layout(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  computeRect();
+  drawCurve();
+}
+function computeRect(){
+  const ui = document.body.classList.contains('ui-hidden') ? 16 : ($('#bottom').getBoundingClientRect().height + 22);
+  const top = document.body.classList.contains('ui-hidden') ? 16 : 78;
+  const aw = W - 28, ah = Math.max(120, H - top - ui);
+  const sc = Math.min(aw, ah / S.aspect);
+  const pw = sc * view.z, ph = sc * S.aspect * view.z;
+  const cx = W / 2 + view.x, cy = top + ah / 2 + view.y;
+  plateRect = [cx - pw / 2, cy - ph / 2, pw, ph];
+  $('#btnView').hidden = Math.abs(view.z - 1) < .01 && Math.hypot(view.x, view.y) < 2;
+}
+const toPlate = (px, py) => [(px - plateRect[0]) / plateRect[2], (py - plateRect[1]) / plateRect[3]];
+
+/* ---------- WebGL drawing ---------- */
+let gl = null, progPlate, progSand, bufQuad, bufSand, texHeat, heatDirty = true, ctx2d = null;
+const HEATBUF = new Uint8Array(GRID * GRID * 4);
+const THEMES = {
+  // plate color, sand resting, sand thrown, additive?
+  sand: { plate: [.085, .085, .095], rest: [.95, .84, .62], hot: [1, .96, .86], add: false, a: .85, heat: [.25, .55, 1] },
+  glow: { plate: [.05, .04, .05], rest: [1, .62, .25], hot: [1, .9, .6], add: true, a: .5, heat: [.9, .25, .4] },
+  spectral: { plate: [.045, .045, .06], rest: [1, 1, 1], hot: [1, 1, 1], add: true, a: .55, heat: [.4, .4, 1] },
+  salt: { plate: [.04, .05, .08], rest: [.85, .93, 1], hot: [.6, .85, 1], add: true, a: .45, heat: [.2, .8, 1] },
+  clay: { plate: [.2, .2, .36], rest: [1, .86, .76], hot: [.68, .9, .82], add: false, a: .9, heat: [1, .6, .8] }
+};
+function pitchColor(){
+  // the drive frequency's place on the plate's range, as a spectrum from red (low) to violet (high)
+  const t = clamp(Math.log(S.om / omLo()) / Math.log(omHi() / omLo()), 0, 1), h = (1 - t) * 0 + t * 280;
+  const f = (n) => { const k = (n + h / 30) % 12; return .5 + .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+}
+function initGL(){
+  try { gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+  if (!gl){ ctx2d = canvas.getContext('2d'); return; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; };
+  progPlate = prog(`attribute vec2 aP; void main(){ gl_Position = vec4(aP, 0., 1.); }`, `
+precision highp float;
+uniform vec2 uRes; uniform vec4 uRect; uniform sampler2D uHeat; uniform float uHeatAmt, uNodes, uTime, uPost, uDpr;
+uniform vec3 uPlate, uHeatCol; uniform vec2 uDrive;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 uv = (p - uRect.xy) / uRect.zw;
+  vec2 c = uRes * .5;
+  float vig = 1. - .55 * length((p - c) / uRes.yy);
+  vec3 col = uPlate * .38 * vig;
+  vec2 px = uRect.zw;
+  vec2 d = min(uv, 1. - uv) * px;                                  // distance to the edge in pixels
+  float inside = step(0., min(uv.x, uv.y)) * step(max(uv.x, uv.y), 1.);
+  // soft shadow under the plate
+  vec2 q = max(max(-uv, uv - 1.), 0.) * px;
+  col *= 1. - .5 * exp(-length(q) / (18. * uDpr)) * (1. - inside);
+  if (inside > .5){
+    float brushed = .9 + .06 * hash(vec2(floor(uv.y * px.y / 1.5), 3.)) + .04 * hash(floor(p));
+    float sheen = .85 + .3 * exp(-pow((uv.x + uv.y - .75) * 2.2, 2.));
+    col = uPlate * brushed * sheen;
+    vec4 h = texture2D(uHeat, uv);
+    col += uHeatCol * h.r * uHeatAmt * (.75 + .25 * sin(uTime * 6.));
+    col += vec3(.9, .85, .75) * h.g * uNodes * .22;
+    float rim = min(d.x, d.y);
+    col += vec3(.7, .7, .75) * .14 * exp(-rim / (1.2 * uDpr));
+    col *= 1. - .35 * exp(-rim / (5. * uDpr)) * (1. - exp(-rim / (1.2 * uDpr)));
+    // the post bolt at the center
+    if (uPost > .5){ float r = length((uv - .5) * px) / uDpr; col = mix(col, vec3(.55, .55, .6) * (1.1 - r / 14.), smoothstep(10., 9., r)); col *= 1. - .5 * smoothstep(1., 0., abs(r - 10.)); }
+    // the drive point: a small ring
+    float rd = length((uv - uDrive) * px) / uDpr;
+    col = mix(col, vec3(1., .82, .55), .65 * smoothstep(1.4, 0., abs(rd - 9.)) );
+    col += vec3(1., .8, .5) * .35 * smoothstep(3., 0., rd);
+  }
+  gl_FragColor = vec4(col, 1.);
+}`);
+  progSand = prog(`
+attribute vec3 aG; uniform vec2 uRes; uniform vec4 uRect; uniform float uSize;
+varying float vHop;
+void main(){
+  vec2 p = uRect.xy + aG.xy * uRect.zw;
+  gl_Position = vec4(p / uRes * 2. - 1., 0., 1.); gl_Position.y = -gl_Position.y;
+  gl_PointSize = uSize * (1. + .35 * aG.z); vHop = aG.z;
+}`, `
+precision mediump float;
+varying float vHop; uniform vec3 uRest, uHot; uniform float uA;
+void main(){
+  float d = length(gl_PointCoord - .5);
+  float a = smoothstep(.5, .12, d) * uA * (1. - .45 * vHop);
+  gl_FragColor = vec4(mix(uRest, uHot, vHop), a);
+}`);
+  bufQuad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  bufSand = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufSand); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
+  texHeat = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texHeat);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GRID, GRID, 0, gl.RGBA, gl.UNSIGNED_BYTE, HEATBUF);
+}
+function uploadHeat(){
+  const g = drive, mx = Math.max(.2, fieldMax * g);
+  for (let p = 0; p < FIELD.length; p++){
+    const a = FIELD[p] * g;
+    HEATBUF[p * 4] = clamp(a / Math.max(2, mx) * 255, 0, 255);
+    HEATBUF[p * 4 + 1] = clamp(255 * Math.exp(-Math.pow(FIELD[p] / (fieldMax * .05 + 1e-9), 2)), 0, 255);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, texHeat);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GRID, GRID, 0, gl.RGBA, gl.UNSIGNED_BYTE, HEATBUF);
+  heatDirty = false;
+}
+function render(t){
+  const th = THEMES[S.theme] || THEMES.sand;
+  let rest = th.rest, hot = th.hot;
+  if (S.theme === 'spectral'){ const c = pitchColor(); rest = c; hot = c.map((v) => .55 + .45 * v); }
+  const gsz = Math.max(1.1 * DPR, S.gsize * DPR * plateRect[2] / 650 * Math.pow(50000 / S.grains, .3));
+  if (!gl){
+    const c = ctx2d; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.fillStyle = '#08080b'; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgb(' + th.plate.map((v) => Math.round(v * 255)).join(',') + ')'; c.fillRect(...plateRect);
+    c.fillStyle = 'rgb(' + rest.map((v) => Math.round(v * 255)).join(',') + ')';
+    const s = gsz / DPR;
+    for (let i = 0; i < S.grains; i++) if (ALIVE[i]) c.fillRect(plateRect[0] + PX[i] * plateRect[2], plateRect[1] + PY[i] * plateRect[3], s, s);
+    return;
+  }
+  if (heatDirty) uploadHeat();
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  const R = plateRect.map((v) => v * DPR);
+  gl.disable(gl.BLEND);
+  gl.useProgram(progPlate);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad);
+  let loc = gl.getAttribLocation(progPlate, 'aP'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(progPlate, n);
+  gl.uniform2f(U('uRes'), canvas.width, canvas.height); gl.uniform4f(U('uRect'), R[0], R[1], R[2], R[3]);
+  gl.uniform1f(U('uHeatAmt'), S.heat); gl.uniform1f(U('uNodes'), S.nodes ? 1 : 0); gl.uniform1f(U('uTime'), t);
+  gl.uniform1f(U('uPost'), S.mount === 'post' ? 1 : 0); gl.uniform1f(U('uDpr'), DPR * Math.sqrt(view.z));
+  gl.uniform3fv(U('uPlate'), th.plate); gl.uniform3fv(U('uHeatCol'), th.heat); gl.uniform2f(U('uDrive'), S.dx, S.dy);
+  gl.uniform1i(U('uHeat'), 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texHeat);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.disableVertexAttribArray(loc);
+  // sand
+  let n = 0;
+  for (let i = 0; i < S.grains; i++){ if (!ALIVE[i]) continue; VB[n * 3] = PX[i]; VB[n * 3 + 1] = PY[i]; VB[n * 3 + 2] = HOP[i]; n++; }
+  gl.useProgram(progSand);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufSand); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, n * 3));
+  loc = gl.getAttribLocation(progSand, 'aG'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+  const V = (nm) => gl.getUniformLocation(progSand, nm);
+  gl.uniform2f(V('uRes'), canvas.width, canvas.height); gl.uniform4f(V('uRect'), R[0], R[1], R[2], R[3]);
+  gl.uniform1f(V('uSize'), gsz); gl.uniform3fv(V('uRest'), rest); gl.uniform3fv(V('uHot'), hot); gl.uniform1f(V('uA'), th.a);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, th.add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+  gl.drawArrays(gl.POINTS, 0, n);
+  gl.disableVertexAttribArray(loc);
+}
+
+/* ---------- response curve, pitch slider, readout ---------- */
+const curve = $('#curve'), cctx = curve.getContext('2d');
+let curveData = null;
+function buildCurve(){
+  const N = 260, lo = Math.log(omLo()), hi = Math.log(omHi()), pts = [];
+  for (let i = 0; i <= N; i++){ const w = Math.exp(lo + (hi - lo) * i / N); pts.push(Math.log(respAt(w) + 1e-4)); }
+  const mn = Math.min(...pts), mx = Math.max(...pts);
+  curveData = { pts, mn, mx, lo, hi };
+}
+const omToT = (w) => (Math.log(w) - Math.log(omLo())) / (Math.log(omHi()) - Math.log(omLo()));
+const tToOm = (t) => Math.exp(Math.log(omLo()) + clamp(t, 0, 1) * (Math.log(omHi()) - Math.log(omLo())));
+function drawCurve(){
+  const r = curve.getBoundingClientRect(), w = r.width, h = r.height;
+  if (!w) return;
+  curve.width = Math.round(w * DPR); curve.height = Math.round(h * DPR);
+  const c = cctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, w, h);
+  if (!curveData) return;
+  const { pts, mn, mx } = curveData, N = pts.length - 1, Y = (v) => h - 4 - (h - 16) * (v - mn) / (mx - mn || 1);
+  c.beginPath(); pts.forEach((v, i) => c.lineTo(w * i / N, Y(v))); c.lineTo(w, h); c.lineTo(0, h); c.closePath();
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(242,201,138,.22)'); g.addColorStop(1, 'rgba(242,201,138,0)'); c.fillStyle = g; c.fill();
+  c.beginPath(); pts.forEach((v, i) => c.lineTo(w * i / N, Y(v))); c.strokeStyle = 'rgba(242,201,138,.7)'; c.lineWidth = 1.2; c.stroke();
+  c.font = '500 9px DM Mono, monospace'; c.textAlign = 'center'; c.fillStyle = 'rgba(243,238,230,.45)';
+  let num = 0;
+  RES.forEach((rs) => { if (rs.weak) return; num++; const x = w * omToT(rs.lam); if (num <= 40 && (num < 10 || num % 2 === 0)) c.fillText(num, x, 9); });
+  const x = w * omToT(S.om);
+  c.strokeStyle = '#f2c98a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, 12); c.lineTo(x, h); c.stroke();
+}
+function setOm(w, opts = {}){
+  S.om = clamp(w, omLo(), omHi());
+  fieldDirty = true;
+  if (!opts.fromSlider) $('#d-pitch').value = Math.round(omToT(S.om) * 1000);
+  updateReadout(); drawCurve(); markPattern(); save();
+}
+function nearestRes(){ let best = null, bd = 1e9; for (const r of RES){ if (r.weak) continue; const d = Math.abs(Math.log(r.lam / S.om)); if (d < bd){ bd = d; best = r; } } return { r: best, d: bd }; }
+function updateReadout(){
+  const f = S.om * hzScale(), { r, d } = nearestRes();
+  const on = r && d < 2.5 * S.zeta + .004;
+  $('#o-pitch').textContent = fmtHz(f) + ' ' + noteName(f);
+  $('#readout').innerHTML = on ? 'pattern <b>' + (strongIndex(r) + 1) + '</b> · ' + fmtHz(f) : fmtHz(f) + ' · between patterns';
+}
+const strongIndex = (r) => RES.filter((q) => !q.weak).indexOf(r);
+
+/* ---------- pattern cards ---------- */
+function buildPatterns(){
+  const box = $('#patterns'); box.innerHTML = '';
+  const strong = RES.filter((r) => !r.weak);
+  const th = THEMES[S.theme] || THEMES.sand, sc = th.rest.map((v) => Math.round(v * 255)), pc = th.plate.map((v) => Math.round(v * 255 * 1.2));
+  const cw = 48 * 2, chh = Math.round(48 * 2 * S.aspect);
+  RES.forEach((r) => {
+    const b = document.createElement('button'); b.className = 'pat' + (r.weak ? ' weak' : '');
+    const i = strong.indexOf(r);
+    b.title = r.weak ? 'Not shaken from this drive point (move the ring)' : 'Pattern ' + (i + 1);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; cv.style.height = (48 * S.aspect) + 'px';
+    const c = cv.getContext('2d'), img = c.createImageData(cw, chh);
+    for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++){
+      const v = r.shape[Math.round(y / (chh - 1) * (GRID - 1)) * GRID + Math.round(x / (cw - 1) * (GRID - 1))];
+      const s = Math.exp(-(v * v) / .006), p = (y * cw + x) * 4;
+      for (let k = 0; k < 3; k++) img.data[p + k] = pc[k] + (sc[k] - pc[k]) * s;
+      img.data[p + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+    const sp = document.createElement('span'); sp.textContent = fmtHz(r.lam * hzScale()).replace(' Hz', '').replace(' kHz', 'k');
+    b.append(cv, sp); b.onclick = () => { stopSweep(); setOm(r.lam); };
+    r.el = b; box.append(b);
+  });
+  markPattern();
+}
+let lastMarked = null;
+function markPattern(){
+  const { r, d } = nearestRes(), on = r && d < 2.5 * S.zeta + .004 ? r : null;
+  if (on === lastMarked) return;
+  if (lastMarked && lastMarked.el) lastMarked.el.setAttribute('aria-pressed', 'false');
+  lastMarked = on;
+  if (on && on.el){ on.el.setAttribute('aria-pressed', 'true'); if (!sweeping) on.el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+}
+
+/* ---------- rebuild after a plate change ---------- */
+function rebuild(keepPitchHz){
+  const hz = S.om * hzScale();
+  solveModes(); couple();
+  if (keepPitchHz) S.om = hz / hzScale();
+  S.om = clamp(S.om || RES[0].lam, omLo(), omHi());
+  buildCurve(); buildPatterns(); computeRect(); setOm(S.om);
+}
+
+/* ---------- sound ---------- */
+let AC = null, A = {};
+function makeReverb(ac){
+  const len = ac.sampleRate * 2.2, b = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++){ const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  const cv = ac.createConvolver(); cv.buffer = b; return cv;
+}
+function startAudio(){
+  if (AC){ if (AC.state === 'suspended') AC.resume(); return; }
+  const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+  AC = new Ctx();
+  const ac = AC, out = ac.createDynamicsCompressor(); out.connect(ac.destination);
+  A.master = ac.createGain(); A.master.connect(out);
+  A.filter = ac.createBiquadFilter(); A.filter.type = 'lowpass'; A.filter.connect(A.master);
+  A.rev = makeReverb(ac); A.revGain = ac.createGain(); A.filter.connect(A.revGain); A.revGain.connect(A.rev); A.rev.connect(A.master);
+  A.osc = ac.createOscillator(); A.osc.type = S.voice; A.tone = ac.createGain(); A.ring = ac.createGain();
+  A.osc.connect(A.tone); A.osc.connect(A.ring); A.tone.connect(A.filter); A.ring.connect(A.filter); A.osc.start();
+  // the ring is a second, purer voice an octave up-blend: the plate's own sine with a touch of overtone
+  A.osc2 = ac.createOscillator(); A.osc2.type = 'sine'; A.ring2 = ac.createGain(); A.osc2.connect(A.ring2); A.ring2.connect(A.filter); A.osc2.start();
+  const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  A.noise = ac.createBufferSource(); A.noise.buffer = nb; A.noise.loop = true;
+  A.hp = ac.createBiquadFilter(); A.hp.type = 'bandpass'; A.hp.frequency.value = 4200; A.hp.Q.value = .7;
+  A.rattle = ac.createGain(); A.rattle.gain.value = 0; A.noise.connect(A.hp); A.hp.connect(A.rattle); A.rattle.connect(A.master); A.noise.start();
+  A.tone.gain.value = 0; A.ring.gain.value = 0; A.ring2.gain.value = 0;
+}
+let rattleEnv = 0;
+function updateAudio(dt){
+  if (!AC) return;
+  const now = AC.currentTime, on = S.sound && !(micOn && !S.micTone);
+  const f = S.om * hzScale() * Math.pow(2, +S.oct);
+  A.osc.type = S.voice;
+  A.osc.frequency.setTargetAtTime(clamp(f, 20, 16000), now, .03);
+  A.osc2.frequency.setTargetAtTime(clamp(f, 20, 16000), now, .03);
+  const lvl = clamp(plateLevel * drive * (S.resp === 'always' ? 1 : 1) / 1.2, 0, 1);
+  const v = on ? S.volume : 0;
+  A.tone.gain.setTargetAtTime(v * S.tone * .18 * Math.min(1, drive), now, .05);
+  A.ring.gain.setTargetAtTime(v * S.ring * .1 * lvl, now, .08);
+  A.ring2.gain.setTargetAtTime(v * S.ring * .22 * lvl, now, .08);
+  A.filter.frequency.setTargetAtTime(400 + 9000 * S.bright * S.bright, now, .05);
+  A.revGain.gain.setTargetAtTime(S.reverb * .9, now, .1);
+  A.master.gain.setTargetAtTime(1, now, .05);
+  // the sand itself: a hiss whose loudness follows how many grains are in the air, with a little crackle
+  rattleEnv += (hopFrac - rattleEnv) * Math.min(1, dt * 8);
+  const crackle = .6 + .8 * Math.random();
+  A.rattle.gain.setTargetAtTime((S.sound ? S.volume : 0) * S.rattle * .5 * Math.sqrt(rattleEnv) * crackle, now, .015);
+}
+
+/* ---------- mic ---------- */
+let micOn = false, mic = null, micLevel = 0;
+async function startMic(){
+  startAudio();
+  if (mic){ micOn = true; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = AC.createMediaStreamSource(stream), an = AC.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0; src.connect(an);
+    mic = { stream, an, buf: new Float32Array(an.fftSize), spec: new Float32Array(an.frequencyBinCount) };
+    micOn = true; S.listen = true; save();
+    stream.getAudioTracks()[0].addEventListener('ended', () => { mic = null; if (micOn){ micOn = false; setTimeout(() => { if (S.listen) startMic().then(syncMicUI); }, 1000); } });
+  } catch (e){
+    micOn = false; S.listen = false; save();
+    showHint('The microphone isn\'t available here');
+  }
+  syncMicUI();
+}
+function stopMic(){ micOn = false; S.listen = false; save(); if (mic){ mic.stream.getTracks().forEach((t) => t.stop()); mic = null; } syncMicUI(); }
+function syncMicUI(){
+  $('#btnMic').setAttribute('aria-pressed', micOn ? 'true' : 'false');
+  const b = $('#micGo'); if (b){ b.textContent = micOn ? 'Stop listening' : 'Start listening'; b.classList.toggle('on', micOn); }
+}
+function readMic(){
+  if (!micOn || !mic) return null;
+  const { an, buf } = mic; an.getFloatTimeDomainData(buf);
+  let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+  micLevel += (rms - micLevel) * .3;
+  const sr = AC.sampleRate;
+  if (rms < .006) return { level: rms, f: 0 };
+  if (S.follow === 'peak'){
+    an.getFloatFrequencyData(mic.spec);
+    const lo = Math.floor(50 * an.fftSize / sr), hi = Math.floor(5000 * an.fftSize / sr);
+    let bi = lo; for (let i = lo; i < hi; i++) if (mic.spec[i] > mic.spec[bi]) bi = i;
+    const a = mic.spec[bi - 1], b = mic.spec[bi], c = mic.spec[bi + 1], off = .5 * (a - c) / (a - 2 * b + c || 1);
+    return { level: rms, f: (bi + off) * sr / an.fftSize };
+  }
+  // voice pitch: normalized autocorrelation, first strong peak
+  const n = 2048, minL = Math.floor(sr / 1200), maxL = Math.floor(sr / 60);
+  let best = 0, bl = 0; const r = new Float32Array(maxL + 2);
+  let e0 = 0; for (let i = 0; i < n; i++) e0 += buf[i] * buf[i];
+  for (let L = minL; L <= maxL + 1; L++){ let s = 0, e1 = 0; for (let i = 0; i < n; i++){ s += buf[i] * buf[i + L]; e1 += buf[i + L] * buf[i + L]; } r[L] = s / Math.sqrt(e0 * e1 + 1e-12); }
+  for (let L = minL + 1; L <= maxL; L++) if (r[L] > r[L - 1] && r[L] >= r[L + 1] && r[L] > .82){ bl = L; best = r[L]; break; }
+  if (!bl) return { level: rms, f: 0 };
+  const a = r[bl - 1], b = r[bl], c = r[bl + 1], off = .5 * (a - c) / (a - 2 * b + c || 1);
+  return { level: rms, f: sr / (bl + off), conf: best };
+}
+
+/* ---------- sweep ---------- */
+let sweeping = false, sweepDir = 1;
+function startSweep(){ sweeping = true; startAudio(); $('#btnSweep').setAttribute('aria-pressed', 'true'); }
+function stopSweep(){ sweeping = false; $('#btnSweep').setAttribute('aria-pressed', 'false'); }
+
+/* ---------- controls ---------- */
+const pitch = $('#d-pitch'), strength = $('#d-strength');
+pitch.addEventListener('input', () => { stopSweep(); startAudio(); setOm(tToOm(pitch.value / 1000), { fromSlider: true }); });
+strength.addEventListener('input', () => { S.strength = +strength.value; $('#o-strength').textContent = pct(S.strength / 2); fieldDirty = true; save(); });
+let curveDrag = false;
+function curveAt(e){ const r = curve.getBoundingClientRect(); setOm(tToOm((e.clientX - r.left) / r.width)); }
+curve.addEventListener('pointerdown', (e) => { curveDrag = true; curve.setPointerCapture(e.pointerId); stopSweep(); startAudio(); curveAt(e); });
+curve.addEventListener('pointermove', (e) => { if (curveDrag) curveAt(e); });
+curve.addEventListener('pointerup', () => { curveDrag = false; });
+curve.addEventListener('pointercancel', () => { curveDrag = false; });
+
+$('#btnSweep').onclick = () => sweeping ? stopSweep() : startSweep();
+$('#btnMic').onclick = () => micOn ? stopMic() : startMic();
+$('#btnSound').onclick = () => { S.sound = !S.sound; save(); startAudio(); syncSound(); };
+function syncSound(){
+  $('#btnSound').setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  $('#btnSound').innerHTML = S.sound ? '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+}
+$('#btnScatter').onclick = () => { scatter(); };
+function setHidden(h){ document.body.classList.toggle('ui-hidden', h); $('#btnShow').hidden = !h; computeRect(); }
+$('#btnHide').onclick = () => setHidden(true);
+$('#btnShow').onclick = () => setHidden(false);
+$('#btnView').onclick = () => { view = { z: 1, x: 0, y: 0 }; computeRect(); };
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled){
+  $('#btnFull').hidden = false;
+  $('#btnFull').onclick = toggleFull;
+}
+function toggleFull(){
+  const d = document;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+}
+
+/* sheet */
+const sheet = $('#sheet');
+function openSheet(o){ sheet.classList.toggle('open', o); $('#btnSheet').setAttribute('aria-expanded', o ? 'true' : 'false'); }
+$('#btnSheet').onclick = () => openSheet(!sheet.classList.contains('open'));
+$('#btnClose').onclick = () => openSheet(false);
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((q) => q.setAttribute('aria-selected', q === b ? 'true' : 'false'));
+  document.querySelectorAll('.sheet-body section').forEach((s) => s.hidden = s.id !== 'pane-' + b.dataset.tab);
+});
+const CTRL = {};
+function onSetting(key){
+  if (key === 'mount' && S.mount === 'post' && Math.hypot(S.dx - .5, S.dy - .5) < .05){ S.dx = .5; S.dy = .015; save(); }
+  if (key === 'aspect' || key === 'mount'){ rebuild(false); return; }
+  if (['size', 'thick', 'material', 'zeta'].includes(key)){ if (key === 'zeta'){ buildCurve(); } buildPatterns(); setOm(S.om); return; }
+  if (key === 'grains'){ for (let i = 0; i < MAXG; i++) if (i >= S.grains) ALIVE[i] = 0; else if (!ALIVE[i] && PX[i] === 0 && PY[i] === 0){ PX[i] = Math.random(); PY[i] = Math.random(); ALIVE[i] = 1; } return; }
+  if (key === 'theme') buildPatterns();
+  if (key === 'resp') fieldDirty = true;
+  if (key === 'follow' || key === 'sens') return;
+}
+function buildControls(){
+  const panes = {};
+  const pane = (tab) => panes[tab] || (panes[tab] = $('#pane-' + tab));
+  // presets
+  const pl = $('#presetList');
+  PRESETS.forEach((p) => {
+    const b = document.createElement('button'); b.className = 'preset'; b.dataset.id = p.id;
+    b.innerHTML = '<b>' + p.name + '</b><span>' + p.blurb + '</span>';
+    b.onclick = () => applyPreset(p);
+    pl.append(b);
+  });
+  const sec = (tab, title) => { const h = document.createElement('h3'); h.textContent = title; pane(tab).append(h); };
+  sec('plate', 'Plate');
+  const addParam = (p) => {
+    const [key, label, min, max, step, , tab, fmt, log] = p;
+    const row = document.createElement('div'); row.className = 'row';
+    const id = 'p-' + key;
+    row.innerHTML = '<label for="' + id + '">' + label + '</label><input type="range" id="' + id + '"><output></output>';
+    const inp = row.querySelector('input'), out = row.querySelector('output');
+    if (log){ inp.min = 0; inp.max = 1000; inp.step = 1; } else { inp.min = min; inp.max = max; inp.step = step; }
+    const toVal = (v) => log ? min * Math.pow(max / min, v / 1000) : +v;
+    const fromVal = (v) => log ? Math.round(1000 * Math.log(v / min) / Math.log(max / min)) : v;
+    const sync = () => { inp.value = fromVal(S[key]); out.textContent = fmt(S[key]); };
+    inp.addEventListener('input', () => { S[key] = toVal(inp.value); out.textContent = fmt(S[key]); save(); if (key !== 'aspect') onSetting(key); else computeRectPreview(); });
+    inp.addEventListener('change', () => { if (key === 'aspect') onSetting(key); });
+    CTRL[key] = sync; sync();
+    pane(tab).append(row);
+  };
+  const addChoice = (c) => {
+    const [key, label, opts, tab] = c;
+    const h = document.createElement('h3'); h.textContent = label; pane(tab).append(h);
+    const box = document.createElement('div'); box.className = 'chips';
+    const btns = Object.entries(opts).map(([v, l]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { S[key] = v; save(); sync(); onSetting(key); }; box.append(b); return [v, b]; });
+    const sync = () => btns.forEach(([v, b]) => b.setAttribute('aria-pressed', String(S[key]) === v ? 'true' : 'false'));
+    CTRL[key] = sync; sync(); pane(tab).append(box);
+  };
+  const addToggle = (t) => {
+    const [key, label, tab] = t;
+    const l = document.createElement('label'); l.className = 'toggle'; l.innerHTML = '<span>' + label + '</span><input type="checkbox">';
+    const inp = l.querySelector('input'); inp.onchange = () => { S[key] = inp.checked; save(); onSetting(key); };
+    CTRL[key] = () => { inp.checked = !!S[key]; }; CTRL[key](); pane(tab).append(l);
+  };
+  for (const tab of ['plate', 'sand', 'look', 'sound', 'mic']){
+    if (tab === 'mic'){
+      const p = document.createElement('p'); p.className = 'small';
+      p.textContent = 'Sing or hum and the plate follows your pitch: hold a note on a pattern and the sand draws it. Louder shakes harder. Listening stays on until you stop it.';
+      pane('mic').append(p);
+      const act = document.createElement('div'); act.className = 'actions';
+      act.innerHTML = '<button id="micGo">Start listening</button>'; pane('mic').append(act);
+      act.querySelector('button').onclick = () => micOn ? stopMic() : startMic();
+      const m = document.createElement('div'); m.className = 'meter'; m.innerHTML = '<i id="micMeter"></i>'; pane('mic').append(m);
+      const hz = document.createElement('p'); hz.className = 'small'; hz.id = 'micHz'; hz.textContent = ' '; pane('mic').append(hz);
+    }
+    if (tab === 'sand') sec('sand', 'Grains');
+    if (tab === 'look') sec('look', 'Plate glow');
+    if (tab === 'sound') sec('sound', 'Mix');
+    PARAMS.filter((p) => p[6] === tab).forEach(addParam);
+    CHOICES.filter((c) => c[3] === tab).forEach(addChoice);
+    TOGGLES.filter((t) => t[2] === tab).forEach(addToggle);
+    if (tab === 'plate'){
+      const h = document.createElement('h3'); h.textContent = 'Drive point'; pane('plate').append(h);
+      const box = document.createElement('div'); box.className = 'chips';
+      [['Center', .5, .5], ['Off center', .3, .22], ['Edge', .5, .015], ['Corner', .02, .02]].forEach(([l, x, y]) => {
+        const b = document.createElement('button'); b.textContent = l; b.onclick = () => { S.dx = x; S.dy = y; save(); couple(); buildCurve(); buildPatterns(); setOm(S.om); }; box.append(b);
+      });
+      pane('plate').append(box);
+      const p = document.createElement('p'); p.className = 'small';
+      p.textContent = 'Drag the little ring on the plate to drive it anywhere. Patterns that need an off-center push show faded until you move it. Dragging anywhere else pours sand; pinch or scroll to zoom.';
+      pane('plate').append(p);
+    }
+    if (tab === 'sand'){
+      const p = document.createElement('p'); p.className = 'small';
+      p.textContent = 'True: a grain only jumps when the plate under it shakes harder than gravity, so the sand sits still between resonances and rushes into place on one. At every pitch: the pattern is drawn whatever the pitch, even where a real plate would barely move.';
+      pane('sand').append(p);
+    }
+  }
+  syncPresets();
+}
+function computeRectPreview(){ computeRect(); }
+function syncAll(){ Object.values(CTRL).forEach((f) => f()); syncPresets(); }
+function syncPresets(){ document.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === S.preset ? 'true' : 'false')); }
+function applyPreset(p){
+  const base = Object.fromEntries(PLATE_KEYS.map((k) => [k, DEFAULTS[k]]));
+  Object.assign(S, base, p.set, { preset: p.id });
+  delete S.res;
+  syncAll(); rebuild(false);
+  const r = pickRes(p.set);
+  if (r) setOm(r.lam);
+  scatter(); save();
+}
+
+// A preset opens on its res-th pattern, or (rich: n) on the first pattern with at least n lines each way.
+function pickRes(set){
+  const strong = RES.filter((r) => !r.weak);
+  if (set.rich){
+    const cross = (r, alongX) => { let best = 99; for (const f of [.31, .5, .69]){ let c = 0, prev = 0; for (let i = 0; i < GRID; i++){ const v = alongX ? r.shape[Math.round(f * (GRID - 1)) * GRID + i] : r.shape[i * GRID + Math.round(f * (GRID - 1))]; if (Math.abs(v) > .02){ const sg = Math.sign(v); if (prev && sg !== prev) c++; prev = sg; } } best = Math.min(best, c); } return best; };
+    const hit = strong.find((r) => cross(r, true) >= set.rich && cross(r, false) >= set.rich);
+    if (hit) return hit;
+  }
+  return strong[Math.min(strong.length - 1, set.res || 0)];
+}
+
+/* ---------- touch on the plate: drag the ring, pour sand, pinch to zoom ---------- */
+const ptrs = new Map();
+let gesture = null;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId); startAudio(); hideHint();
+  if (micResumePending){ micResumePending = false; startMic(); }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; gesture = { kind: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, v: { ...view } }; return; }
+  const [u, v] = toPlate(e.clientX, e.clientY);
+  const rd = Math.hypot((u - S.dx) * plateRect[2], (v - S.dy) * plateRect[3]);
+  if (rd < 26) gesture = { kind: 'ring' };
+  else if (u >= 0 && u <= 1 && v >= 0 && v <= 1) gesture = { kind: 'pour', x: u, y: v };
+  else gesture = { kind: 'pan', x: e.clientX, y: e.clientY, v: { ...view } };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gesture) return;
+  if (gesture.kind === 'pinch' && ptrs.size >= 2){
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const z = clamp(gesture.v.z * d / gesture.d, .5, 6);
+    view.z = z; view.x = gesture.v.x + (mx - gesture.mx); view.y = gesture.v.y + (my - gesture.my);
+    computeRect(); return;
+  }
+  const [u, v] = toPlate(e.clientX, e.clientY);
+  if (gesture.kind === 'ring'){ S.dx = clamp(u, 0, 1); S.dy = clamp(v, 0, 1); ringMoved = true; }
+  else if (gesture.kind === 'pour'){ gesture.x = u; gesture.y = v; }
+  else if (gesture.kind === 'pan'){ view.x = gesture.v.x + e.clientX - gesture.x; view.y = gesture.v.y + e.clientY - gesture.y; computeRect(); }
+});
+const endPtr = (e) => {
+  ptrs.delete(e.pointerId);
+  if (gesture && gesture.kind === 'ring'){ save(); couple(); buildCurve(); buildPatterns(); setOm(S.om); }
+  if (ptrs.size === 0) gesture = null; else if (gesture && gesture.kind === 'pinch') gesture = null;
+};
+canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
+let ringMoved = false, ringTimer = 0;
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const k = Math.exp(-e.deltaY * .0015), z = clamp(view.z * k, .5, 6), f = z / view.z;
+  const cx = plateRect[0] + plateRect[2] / 2, cy = plateRect[1] + plateRect[3] / 2;
+  view.x += (e.clientX - cx) * (1 - f); view.y += (e.clientY - cy) * (1 - f); view.z = z; computeRect();
+}, { passive: false });
+
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const k = e.key.toLowerCase();
+  if (k === 's'){ sweeping ? stopSweep() : startSweep(); }
+  else if (k === 'm'){ micOn ? stopMic() : startMic(); }
+  else if (k === 'f' && !$('#btnFull').hidden) toggleFull();
+  else if (k === 'h') setHidden(!document.body.classList.contains('ui-hidden'));
+  else if (k === 'r') scatter();
+  else if (k === '0'){ view = { z: 1, x: 0, y: 0 }; computeRect(); }
+  else if (k === ']' || k === '['){
+    const strong = RES.filter((r) => !r.weak), i = strong.findIndex((r) => r.lam > S.om * (k === ']' ? 1.002 : .998));
+    const r = k === ']' ? strong[i < 0 ? strong.length - 1 : i] : strong[Math.max(0, (i < 0 ? strong.length : i) - 1)];
+    if (r){ stopSweep(); startAudio(); setOm(r.lam); }
+  } else if (/^[1-9]$/.test(k)){ const r = RES.filter((q) => !q.weak)[+k - 1]; if (r){ stopSweep(); startAudio(); setOm(r.lam); } }
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- hint ---------- */
+let hintTimer = 0;
+function showHint(t, ms = 4000){ const h = $('#hint'); h.textContent = t; h.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, ms); }
+function hideHint(){ $('#hint').classList.add('gone'); }
+let micResumePending = false;
+
+/* ---------- main loop ---------- */
+let last = performance.now(), micF = 0;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  // ring drag: recouple at most ~12 times a second while dragging
+  if (ringMoved && now - ringTimer > 80){ ringMoved = false; ringTimer = now; couple(); fieldDirty = true; }
+  if (sweeping){
+    const span = Math.log(omHi() / omLo()), resp = S.linger ? clamp(respAt(S.om) * S.strength, 0, 6) : 0;
+    const rate = span / 40 / (1 + resp * 2.5);
+    let w = Math.exp(Math.log(S.om) + sweepDir * rate * dt);
+    if (w >= omHi()){ w = omHi(); sweepDir = -1; } if (w <= omLo()){ w = omLo(); sweepDir = 1; }
+    setOm(w);
+  }
+  let g = S.strength;
+  if (micOn){
+    const m = readMic();
+    if (m){
+      const lvl = clamp(micLevel * 14 * S.sens, 0, 1.6);
+      g = S.strength * lvl;
+      if (m.f > 0){
+        micF = micF ? micF * .6 + m.f * .4 : m.f;
+        const w = micF / hzScale();
+        if (Math.abs(Math.log(w / S.om)) > .002) setOm(w);
+      }
+      const mm = $('#micMeter'); if (mm) mm.style.width = Math.round(clamp(micLevel * 14, 0, 1) * 100) + '%';
+      const mh = $('#micHz'); if (mh && sheet.classList.contains('open')) mh.textContent = m.f > 0 ? 'Hearing ' + fmtHz(m.f) + ' (' + noteName(m.f) + ')' : 'Listening…';
+    }
+  }
+  if (Math.abs(g - drive) > 1e-3){ drive += (g - drive) * Math.min(1, dt * 12); heatDirty = true; }
+  if (fieldDirty) computeField();
+  if (gesture && gesture.kind === 'pour') pour(gesture.x, gesture.y, Math.round(2500 * dt), .035);
+  // two half steps keep fast hops from skipping across thin lines
+  stepSand(dt / 2); stepSand(dt / 2);
+  render(now / 1000);
+  updateAudio(dt);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+initGL();
+buildControls();
+strength.value = S.strength; $('#o-strength').textContent = pct(S.strength / 2);
+syncSound();
+solveModes(); couple();
+if (fresh || !S.om){
+  const p = PRESETS.find((q) => q.id === S.preset) || PRESETS[0];
+  S.om = pickRes(p.set).lam;
+}
+rebuild(false);
+scatter();
+layout();
+// open on a finished pattern: let the sand settle before the first frame
+computeField(); drive = S.strength; heatDirty = true;
+for (let i = 0; i < 90; i++) stepSand(1 / 30);
+if (S.listen){ micResumePending = true; showHint('Tap the plate to keep listening', 6000); }
+else showHint(fresh ? 'Slide the pitch until the sand snaps into a pattern' : 'Drag on the plate to pour sand', 5000);
+addEventListener('resize', layout);
+new ResizeObserver(() => { computeRect(); drawCurve(); }).observe($('#bottom'));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
