@@ -3,7 +3,7 @@
 // When you add an app page, list it in CORE and bump the CACHE number.
 // DOOM's engine and shareware WAD (doom/, about 6.5 MB) are left out of CORE so the homepage stays light;
 // they're cached the first time you press Play, and bumping CACHE also refreshes them.
-const CACHE = 'artifacts-v58';
+const CACHE = 'artifacts-v59';
 const CORE = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const CORE = [
   './gossamer.html',
   './lab-tracker.html',
   './lab-tracker/stats.json',
+  './storm.html',
   './resonant-ink.webmanifest',
   './resonant-ink-apple-touch-icon.png',
   './resonant-ink-icon-192.png',

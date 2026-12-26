@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Storm">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Storm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,700;1,800&display=swap">
+<style>
+/* Layout: one full-bleed night storm (sky, two cloud decks, a far and a near ridge, rain) on a canvas,
+   a floating pill dock at the bottom, and one sheet with Storms / Storm / Look / Sound tabs.
+   The app's name comes from its launcher entry (index.html APPS, href 'storm.html'), so renaming it
+   there renames it here too. Single dark theme: lightning plays best in the dark. */
+:root{
+  color-scheme:dark;
+  --void:#07080f;
+  --glass:rgba(14,15,28,.74);
+  --line:rgba(214,222,255,.11);
+  --text:#eef0fb;
+  --muted:#9aa0bd;
+  --accent:#b9c4ff;
+  --accent-ink:#0b0d1c;
+  --font:'Exo 2',-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+}
+html{box-sizing:border-box;height:100%;overflow:hidden;background:var(--void)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;overflow:hidden;margin:0;background:var(--void);color:var(--text);font-family:var(--font);font-size:14px;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+
+.mark{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));pointer-events:none;
+  font:italic 800 22px/1 var(--font);letter-spacing:.03em;color:#eef0ff;text-shadow:0 0 14px rgba(170,150,255,.65);transition:opacity 1.2s}
+.mark small{display:block;margin-top:6px;font:500 12px/1.3 var(--font);font-style:normal;letter-spacing:.02em;color:var(--muted);text-shadow:none}
+.mark.dim{opacity:.0}
+
+.dock{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:2px;
+  padding:5px;border-radius:999px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:opacity .3s,transform .3s;z-index:5}
+.dock a,.dock button{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;border:0;background:none;color:var(--text);cursor:pointer;padding:0}
+.dock a:hover,.dock button:hover{background:rgba(255,255,255,.07)}
+.dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dock .home svg{fill:currentColor;stroke:none;width:20px;height:20px}
+.dock [aria-pressed="true"],.dock [aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
+.dock [hidden]{display:none}
+.dock .sep{width:1px;height:22px;background:var(--line);margin:0 3px}
+.dock button:focus-visible,.dock a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.hidden-ui .dock{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px)}
+body.hidden-ui .mark{opacity:0}
+.unhide{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:40px;height:40px;border-radius:999px;border:0;
+  background:rgba(255,255,255,.04);color:var(--text);opacity:.28;display:none;place-items:center;cursor:pointer;z-index:6}
+.unhide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+body.hidden-ui .unhide{display:grid}
+
+.hint{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);transform:translateX(-50%);max-width:min(92vw,460px);
+  padding:9px 15px;border-radius:14px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-size:14px;line-height:1.35;text-align:center;transition:opacity .4s;pointer-events:none;z-index:4}
+.hint.gone{opacity:0}
+
+.fps{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));font:600 12px/1.4 ui-monospace,Menlo,monospace;
+  color:#cfd6ff;background:rgba(0,0,0,.45);padding:6px 9px;border-radius:9px;display:none;z-index:6;white-space:pre}
+.fps.on{display:block}
+
+.sheet{position:fixed;z-index:8;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  display:flex;flex-direction:column;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
+@media (max-width:719px){
+  .sheet{left:0;right:0;bottom:0;max-height:64vh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .sheet:not(.open){transform:translateY(105%);opacity:0;pointer-events:none}
+}
+@media (min-width:720px){
+  .sheet{right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);width:360px;border-radius:20px}
+  .sheet:not(.open){transform:translateX(30px);opacity:0;pointer-events:none}
+}
+.sheet header{display:flex;align-items:center;gap:6px;padding:12px 12px 8px}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.tabs button{flex:0 0 auto;border:0;border-radius:999px;padding:8px 13px;background:rgba(255,255,255,.06);color:var(--muted);font:600 14px var(--font);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.close{width:36px;height:36px;border-radius:999px;border:0;background:rgba(255,255,255,.06);color:var(--text);cursor:pointer;display:grid;place-items:center}
+.close svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.body{overflow-y:auto;padding:4px 16px 16px;-webkit-overflow-scrolling:touch}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:7px 0}
+.row label{font-weight:600}
+.row output{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);height:26px;margin:0}
+.seg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:10px;padding:7px 10px;font:600 13px var(--font);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.note{color:var(--muted);font-size:13px;line-height:1.45;margin:6px 0 10px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px}
+.presets button{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:14px;padding:11px 12px;cursor:pointer;font:inherit}
+.presets button b{display:block;font:italic 800 16px/1.1 var(--font);margin-bottom:4px}
+.presets button span{color:var(--muted);font-size:12.5px;line-height:1.35}
+.presets button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.reset{margin-top:12px;border:1px solid var(--line);background:none;color:var(--muted);border-radius:10px;padding:8px 12px;font:600 13px var(--font);cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="Storm. Tap or hold anywhere to call down lightning."></canvas>
+<div class="mark" id="mark"><span id="app-name">Storm</span><small>Tap the sky to strike. Hold to keep it crackling.</small></div>
+<div class="fps" id="fps"></div>
+<div class="hint gone" id="hint" role="status" aria-live="polite"></div>
+
+<nav class="dock" id="dock">
+  <a class="home" href="./" aria-label="Back to The Lab" title="The Lab">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
+  </a>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="btnSheet" aria-expanded="false" aria-label="Storms and settings (C)" title="Storms and settings (C)">
+    <svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 7.5a3.75 3.75 0 0 1 .2 7.5"/><path d="M12.5 12l-2.5 4.5h3.5L11 21"/></svg>
+  </button>
+  <button id="btnTilt" aria-pressed="false" aria-label="Tilt to steer the wind (T)" title="Tilt to steer (T)">
+    <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5" transform="rotate(-14 12 12)"/><path d="M3 9c-.8 2-.8 4 0 6M21 9c.8 2 .8 4 0 6"/></svg>
+  </button>
+  <button id="btnLevel" hidden aria-label="Set level here" title="Set level here">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+  </button>
+  <button id="btnSound" aria-pressed="true" aria-label="Sound (M)" title="Sound (M)">
+    <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg>
+  </button>
+  <button id="btnHide" aria-label="Hide controls (H)" title="Hide controls (H)">
+    <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+  </button>
+  <button id="btnFull" aria-label="Fullscreen (F)" title="Fullscreen (F)">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+</nav>
+<button class="unhide" id="btnUnhide" aria-label="Show controls (H)" title="Show controls (H)">
+  <svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+
+<section class="sheet" id="sheet" aria-label="Storm settings">
+  <header>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <button class="close" id="btnClose" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body" id="sheetBody"></div>
+</section>
+
+<script>
+(function(){
+'use strict';
+
+/* ==================================================================
+   SETTINGS. Every setting is one row here: it becomes a slider (or a row
+   of buttons) on its tab, is saved on the device, and is read as P.<key>.
+   ================================================================== */
+const noteNames = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const noteName = (m) => noteNames[m % 12] + (Math.floor(m / 12) - 1);
+const pct = (v) => Math.round(v * 100) + '%';
+const PARAMS = [
+  // Storm: what the sky does
+  { k: 'rate', label: 'Strikes on their own', min: 0, max: 60, step: 1, def: 14, tab: 'storm', fmt: (v) => v ? v + ' a minute' : 'only when you tap' },
+  { k: 'distance', label: 'Storm distance', min: 0, max: 1, step: .01, def: .42, tab: 'storm', fmt: (v) => v < .2 ? 'overhead' : v < .45 ? 'close' : v < .7 ? 'a few km' : 'far off' },
+  { k: 'ic', label: 'Cloud flashes', min: 0, max: 1, step: .01, def: .35, tab: 'storm', fmt: pct },
+  { k: 'branch', label: 'Branching', min: 0, max: 2, step: .01, def: 1, tab: 'storm', fmt: pct },
+  { k: 'jag', label: 'Jaggedness', min: .3, max: 2, step: .01, def: 1, tab: 'storm', fmt: pct },
+  { k: 'restrikes', label: 'Return strokes', min: 1, max: 7, step: 1, def: 4, tab: 'storm', fmt: (v) => v + (v === 1 ? ' stroke' : ' strokes') },
+  { k: 'rain', label: 'Rain', min: 0, max: 1, step: .01, def: .7, tab: 'storm', fmt: (v) => v ? pct(v) : 'dry' },
+  { k: 'wind', label: 'Wind', min: -1, max: 1, step: .01, def: .3, tab: 'storm', fmt: (v) => (v < -.02 ? '← ' : v > .02 ? '→ ' : '') + Math.round(Math.abs(v) * 100) + '%' },
+  { k: 'gust', label: 'Gusts', min: 0, max: 1, step: .01, def: .45, tab: 'storm', fmt: pct },
+  // Look: picture only, never the sound
+  { k: 'hue', label: 'Bolt glow color', min: 190, max: 330, step: 1, def: 258, tab: 'look', fmt: (v) => v < 215 ? 'ice blue' : v < 245 ? 'blue' : v < 280 ? 'violet' : v < 305 ? 'purple' : 'magenta' },
+  { k: 'glow', label: 'Glow', min: 0, max: 2, step: .01, def: 1, tab: 'look', fmt: pct },
+  { k: 'width', label: 'Bolt thickness', min: .4, max: 2.5, step: .01, def: 1, tab: 'look', fmt: pct },
+  { k: 'flash', label: 'Flash', min: 0, max: 2, step: .01, def: 1, tab: 'look', fmt: pct },
+  { k: 'linger', label: 'Afterimage', min: 0, max: 2, step: .01, def: 1, tab: 'look', fmt: (v) => v ? pct(v) : 'off' },
+  { k: 'clouds', label: 'Cloud cover', min: .2, max: 1, step: .01, def: .7, tab: 'look', fmt: pct },
+  { k: 'drops', label: 'Rain visibility', min: 0, max: 2, step: .01, def: 1, tab: 'look', fmt: pct },
+  { k: 'reflect', label: 'Wet ground', opts: [['on', 'Reflections'], ['off', 'Off']], def: 'on', tab: 'look' },
+  { k: 'quality', label: 'Resolution', opts: [['1', 'Full'], ['.75', '75%'], ['.5', '50%']], def: '1', tab: 'look' },
+  // Sound: all synthesised, nothing recorded
+  { k: 'volume', label: 'Volume', min: 0, max: 1, step: .01, def: .8, tab: 'sound', fmt: pct },
+  { k: 'note', label: 'Thunder key', min: 24, max: 52, step: 1, def: 33, tab: 'sound', fmt: noteName },
+  { k: 'scale', label: 'Thunder scale', opts: [['minor', 'Minor'], ['penta', 'Pentatonic'], ['major', 'Major'], ['dorian', 'Dorian'], ['whole', 'Whole tone'], ['drone', 'One note']], def: 'penta', tab: 'sound' },
+  { k: 'pitch', label: 'How tuned', min: 0, max: 1, step: .01, def: .55, tab: 'sound', fmt: (v) => v < .1 ? 'pure noise' : v > .9 ? 'singing' : pct(v) },
+  { k: 'spread', label: 'Pitch range', min: 0, max: 2, step: 1, def: 1, tab: 'sound', fmt: (v) => ['one octave', 'two octaves', 'three octaves'][v] },
+  { k: 'boom', label: 'Rumble length', min: .3, max: 2.5, step: .01, def: 1, tab: 'sound', fmt: pct },
+  { k: 'crack', label: 'Crack', min: 0, max: 1, step: .01, def: .6, tab: 'sound', fmt: pct },
+  { k: 'sizzle', label: 'Sizzle', min: 0, max: 1, step: .01, def: .4, tab: 'sound', fmt: pct },
+  { k: 'rainVol', label: 'Rain sound', min: 0, max: 1, step: .01, def: .5, tab: 'sound', fmt: pct },
+  { k: 'windVol', label: 'Wind sound', min: 0, max: 1, step: .01, def: .45, tab: 'sound', fmt: pct },
+  { k: 'space', label: 'Echo off the hills', min: 0, max: 1, step: .01, def: .45, tab: 'sound', fmt: pct },
+  { k: 'delay', label: 'Thunder arrives', opts: [['quick', 'Quickly'], ['true', 'At the speed of sound']], def: 'quick', tab: 'sound' }
+];
+const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], penta: [0, 3, 5, 7, 10], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], whole: [0, 2, 4, 6, 8, 10], drone: [0] };
+// Storms set only the keys they list; Look and Sound stay yours.
+const STORMS = [
+  { id: 'squall', name: 'Summer squall', blurb: 'Steady rain, a few km off, rolling in.', set: { rate: 14, distance: .42, ic: .35, branch: 1, jag: 1, restrikes: 4, rain: .7, wind: .3, gust: .45 } },
+  { id: 'supercell', name: 'Supercell', blurb: 'Overhead, constant, heavily branched.', set: { rate: 34, distance: .16, ic: .3, branch: 1.6, jag: 1.15, restrikes: 6, rain: .95, wind: .55, gust: .75 } },
+  { id: 'heat', name: 'Heat lightning', blurb: 'Silent-looking flickers far away.', set: { rate: 24, distance: .92, ic: .85, branch: .8, jag: 1, restrikes: 3, rain: 0, wind: .08, gust: .1 } },
+  { id: 'dry', name: 'Dry lightning', blurb: 'Big bolts and no rain at all.', set: { rate: 16, distance: .38, ic: .2, branch: 1.35, jag: 1.25, restrikes: 5, rain: 0, wind: .18, gust: .3 } },
+  { id: 'soft', name: 'Soft rain', blurb: 'Mostly rain, the odd far rumble.', set: { rate: 3, distance: .8, ic: .5, branch: .8, jag: .9, restrikes: 2, rain: .55, wind: .12, gust: .2 } },
+  { id: 'gale', name: 'Gale', blurb: 'Sideways rain and a howling wind.', set: { rate: 10, distance: .35, ic: .3, branch: 1, jag: 1.4, restrikes: 3, rain: 1, wind: .95, gust: 1 } }
+];
+const TABS = [['storms', 'Storms'], ['storm', 'Storm'], ['look', 'Look'], ['sound', 'Sound']];
+const SAVE_KEY = 'storm';
+
+/* ---------- saved settings ---------- */
+const P = {};
+PARAMS.forEach((d) => { P[d.k] = d.def; });
+let preset = 'squall', soundOn = true;
+try {
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if (s){
+    if (s.p) PARAMS.forEach((d) => {
+      const v = s.p[d.k];
+      if (d.opts){ if (d.opts.some((o) => o[0] === v)) P[d.k] = v; }
+      else if (typeof v === 'number' && isFinite(v)) P[d.k] = Math.min(d.max, Math.max(d.min, v));
+    });
+    if (typeof s.preset === 'string') preset = s.preset;
+    if (typeof s.sound === 'boolean') soundOn = s.sound;
+  }
+} catch (e){}
+let saveTimer = 0;
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ p: P, preset, sound: soundOn })); } catch (e){} }, 250); }
+
+/* ---------- the app's name lives in the launcher (index.html APPS) ---------- */
+fetch('./').then((r) => r.text()).then((t) => {
+  for (const m of t.matchAll(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'([^']+)'/g)){
+    if (m[2] === 'storm.html'){ const n = m[1].replace(/\\'/g, "'"); document.getElementById('app-name').textContent = n; document.title = n; }
+  }
+}).catch(() => {});
+
+/* ==================================================================
+   CANVAS AND SCENE
+   ================================================================== */
+const cv = document.getElementById('sky');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, S = 1, dpr = 1;      // CSS size, a size unit (shorter side / 800), pixel ratio
+let skyGrad = null, ridgeFar = [], ridgeNear = [], RSTEP = 6;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+function resize(){
+  W = window.innerWidth; H = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2) * parseFloat(P.quality);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  S = Math.min(W, H) / 800 + Math.max(W, H) / 4000;
+  skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#08091a'); skyGrad.addColorStop(.45, '#121428'); skyGrad.addColorStop(.78, '#1d1d34'); skyGrad.addColorStop(1, '#141322');
+  // two ridges: a far one near the horizon and a near one in front
+  const n = Math.ceil(W / RSTEP) + 2;
+  const seedF = 3.1, seedN = 7.7;
+  ridgeFar = []; ridgeNear = [];
+  for (let i = 0; i < n; i++){
+    const x = i * RSTEP / Math.max(W, 600);
+    ridgeFar.push(H * (.775 - .028 * Math.sin(x * 4.1 + seedF) - .018 * Math.sin(x * 11.3 + 1.7) - .006 * Math.sin(x * 37 + .4)));
+    ridgeNear.push(H * (.868 - .03 * Math.sin(x * 2.6 + seedN) - .012 * Math.sin(x * 9.1 + 2.2) - .005 * Math.sin(x * 29 + 1.1) - (i % 37 < 2 ? .004 : 0)));
+  }
+  makeClouds();
+  makeRain();
+}
+const ridgeAt = (arr, x) => { const f = clamp(x / RSTEP, 0, arr.length - 1.001), i = Math.floor(f), u = f - i; return arr[i] * (1 - u) + arr[i + 1] * u; };
+const groundY = (x) => ridgeAt(ridgeNear, x);
+const farY = (x) => ridgeAt(ridgeFar, x);
+const cloudBase = () => H * .3;
+
+/* ---------- clouds: tileable noise, drawn twice (dark, and lit from inside) ---------- */
+const CL = [{ par: .55, y0: -.02, h: .42, a: .9, seed: 11, tw: 1.25 }, { par: 1, y0: .06, h: .32, a: .95, seed: 29, tw: 1.6 }];
+function hash(x, y, s){ const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); }
+function vnoise(x, y, s, px){
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(((xi % px) + px) % px, yi, s), b = hash((((xi + 1) % px) + px) % px, yi, s);
+  const c = hash(((xi % px) + px) % px, yi + 1, s), d = hash((((xi + 1) % px) + px) % px, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function makeClouds(){
+  const cover = P.clouds;
+  CL.forEach((L) => {
+    const w = 384, h = 128;
+    L.dark = L.dark || document.createElement('canvas'); L.lit = L.lit || document.createElement('canvas');
+    L.dark.width = L.lit.width = w; L.dark.height = L.lit.height = h;
+    const dd = L.dark.getContext('2d').createImageData(w, h), ld = L.lit.getContext('2d').createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      let f = 0, amp = .5, fx = x / w * 6, fy = y / h * 2.6, per = 6;
+      for (let o = 0; o < 5; o++){ f += amp * vnoise(fx, fy, L.seed + o * 13, per); fx *= 2; fy *= 2; per *= 2; amp *= .5; }
+      const yy = y / h;
+      // thick in the middle, a ragged bottom edge, thinning to the top
+      const shape = (L.par < 1 ? 1 : Math.min(1, yy * 4)) * (1 - Math.pow(Math.max(0, yy - .5) / .5, 1.4));
+      let dens = clamp((f - (.62 - cover * .42)) * 3.2, 0, 1) * shape;
+      dens = Math.max(dens, shape * cover * .35);
+      // storm cloud at night: faintly lit billows on top, dark underside
+      const i = (y * w + x) * 4, shade = (.3 + .7 * f) * (1 - .45 * yy) * (L.par < 1 ? .8 : 1);
+      dd.data[i] = 62 * shade; dd.data[i + 1] = 60 * shade; dd.data[i + 2] = 92 * shade; dd.data[i + 3] = 255 * Math.min(1, dens * L.a);
+      ld.data[i] = 205 + 50 * f; ld.data[i + 1] = 200 + 45 * f; ld.data[i + 2] = 255; ld.data[i + 3] = 255 * dens * (.35 + .65 * f);
+    }
+    L.dark.getContext('2d').putImageData(dd, 0, 0); L.lit.getContext('2d').putImageData(ld, 0, 0);
+    L.off = L.off || 0;
+  });
+}
+function drawCloudLayer(c, L, img){
+  const tw = Math.max(W * L.tw, H * 1.2), th = H * L.h, y = H * L.y0;
+  let x = -(((L.off % tw) + tw) % tw);
+  for (; x < W; x += tw) c.drawImage(img, x, y, tw, th);
+}
+// The lit clouds are drawn at low resolution through a mask of every light that is flashing now.
+const litCv = document.createElement('canvas'), litCtx = litCv.getContext('2d');
+const maskCv = document.createElement('canvas'), maskCtx = maskCv.getContext('2d');
+
+/* ---------- rain ---------- */
+let drops = [], splashes = [];
+function makeRain(){
+  const n = Math.round(Math.min(1500, W * H / 600));
+  drops = Array.from({ length: n }, () => ({ x: Math.random() * W * 1.6 - W * .3, y: Math.random() * H, z: Math.random() }));
+}
+
+/* ==================================================================
+   LIGHTNING. A bolt is a stepped leader walked from the cloud toward a
+   target, forking as it goes. When it connects, the return stroke lights
+   the whole channel; further strokes re-light only the main channel,
+   tens of milliseconds apart, as real flashes do.
+   ================================================================== */
+let bolts = [];
+let wind = 0, gustV = 0, lean = 0, tiltX = 0, tiltY = 0;
+function walk(segs, x, y, tx, ty, gen, t0, power){
+  const step = (gen ? 9 : 12) * S * (.8 + .4 * Math.random());
+  let t = t0, n = 0;
+  let ang = Math.atan2(ty - y, tx - x);
+  while (n++ < 400){
+    const dx = tx - x, dy = ty - y, dist = Math.hypot(dx, dy);
+    if (dist < step) { segs.push({ x1: x, y1: y, x2: tx, y2: ty, g: gen, t }); return t; }
+    const want = Math.atan2(dy, dx);
+    let d = want - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+    ang += d * .45 + gauss() * .75 * P.jag;
+    // never wander more than about 70 degrees off the target line
+    let off = ang - want; off = Math.atan2(Math.sin(off), Math.cos(off));
+    if (Math.abs(off) > 1.2) ang = want + Math.sign(off) * 1.2;
+    const len = step * (.5 + Math.random());
+    const nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
+    t += len / (power * S);
+    segs.push({ x1: x, y1: y, x2: nx, y2: ny, g: gen, t });
+    x = nx; y = ny;
+    if (gen < 3 && Math.random() < .08 * P.branch * (gen ? .6 : 1)){
+      const side = Math.random() < .5 ? -1 : 1, ba = ang + side * rnd(.35, .95);
+      const bl = Math.min(dist * rnd(.2, .6), H * .35) * (gen ? .6 : 1);
+      walk(segs, x, y, x + Math.cos(ba) * bl, y + Math.sin(ba) * bl, gen + 1, t, power * .8);
+    }
+  }
+  return t;
+}
+// depth: 0 right here, 1 at the horizon. kind: 'cg' (to ground or your finger) or 'ic' (inside the cloud)
+function strike(tx, ty, depth, kind, opts){
+  opts = opts || {};
+  const segs = [];
+  const sc = 1 - depth * .55;
+  let x0, y0, leaderEnd;
+  if (kind === 'ic'){
+    // crawls sideways along the cloud deck from a point, in both directions
+    x0 = tx; y0 = ty;
+    const span = W * rnd(.15, .4) * sc;
+    const a = walk(segs, x0, y0, x0 - span, y0 + rnd(-.05, .05) * H, 1, 0, 2600);
+    const b = walk(segs, x0, y0, x0 + span, y0 + rnd(-.05, .05) * H, 1, 0, 2600);
+    leaderEnd = Math.max(a, b);
+  } else {
+    y0 = cloudBase() - rnd(.02, .09) * H - depth * H * .04;
+    x0 = tx - lean * (ty - y0) * .55 + gauss() * W * .07 * sc;
+    leaderEnd = walk(segs, x0, y0, tx, ty, 0, 0, 2000 + 1400 * Math.random());
+  }
+  const strokes = [0];
+  const nStr = kind === 'ic' ? 1 + Math.floor(Math.random() * 3) : Math.max(1, Math.round(P.restrikes * rnd(.6, 1.2)));
+  let tt = 0;
+  for (let i = 1; i < nStr; i++){ tt += rnd(.04, .14); strokes.push(tt); }
+  const b = { segs, kind, depth, x0, y0, tx, ty, sc, born: now, L: Math.min(.2, leaderEnd), strokes, ground: !!opts.ground, held: !!opts.held, bright: 0, mainLen: 0 };
+  if (kind !== 'ic'){ b.cx = tx; b.cy = ty; } else { b.cx = x0; b.cy = y0; }
+  bolts.push(b);
+  if (bolts.length > 14) bolts.shift();
+  thunder(b);
+  return b;
+}
+function boltBrightness(b, t){
+  const age = t - b.born;
+  if (age < b.L) return { lead: age / b.L, main: 0, branch: 0 };
+  const a = age - b.L;
+  let main = 0;
+  for (const s of b.strokes){ if (a >= s) main = Math.max(main, Math.exp(-(a - s) / .065) * (s === 0 ? 1 : .85)); }
+  const branch = Math.exp(-a / .11) + (b.strokes.length > 1 && a > b.strokes[1] ? .25 * Math.exp(-(a - b.strokes[1]) / .06) : 0);
+  return { lead: 1, main, branch };
+}
+function boltDone(b, t){
+  const age = t - b.born - b.L, last = b.strokes[b.strokes.length - 1];
+  return !b.held && age > last + .45 + 2.2 * P.linger;
+}
+function autoStrike(){
+  const d = clamp(P.distance + gauss() * .25 - tiltY * .5, 0, 1);
+  if (Math.random() < P.ic){
+    strike(rnd(.1, .9) * W, H * rnd(.1, .26), Math.max(d, .2), 'ic');
+  } else {
+    const x = rnd(.05, .95) * W;
+    // further strikes land on the far ridge, behind the near one
+    const ty = d > .5 ? farY(x) + 6 : groundY(x) + 2;
+    strike(x, ty, d, 'cg', { ground: d <= .5 });
+  }
+}
+
+/* ---------- drawing a bolt: three glow passes and a white core, added together ---------- */
+function pathSegs(c, segs, upto, gens){
+  c.beginPath();
+  for (const s of segs){
+    if (s.t > upto || !gens(s.g)) continue;
+    c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2);
+  }
+}
+const glowRGB = () => { const h = P.hue / 360; const f = (n) => { const k = (n + h * 12) % 12; return .5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))]; };
+let GLOW = glowRGB();
+function drawBolt(c, b, t, mirror){
+  const br = boltBrightness(b, t), age = t - b.born;
+  const w = P.width * Math.max(.85, S) * b.sc * (b.kind === 'ic' ? .7 : 1), g = P.glow, [r, gg, bb] = GLOW;
+  const vis = b.kind === 'ic' ? .55 : 1;
+  const m = mirror ? .22 : 1;
+  const draw = (gens, k, upto) => {
+    if (k < .004) return;
+    pathSegs(c, b.segs, upto, gens);
+    c.lineWidth = 30 * w; c.strokeStyle = `rgba(${r},${gg},${bb},${Math.min(1, .05 * k * g * m)})`; c.stroke();
+    c.lineWidth = 11 * w; c.strokeStyle = `rgba(${r},${gg},${bb},${Math.min(1, .16 * k * g * m)})`; c.stroke();
+    c.lineWidth = 4.5 * w; c.strokeStyle = `rgba(${Math.min(255, r + 120)},${Math.min(255, gg + 120)},255,${Math.min(1, .6 * k * m)})`; c.stroke();
+    c.lineWidth = 1.9 * w; c.strokeStyle = `rgba(255,255,255,${Math.min(1, k * m)})`; c.stroke();
+  };
+  if (br.lead < 1){
+    // the stepped leader: a dim, flickering tip feeling its way down
+    const upto = br.lead * b.L;
+    draw(() => true, (.18 + .12 * Math.random()) * vis, upto);
+    return;
+  }
+  draw((gn) => gn === 0, br.main * vis, 1e9);
+  draw((gn) => gn > 0, br.branch * vis * (b.kind === 'ic' ? 1.2 : .9), 1e9);
+  // afterimage: the main channel burned into your eye for a moment
+  if (P.linger > 0 && !mirror){
+    const a = age - b.L, k = .2 * Math.exp(-a / (.5 * P.linger)) * vis;
+    if (k > .004){
+      pathSegs(c, b.segs, 1e9, (gn) => gn === 0);
+      c.lineWidth = 4 * w; c.strokeStyle = `rgba(${r},${gg},${bb},${k * .7})`; c.stroke();
+    }
+  }
+}
+
+/* ==================================================================
+   SOUND. Rain, wind and thunder are all synthesised from noise and
+   oscillators. Thunder is tuned: each clap rings through resonant
+   filters at a note of the chosen key and scale.
+   ================================================================== */
+let ac = null, master = null, dry = null, verbIn = null, rainG = null, rainLowG = null, windG = null, windF = null, windF2 = null, whiteBuf = null, brownBuf = null, deg = 0;
+function noiseBuf(secs, brown){
+  const n = Math.round(ac.sampleRate * secs), buf = ac.createBuffer(2, n, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++){
+    const d = buf.getChannelData(ch); let last = 0;
+    for (let i = 0; i < n; i++){
+      const w = Math.random() * 2 - 1;
+      if (brown){ last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+    }
+  }
+  return buf;
+}
+function loopSrc(buf){ const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * buf.duration); return s; }
+function startAudio(){
+  if (ac){ if (ac.state !== 'running' && soundOn) ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ac = new AC();
+  whiteBuf = noiseBuf(4, false); brownBuf = noiseBuf(6, true);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .005; comp.release.value = .25;
+  master = ac.createGain(); master.gain.value = soundOn ? P.volume : 0;
+  master.connect(comp); comp.connect(ac.destination);
+  dry = ac.createGain(); dry.connect(master);
+  // a long, dark echo, like thunder rolling off hills
+  const verb = ac.createConvolver(), n = Math.round(ac.sampleRate * 4.2), ir = ac.createBuffer(2, n, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++){
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < n; i++){ const tt = i / ac.sampleRate; lp += (Math.random() * 2 - 1 - lp) * .18; d[i] = lp * Math.exp(-tt / 1.1) * (tt < .03 ? tt / .03 : 1); }
+  }
+  verb.buffer = ir; verbIn = ac.createGain(); verbIn.gain.value = P.space; verbIn.connect(verb); verb.connect(master);
+  // rain: bright hiss plus a soft low patter
+  const rs = loopSrc(whiteBuf), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 7000;
+  rainG = ac.createGain(); rainG.gain.value = 0; rs.connect(hp); hp.connect(lp); lp.connect(rainG); rainG.connect(dry);
+  const rl = loopSrc(brownBuf), rlf = ac.createBiquadFilter(); rlf.type = 'lowpass'; rlf.frequency.value = 500;
+  rainLowG = ac.createGain(); rainLowG.gain.value = 0; rl.connect(rlf); rlf.connect(rainLowG); rainLowG.connect(dry);
+  // wind: two resonant bands swept by the gusts
+  const ws = loopSrc(whiteBuf);
+  windF = ac.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 400; windF.Q.value = 2.5;
+  windF2 = ac.createBiquadFilter(); windF2.type = 'bandpass'; windF2.frequency.value = 900; windF2.Q.value = 9;
+  windG = ac.createGain(); windG.gain.value = 0;
+  const w2 = ac.createGain(); w2.gain.value = .35;
+  ws.connect(windF); ws.connect(windF2); windF.connect(windG); windF2.connect(w2); w2.connect(windG); windG.connect(dry);
+  const ws2 = ac.createGain(); ws2.gain.value = .25; windG.connect(ws2); ws2.connect(verbIn);
+}
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+let activeThunder = 0;
+function thunder(b){
+  if (!ac || !soundOn || ac.state !== 'running') return;
+  if (activeThunder > 7) return;
+  const t0 = ac.currentTime, d = b.depth;
+  const flashAt = t0 + b.L;
+  // sound travels about 343 m a second; depth maps to roughly 0.3 to 12 km away
+  const km = .3 + d * 11.7;
+  const delay = P.delay === 'true' ? km / .343 : .06 + d * 1.5;
+  const start = flashAt + delay;
+  const loud = (b.kind === 'ic' ? .55 : 1) * 1.3 / (1 + 2.6 * d);
+  const len = (2.2 + 3.5 * d + Math.random() * 1.5) * P.boom;
+  const cutoff = 220 + 3200 * Math.pow(1 - d, 2.2);
+  activeThunder++;
+  setTimeout(() => { activeThunder--; }, (start - t0 + len + .5) * 1000);
+
+  // the shape of the roll: a clap, then several swells as sound arrives from different parts of the channel
+  const N = 160, curve = new Float32Array(N);
+  const bumps = [];
+  bumps.push([d < .4 ? 0 : rnd(0, .15), .03 + d * .1, 1]);
+  const nb = 3 + Math.floor(Math.random() * 5);
+  for (let i = 0; i < nb; i++) bumps.push([rnd(.05, .7), rnd(.04, .18), rnd(.3, .85)]);
+  for (let i = 0; i < N; i++){
+    const u = i / (N - 1); let v = 0;
+    for (const [c, wdt, a] of bumps){ const x = (u - c) / wdt; v += a * Math.exp(-x * x * (u < c ? 6 : 1)); }
+    curve[i] = Math.min(1.4, v) * Math.pow(1 - u, 1.4) * loud + 1e-4;
+  }
+  const env = ac.createGain(); env.gain.value = 0;
+  env.gain.setValueAtTime(0, start - .01);
+  env.gain.setValueCurveAtTime(curve, start, len);
+  const lowp = ac.createBiquadFilter(); lowp.type = 'lowpass'; lowp.frequency.value = cutoff; lowp.Q.value = .5;
+  env.connect(lowp); lowp.connect(dry);
+  const send = ac.createGain(); send.gain.value = .6 + d * .6; lowp.connect(send); send.connect(verbIn);
+
+  const rum = ac.createBufferSource(); rum.buffer = brownBuf; rum.loop = true;
+  const noiseAmt = ac.createGain(); noiseAmt.gain.value = (1 - P.pitch * .75) * 1.1;
+  rum.connect(noiseAmt); noiseAmt.connect(env);
+  // tuned body: resonant filters at a note of the scale, its fifth and octave, plus a low sine that settles onto the note
+  const sc = SCALES[P.scale] || SCALES.penta, span = sc.length * (P.spread + 1);
+  deg = clamp(deg + Math.round(gauss() * 2.5), 0, span - 1);
+  const midi = P.note + sc[deg % sc.length] + 12 * Math.floor(deg / sc.length) + (d > .6 ? -12 : 0);
+  const f = hz(midi);
+  const Q = 3 + P.pitch * 40;
+  [[1, 1], [1.5, .45], [2, .6], [3, .25]].forEach(([ratio, lvl]) => {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * ratio; bp.Q.value = Q;
+    const g = ac.createGain(); g.gain.value = lvl * P.pitch * Math.sqrt(Q) * .55;
+    rum.connect(bp); bp.connect(g); g.connect(env);
+  });
+  const osc = ac.createOscillator(); osc.type = 'triangle';
+  osc.frequency.setValueAtTime(f * 1.12, start); osc.frequency.exponentialRampToValueAtTime(f, start + .9);
+  const og = ac.createGain(); og.gain.value = .22 * P.pitch;
+  osc.connect(og); og.connect(env);
+  rum.start(start, Math.random() * 5); rum.stop(start + len + .1);
+  osc.start(start); osc.stop(start + len + .1);
+
+  // the crack: torn-paper noise, only for strikes close by
+  if (d < .45 && P.crack > 0){
+    const k = (1 - d / .45) * P.crack * (b.kind === 'ic' ? .4 : 1);
+    const cs = ac.createBufferSource(); cs.buffer = whiteBuf;
+    const chp = ac.createBiquadFilter(); chp.type = 'highpass'; chp.frequency.value = 1200 - d * 1500;
+    const cg = ac.createGain(); cg.gain.value = 0;
+    const st = flashAt + (P.delay === 'true' ? delay : delay * .6);
+    let tt = st;
+    cg.gain.setValueAtTime(0, st);
+    const rips = 4 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < rips; i++){
+      tt += rnd(.008, .06);
+      cg.gain.linearRampToValueAtTime(k * rnd(.5, 1.2) * (1 - i / rips * .5), tt);
+      cg.gain.exponentialRampToValueAtTime(k * .05 + 1e-4, tt + rnd(.02, .07));
+    }
+    cg.gain.exponentialRampToValueAtTime(1e-4, tt + .35);
+    cs.connect(chp); chp.connect(cg); cg.connect(dry);
+    const cv2 = ac.createGain(); cv2.gain.value = .5; cg.connect(cv2); cv2.connect(verbIn);
+    cs.start(st, Math.random() * 3); cs.stop(tt + .5);
+  }
+  // sizzle: the leader crackling down, heard only when it is right here
+  if (P.sizzle > 0 && d < .25){
+    const k = P.sizzle * (1 - d / .25) * .35;
+    const ss = ac.createBufferSource(); ss.buffer = whiteBuf;
+    const shp = ac.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 3500;
+    const sg = ac.createGain(); sg.gain.value = 0;
+    const grains = Math.max(4, Math.round(b.L * 90));
+    for (let i = 0; i < grains; i++){
+      const gt = t0 + (i / grains) * b.L + rnd(0, .008);
+      sg.gain.setValueAtTime(k * rnd(.3, 1), gt); sg.gain.setValueAtTime(0, gt + rnd(.002, .006));
+    }
+    ss.connect(shp); shp.connect(sg); sg.connect(dry);
+    ss.start(t0, Math.random() * 3); ss.stop(t0 + b.L + .05);
+  }
+}
+function updateAmbience(){
+  if (!ac) return;
+  const t = ac.currentTime;
+  master.gain.setTargetAtTime(soundOn ? P.volume : 0, t, .08);
+  verbIn.gain.setTargetAtTime(P.space, t, .1);
+  const r = P.rain * P.rainVol;
+  rainG.gain.setTargetAtTime(r * .22, t, .3);
+  rainLowG.gain.setTargetAtTime(r * .5, t, .3);
+  const ws = Math.min(1.4, Math.abs(wind) * .9 + gustV * .5);
+  windG.gain.setTargetAtTime(P.windVol * ws * ws * .5, t, .25);
+  windF.frequency.setTargetAtTime(250 + 650 * ws, t, .3);
+  windF2.frequency.setTargetAtTime(500 + 1100 * ws + 200 * Math.sin(t * .7), t, .3);
+}
+
+/* ==================================================================
+   TOUCH: each finger calls a bolt down to where it is. Holding keeps
+   re-striking along the same channel; dragging pulls a new one along.
+   ================================================================== */
+const fingers = new Map();
+function targetFor(x, y){
+  const gy = groundY(x);
+  if (y > gy - H * .06) return { x, y: gy + 1, ground: true, kind: 'cg' };
+  if (y < cloudBase() - H * .02) return { x, y, ground: false, kind: 'ic' };
+  return { x, y, ground: false, kind: 'cg' };
+}
+function fingerStrike(f){
+  const tg = targetFor(f.x, f.y);
+  f.bolt = strike(tg.x, tg.y, tg.kind === 'ic' ? .12 : rnd(0, .08), tg.kind, { ground: tg.ground, held: true });
+  f.bx = f.x; f.by = f.y; f.next = now + rnd(.16, .34);
+}
+cv.addEventListener('pointerdown', (e) => {
+  startAudio();
+  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  const f = { x: e.clientX, y: e.clientY };
+  fingers.set(e.pointerId, f);
+  fingerStrike(f);
+  dimMark();
+  if (sheetOpen() && window.innerWidth < 720) closeSheet();
+});
+cv.addEventListener('pointermove', (e) => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  f.x = e.clientX; f.y = e.clientY;
+});
+function release(e){
+  const f = fingers.get(e.pointerId); if (!f) return;
+  if (f.bolt) f.bolt.held = false;
+  fingers.delete(e.pointerId);
+}
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('lostpointercapture', release);
+function updateFingers(){
+  for (const f of fingers.values()){
+    const b = f.bolt;
+    const moved = Math.hypot(f.x - f.bx, f.y - f.by) > 40 * S;
+    if (moved && now - b.born > b.L + .06){ b.held = false; fingerStrike(f); continue; }
+    if (now >= f.next && now - b.born > b.L){
+      // another return stroke down the same channel
+      const a = now - b.born - b.L;
+      b.strokes.push(a);
+      if (b.strokes.length > 40) { b.held = false; fingerStrike(f); continue; }
+      f.next = now + rnd(.12, .38);
+      if (Math.random() < .35) thunder(Object.assign({}, b, { L: 0, depth: b.depth + .05 }));
+    }
+  }
+}
+
+/* ==================================================================
+   TILT: tilt sideways to steer the wind (and the lean of the bolts),
+   toward you to pull the storm closer. Level is however you hold it
+   when tilt turns on, or when you tap the target.
+   ================================================================== */
+const tilt = { on: false, ref: null, seen: false };
+function onOrient(e){
+  if (e.beta == null) return;
+  tilt.seen = true;
+  if (!tilt.ref) tilt.ref = [e.beta, e.gamma];
+  let db = e.beta - tilt.ref[0], dg = e.gamma - tilt.ref[1];
+  const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  let x, y;
+  if (ang === 90){ x = db; y = -dg; } else if (ang === -90 || ang === 270){ x = -db; y = dg; } else if (ang === 180){ x = -dg; y = -db; } else { x = dg; y = db; }
+  tiltX = clamp(x / 35, -1, 1); tiltY = clamp(y / 35, -1, 1);
+}
+const btnTilt = document.getElementById('btnTilt'), btnLevel = document.getElementById('btnLevel');
+btnTilt.addEventListener('click', async () => {
+  startAudio();
+  if (tilt.on){
+    tilt.on = false; tiltX = tiltY = 0; window.removeEventListener('deviceorientation', onOrient);
+    btnTilt.setAttribute('aria-pressed', 'false'); btnLevel.hidden = true; hint('Tilt off. Wind is back to the Wind setting.');
+    return;
+  }
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted'){ hint('Tilt needs motion access.'); return; }
+    }
+  } catch (err){ hint('Tilt needs motion access.'); return; }
+  tilt.on = true; tilt.ref = null; tilt.seen = false;
+  window.addEventListener('deviceorientation', onOrient);
+  btnTilt.setAttribute('aria-pressed', 'true'); btnLevel.hidden = false;
+  hint('Tilt sideways to steer the wind, toward you to pull the storm closer. The target sets a new level.');
+  setTimeout(() => { if (tilt.on && !tilt.seen) hint('No tilt sensor here. Use the arrow keys instead.'); }, 1500);
+});
+btnLevel.addEventListener('click', () => { tilt.ref = null; tiltX = tiltY = 0; hint('Level set. Tilt from here.'); });
+let keyWind = 0, keyNear = 0;
+
+/* ==================================================================
+   THE FRAME
+   ================================================================== */
+let now = 0, last = 0, nextAuto = 1.2, fpsOn = false, fpsAcc = 0, fpsN = 0, fpsShow = 0, flashLevel = 0;
+const fpsEl = document.getElementById('fps');
+function frame(ms){
+  const t = ms / 1000;
+  const dt = Math.min(.05, last ? t - last : 1 / 60);
+  last = t; now = t;
+  // wind: your setting, steered by tilt or arrows, with slow gusts on top
+  gustV = P.gust * (.5 + .5 * Math.sin(t * .37) * Math.sin(t * .13 + 1.3) + .25 * Math.sin(t * 1.7) * Math.sin(t * .51));
+  const targetWind = clamp(P.wind + tiltX * 1.2 + keyWind, -1.6, 1.6) * (1 + gustV * .8);
+  wind += (targetWind - wind) * Math.min(1, dt * 1.5);
+  lean = clamp(wind * .35, -.5, .5);
+  if (P.rate > 0){ nextAuto -= dt; if (nextAuto <= 0){ autoStrike(); nextAuto = -Math.log(1 - Math.random() * .98) * 60 / P.rate * (1 - clamp(tiltY + keyNear, -.6, .6) * .5); } }
+  updateFingers();
+  updateAmbience();
+  CL.forEach((L) => { L.off += wind * 22 * S * L.par * dt + 2 * S * L.par * dt; });
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, H);
+
+  // how bright everything is right now
+  const lights = [];
+  flashLevel = 0;
+  bolts = bolts.filter((b) => !boltDone(b, t));
+  for (const b of bolts){
+    const br = boltBrightness(b, t);
+    const k = br.lead < 1 ? .06 : Math.max(br.main, br.branch * .7);
+    b.bright = k;
+    if (k > .01){
+      const near = 1 - b.depth * .75;
+      lights.push([b.x0, b.y0, k * near, b.kind === 'ic' ? .55 : .4]);
+      if (b.kind !== 'ic') flashLevel = Math.max(flashLevel, k * near * (b.ground ? 1 : .6));
+      else flashLevel = Math.max(flashLevel, k * near * .55);
+    }
+  }
+  const fl = flashLevel * P.flash;
+  // the whole sky lifts in a flash (sheet light behind the clouds)
+  if (fl > .005){
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(${GLOW[0] * .5 + 60 | 0},${GLOW[1] * .5 + 60 | 0},${GLOW[2] * .5 + 90 | 0},${Math.min(.5, fl * .3)})`;
+    ctx.fillRect(0, 0, W, H * .85);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // far bolts sit behind the far ridge
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bolts) if (b.depth > .5 && b.kind !== 'ic') drawBolt(ctx, b, t);
+  ctx.globalCompositeOperation = 'source-over';
+  drawCloudLayer(ctx, CL[0], CL[0].dark);
+  drawRidge(ridgeFar, fl, '#10111d', [70, 68, 110], .45);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bolts) if (b.depth <= .5 && b.kind !== 'ic') drawBolt(ctx, b, t);
+  ctx.globalCompositeOperation = 'source-over';
+  drawCloudLayer(ctx, CL[1], CL[1].dark);
+  // clouds lit from inside, through a mask of every light
+  if (lights.length){
+    const lw = Math.max(64, W / 4 | 0), lh = Math.max(40, H * .5 / 4 | 0);
+    if (litCv.width !== lw || litCv.height !== lh){ litCv.width = maskCv.width = lw; litCv.height = maskCv.height = lh; }
+    const sx = lw / W, sy = lh / (H * .5);
+    litCtx.setTransform(sx, 0, 0, sy, 0, 0); litCtx.globalCompositeOperation = 'source-over'; litCtx.clearRect(0, 0, W, H);
+    drawCloudLayer(litCtx, CL[0], CL[0].lit); drawCloudLayer(litCtx, CL[1], CL[1].lit);
+    maskCtx.setTransform(sx, 0, 0, sy, 0, 0); maskCtx.globalCompositeOperation = 'source-over'; maskCtx.clearRect(0, 0, W, H);
+    maskCtx.globalCompositeOperation = 'lighter';
+    for (const [x, y, k, rad] of lights){
+      const R = Math.max(W, H) * rad;
+      const g = maskCtx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(255,255,255,${Math.min(1, k * P.flash)})`); g.addColorStop(.35, `rgba(255,255,255,${Math.min(1, k * P.flash * .4)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      maskCtx.fillStyle = g; maskCtx.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+    litCtx.setTransform(1, 0, 0, 1, 0, 0); litCtx.globalCompositeOperation = 'destination-in'; litCtx.drawImage(maskCv, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(litCv, 0, 0, W, H * .5);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // bolts inside the cloud show through it
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of bolts) if (b.kind === 'ic') drawBolt(ctx, b, t);
+  ctx.globalCompositeOperation = 'source-over';
+  drawRidge(ridgeNear, fl, '#06070c', [44, 42, 72], 1);
+  // wet ground: near bolts reflected, and a glow where each one lands
+  {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of bolts){
+      if (!b.ground || b.bright < .02) continue;
+      const gy = b.ty;
+      if (P.reflect === 'on'){
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(0, H); for (let i = 0; i < ridgeNear.length; i++) ctx.lineTo(i * RSTEP, ridgeNear[i]); ctx.lineTo(W + RSTEP, H); ctx.closePath(); ctx.clip();
+        ctx.translate(0, gy * 2); ctx.scale(1, -1);
+        drawBolt(ctx, b, t, true);
+        ctx.restore();
+      }
+      const R = 120 * S * b.sc, g = ctx.createRadialGradient(b.tx, gy, 0, b.tx, gy, R);
+      g.addColorStop(0, `rgba(235,235,255,${Math.min(.9, b.bright * .8)})`); g.addColorStop(.3, `rgba(${GLOW[0]},${GLOW[1]},${GLOW[2]},${Math.min(.5, b.bright * .3)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(b.tx - R, gy - R, R * 2, R * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  drawRain(dt, fl);
+  // a near strike whites out the screen for an instant
+  if (fl > .25){
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(220,222,255,${Math.min(.35, (fl - .25) * .3)})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  if (fpsOn){
+    fpsAcc += dt; fpsN++;
+    if (fpsAcc > .5){ fpsShow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
+      fpsEl.textContent = `${fpsShow.toFixed(0)} fps\n${bolts.length} bolts · ${bolts.reduce((a, b) => a + b.segs.length, 0)} pieces\n${Math.round(drops.length * P.rain)} drops · ${cv.width}×${cv.height}px`; }
+  }
+  requestAnimationFrame(frame);
+}
+function drawRidge(arr, fl, base, lit, amt){
+  const k = Math.min(1, fl * .5 * amt);
+  const c = (i) => Math.round(parseInt(base.substr(1 + i * 2, 2), 16) * (1 - k) + lit[i] * k);
+  ctx.fillStyle = `rgb(${c(0)},${c(1)},${c(2)})`;
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let i = 0; i < arr.length; i++) ctx.lineTo(i * RSTEP, arr[i]);
+  ctx.lineTo(W + RSTEP, H); ctx.closePath(); ctx.fill();
+}
+function drawRain(dt, fl){
+  const n = Math.round(drops.length * P.rain);
+  const vx = wind * 520 * S;
+  const B = [[], [], []];
+  for (let i = 0; i < n; i++){
+    const d = drops[i], z = d.z;
+    const vy = (900 + 900 * z) * S;
+    d.x += vx * (.5 + .5 * z) * dt; d.y += vy * dt;
+    const land = z > .72 ? groundY(d.x) + (z - .72) / .28 * (H - groundY(d.x)) : H + 40;
+    if (d.y > land){
+      if (z > .72 && splashes.length < 260 && Math.random() < .6) splashes.push({ x: d.x, y: land, t: 0, z });
+      d.y = -rnd(0, H * .3); d.x = Math.random() * W * 1.6 - W * .3 - vx * .6;
+    }
+    if (d.x < -W * .4) d.x += W * 1.8; else if (d.x > W * 1.4) d.x -= W * 1.8;
+    B[z < .4 ? 0 : z < .72 ? 1 : 2].push(d);
+  }
+  const len = .028;
+  const vis = P.drops;
+  ctx.lineCap = 'round';
+  B.forEach((list, k) => {
+    if (!list.length || vis <= 0) return;
+    ctx.beginPath();
+    for (const d of list){
+      const vy = (900 + 900 * d.z) * S, l = len * (.6 + d.z);
+      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - vx * (.5 + .5 * d.z) * l, d.y - vy * l);
+    }
+    ctx.lineWidth = (.6 + k * .45) * Math.max(1, S);
+    ctx.strokeStyle = `rgba(${170 + 60 * fl | 0},${180 + 55 * fl | 0},235,${Math.min(.9, (.06 + k * .055 + fl * .35) * vis)})`;
+    ctx.stroke();
+  });
+  // splashes: a little crown that widens and fades
+  if (splashes.length && vis > 0){
+    ctx.beginPath();
+    for (const s of splashes){
+      s.t += dt;
+      const r = (1.5 + s.t * 40) * S * s.z;
+      ctx.moveTo(s.x - r, s.y); ctx.quadraticCurveTo(s.x, s.y - r * .9, s.x + r, s.y);
+    }
+    ctx.lineWidth = Math.max(.8, S); ctx.strokeStyle = `rgba(190,200,240,${Math.min(.6, (.09 + fl * .3) * vis)})`; ctx.stroke();
+    splashes = splashes.filter((s) => s.t < .18);
+  }
+}
+
+/* ==================================================================
+   UI: sheet, dock, keys
+   ================================================================== */
+const sheet = document.getElementById('sheet'), sheetBody = document.getElementById('sheetBody'), tabsEl = document.getElementById('tabs'), btnSheet = document.getElementById('btnSheet');
+let tab = 'storms';
+const sheetOpen = () => sheet.classList.contains('open');
+function openSheet(){ sheet.classList.add('open'); btnSheet.setAttribute('aria-expanded', 'true'); renderSheet(); }
+function closeSheet(){ sheet.classList.remove('open'); btnSheet.setAttribute('aria-expanded', 'false'); }
+btnSheet.addEventListener('click', () => { startAudio(); sheetOpen() ? closeSheet() : openSheet(); });
+document.getElementById('btnClose').addEventListener('click', closeSheet);
+function renderSheet(){
+  tabsEl.innerHTML = '';
+  TABS.forEach(([id, label]) => {
+    const b = document.createElement('button'); b.textContent = label; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(tab === id));
+    b.addEventListener('click', () => { tab = id; renderSheet(); });
+    tabsEl.appendChild(b);
+  });
+  sheetBody.innerHTML = '';
+  if (tab === 'storms'){
+    const p = document.createElement('p'); p.className = 'note';
+    p.textContent = 'Each storm sets the Storm tab. Look and Sound stay as you set them.';
+    const grid = document.createElement('div'); grid.className = 'presets';
+    STORMS.forEach((s) => {
+      const b = document.createElement('button'); b.setAttribute('aria-pressed', String(preset === s.id));
+      b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = s.name; b.lastChild.textContent = s.blurb;
+      b.addEventListener('click', () => { Object.assign(P, s.set); preset = s.id; save(); renderSheet(); hint(s.name); nextAuto = .3; });
+      grid.appendChild(b);
+    });
+    sheetBody.append(p, grid);
+    const k = document.createElement('p'); k.className = 'note';
+    k.textContent = 'Keys: Space strike · ← → wind · ↑ ↓ storm closer or further · C settings · T tilt · M sound · H hide · F fullscreen · P frame rate.';
+    sheetBody.appendChild(k);
+    return;
+  }
+  if (tab === 'sound'){
+    const p = document.createElement('p'); p.className = 'note';
+    p.textContent = 'Every sound is made live from noise and oscillators. Each clap of thunder rings at a note of the key and scale, so a storm plays a slow tune.';
+    sheetBody.appendChild(p);
+  }
+  PARAMS.filter((d) => d.tab === tab).forEach((d) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const id = 'p-' + d.k;
+    const lab = document.createElement('label'); lab.textContent = d.label; lab.htmlFor = id;
+    row.appendChild(lab);
+    if (d.opts){
+      row.appendChild(document.createElement('span'));
+      const seg = document.createElement('div'); seg.className = 'seg'; seg.id = id;
+      d.opts.forEach(([v, l]) => {
+        const b = document.createElement('button'); b.textContent = l; b.setAttribute('aria-pressed', String(P[d.k] === v));
+        b.addEventListener('click', () => { set(d.k, v); seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+        seg.appendChild(b);
+      });
+      row.appendChild(seg);
+    } else {
+      const out = document.createElement('output'); out.textContent = d.fmt(P[d.k]);
+      const inp = document.createElement('input'); inp.type = 'range'; inp.id = id; inp.min = d.min; inp.max = d.max; inp.step = d.step; inp.value = P[d.k];
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); set(d.k, v); out.textContent = d.fmt(v); });
+      row.append(out, inp);
+    }
+    sheetBody.appendChild(row);
+  });
+  const r = document.createElement('button'); r.className = 'reset'; r.textContent = 'Reset this tab';
+  r.addEventListener('click', () => { PARAMS.filter((d) => d.tab === tab).forEach((d) => set(d.k, d.def)); renderSheet(); });
+  sheetBody.appendChild(r);
+}
+let cloudTimer = 0;
+function set(k, v){
+  P[k] = v;
+  if (PARAMS.find((d) => d.k === k).tab === 'storm') preset = '';
+  if (k === 'hue') GLOW = glowRGB();
+  if (k === 'clouds'){ clearTimeout(cloudTimer); cloudTimer = setTimeout(makeClouds, 120); }
+  if (k === 'quality') resize();
+  save();
+}
+
+const btnSound = document.getElementById('btnSound');
+function showSound(){
+  btnSound.setAttribute('aria-pressed', String(soundOn));
+  btnSound.querySelectorAll('.wave').forEach((e) => { e.style.display = soundOn ? '' : 'none'; });
+  btnSound.querySelector('.mute').style.display = soundOn ? 'none' : '';
+}
+btnSound.addEventListener('click', () => { soundOn = !soundOn; startAudio(); showSound(); save(); hint(soundOn ? 'Sound on.' : 'Sound off.'); });
+showSound();
+const hideUI = (on) => { document.body.classList.toggle('hidden-ui', on); if (on) closeSheet(); };
+document.getElementById('btnHide').addEventListener('click', () => hideUI(true));
+document.getElementById('btnUnhide').addEventListener('click', () => hideUI(false));
+function toggleFull(){
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  else hint('Add this page to your Home Screen to run it full screen.');
+}
+document.getElementById('btnFull').addEventListener('click', toggleFull);
+
+const hintEl = document.getElementById('hint'); let hintTimer = 0;
+function hint(text){ hintEl.textContent = text; hintEl.classList.remove('gone'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hintEl.classList.add('gone'), 3400); }
+const markEl = document.getElementById('mark'); let marked = false;
+function dimMark(){ if (!marked){ marked = true; setTimeout(() => markEl.classList.add('dim'), 1800); } }
+setTimeout(dimMark, 6000);
+
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape')) return;
+  const k = e.key.toLowerCase();
+  startAudio();
+  if (k === ' '){ e.preventDefault(); const x = rnd(.15, .85) * W; strike(x, groundY(x) + 1, rnd(0, .25), 'cg', { ground: true }); dimMark(); }
+  else if (k === 'arrowleft'){ keyWind = clamp(keyWind - .25, -1.5, 1.5); hint('Wind ' + (keyWind < 0 ? '← ' : '→ ') + Math.abs(keyWind * 100 | 0) + '% extra'); }
+  else if (k === 'arrowright'){ keyWind = clamp(keyWind + .25, -1.5, 1.5); hint('Wind ' + (keyWind < 0 ? '← ' : '→ ') + Math.abs(keyWind * 100 | 0) + '% extra'); }
+  else if (k === 'arrowup'){ e.preventDefault(); set('distance', clamp(P.distance + .1, 0, 1)); hint('Storm further away'); if (sheetOpen()) renderSheet(); }
+  else if (k === 'arrowdown'){ e.preventDefault(); set('distance', clamp(P.distance - .1, 0, 1)); hint('Storm closer'); if (sheetOpen()) renderSheet(); }
+  else if (k === 'c') sheetOpen() ? closeSheet() : openSheet();
+  else if (k === 'escape') closeSheet();
+  else if (k === 'h') hideUI(!document.body.classList.contains('hidden-ui'));
+  else if (k === 'f') toggleFull();
+  else if (k === 'm') btnSound.click();
+  else if (k === 't') btnTilt.click();
+  else if (k === 'p'){ fpsOn = !fpsOn; fpsEl.classList.toggle('on', fpsOn); }
+});
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (soundOn) ac.resume(); });
+window.addEventListener('resize', resize);
+if (new URLSearchParams(location.search).has('fps')){ fpsOn = true; fpsEl.classList.add('on'); }
+
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
