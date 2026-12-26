@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Sound Picture</title>
+<title>Tonewriter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=IBM+Plex+Mono:wght@500&family=Archivo+Black&family=Pacifico&family=Press+Start+2P&family=Abril+Fatface&display=swap">
@@ -127,7 +127,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bor
 
 <div class="top ui">
   <a class="ib home" href="./" aria-label="Back to The Lab" title="The Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></a>
-  <div id="app-name">Sound Picture</div>
+  <div id="app-name">Tonewriter</div>
   <div class="spacer"></div>
   <button class="ib" id="bTune" aria-pressed="false" aria-label="Tune the sound" title="Tune the sound (T)"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <button class="ib" id="bFull" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -200,7 +200,7 @@ const PAGE = 'spectro.html';
 // ---------- Name: one spot only ----------
 // The app's name and launcher blurb live in its APPS entry in index.html. This page reads its name from there,
 // so renaming it on the launcher renames it here too (works offline: the launcher is in the offline cache).
-let APP_NAME = 'Sound Picture';
+let APP_NAME = 'Tonewriter';
 fetch('./').then((r) => r.text()).then((t) => {
   for (const m of t.matchAll(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'([^']+)'/g)){
     if (m[2] === PAGE){ APP_NAME = m[1].replace(/\\'/g, "'"); $('app-name').textContent = APP_NAME; document.title = APP_NAME; }

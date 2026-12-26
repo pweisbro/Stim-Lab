@@ -154,7 +154,7 @@ body{
         <li><a class="tile" href="storm.html"><div class="label"><h2>Storm</h2></div></a></li>
         <li><a class="tile" href="pendulum.html"><div class="label"><h2>Magnet Pendulum</h2></div></a></li>
         <li><a class="tile" href="chladni.html"><div class="label"><h2>Chladni</h2></div></a></li>
-        <li><a class="tile" href="spectro.html"><div class="label"><h2>Sound Picture</h2></div></a></li>
+        <li><a class="tile" href="spectro.html"><div class="label"><h2>Tonewriter</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -387,9 +387,8 @@ const APPS = [
     art: 'chladni'
   },
   {
-    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
-    // the page reads its own title from this entry.
-    name: 'Sound Picture',
+    // Name chosen by Peter 2026-12-26. The page reads its own title from this entry.
+    name: 'Tonewriter',
     href: 'spectro.html',
     blurb: 'Turns text, a shape, a drawing or a photo into sound. Play it near Analyzer and the picture appears in its heat map.',
     ground: '#07060e',
@@ -1584,7 +1583,7 @@ ARTS.chladni = {
   }
 };
 
-// Sound Picture: a word made of stacked tones scrolls past like a spectrogram, each row a thin glowing line,
+// Tonewriter: a word made of stacked tones scrolls past like a spectrogram, each row a thin glowing line,
 // with a playhead where it's being heard.
 ARTS.soundpic = {
   init(s, w, h){
