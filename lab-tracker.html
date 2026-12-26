@@ -213,13 +213,21 @@ const LABELS={tokens:'est. tokens',words:'words',messages:'messages',tokens_per_
 const SORT_KEY='lab-tracker-sort';
 let D=null, sortBy=localStorage.getItem(SORT_KEY)||'tokens';
 
-// The name lives in one place: the launcher's APPS entry for this page. Read it from there.
-fetch('./').then(r=>r.text()).then(t=>{
-  const m=t.match(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'lab-tracker\.html'/);
-  if(m){const n=m[1].replace(/\\'/g,"'");$('#app-name').textContent=n;document.title=n;}
-}).catch(()=>{});
+// Names live in one place: the launcher's APPS list. Every app (this page included) is shown under the name
+// its launcher tile has right now, so renaming an app there renames it here without rebuilding the stats.
+const launcherNames=fetch('./').then(r=>r.text()).then(t=>{
+  const names={};
+  for(const m of t.matchAll(/name:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*href:\s*'([^']+)'/g))names[m[2]]=m[1].replace(/\\'/g,"'");
+  return names;
+}).catch(()=>({}));
+launcherNames.then(n=>{if(n['lab-tracker.html']){$('#app-name').textContent=n['lab-tracker.html'];document.title=n['lab-tracker.html'];}});
 
-fetch('lab-tracker/stats.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{D=d;render();})
+Promise.all([fetch('lab-tracker/stats.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),launcherNames]).then(([d,names])=>{
+  const bench=d.apps.find(a=>a.key==='ray-garden');
+  d.apps.forEach(a=>{if(a.href&&names[a.href])a.name=names[a.href];});
+  const td=d.apps.find(a=>a.key==='ray-garden-td');
+  if(td&&bench)td.name=bench.name+' for TouchDesigner';
+  D=d;render();})
   .catch(e=>{$('#list').innerHTML='<li class="err">Couldn\'t load lab-tracker/stats.json ('+esc(e.message)+'). Open the page once while online so it can be saved for offline use.</li>';});
 
 function render(){
@@ -376,10 +384,10 @@ tokens  = input + output</pre>
   <ul>
     <li>About 99% of the estimate is input: the same instructions, notes and code sent again on every tool call. Most of that is served from cache, so it costs far less than fresh tokens, but it is still processed.</li>
     <li>Output is closer to "what Claude actually wrote": about ${fmt(D.totals.output)} tokens, from ${fmt(D.totals.written)} tokens of code and text that ended up in the repo.</li>
-    <li>Not counted: chat-only answers that changed no files, screenshots and test runs beyond the step count, mock-ups that never reached the repo, and closed PR #6. Open PRs listed in the script (${M.unmerged_prs.map(n=>'#'+n).join(', ')}) are counted.</li>
+    <li>Not counted: chat-only answers that changed no files, screenshots and test runs beyond the step count, mock-ups that never reached the repo, and closed PR #6. ${M.unmerged_prs.length?'Open PRs listed in the script ('+M.unmerged_prs.map(n=>'#'+n).join(', ')+') are counted.':'Every merged PR is counted.'}</li>
     <li>Compiled or binary files (DOOM's engine and WAD, images) are left out, since nobody wrote them token by token.</li>
   </ul>
-  <p><b>Your prompts</b> are counted from your messages in the project chat and its threads (${full(D.totals.messages)} messages about these apps). Only counts are stored: words, characters, files or links attached, and whether it asked a question. Messages about things outside The Lab are left out. Apps started in earlier claude.ai chats (Ray Garden, Resonant Ink, Grainfall, X-Y Scope) only count the prompts given here.</p>
+  <p><b>Your prompts</b> are counted from your messages in the project chat and its threads (${full(D.totals.messages)} messages about these apps). Only counts are stored: words, characters, files or links attached, and whether it asked a question. Messages about things outside The Lab are left out. Apps started in earlier claude.ai chats (${D.apps.filter(a=>a.origin&&/earlier/.test(a.origin)).map(a=>esc(a.name)).join(', ')}) only count the prompts given here.</p>
   <p><b>Tokens per word</b> is an app's estimated tokens divided by your words about it: how far each word of direction went.</p>
   <p>To refresh: ask Claude in the project to re-export the prompt counts, then run <code>python3 lab-tracker/build_stats.py</code> from the repo. Last built from history through ${fdate(D.generated)}; prompts exported ${fdate(D.prompts_exported)}.</p>`;
 }

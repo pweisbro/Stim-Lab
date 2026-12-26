@@ -35,7 +35,7 @@ BASE_CONTEXT = 30000    # instructions, tools, memory and design notes present o
 #   output = written x OUTPUT_FACTOR
 # Most of that input is cache-hit re-reading, which is cheap but still counted here.
 
-UNMERGED_PRS = [57]     # pull requests with real work that never reached main (Far Tide 1.1 and 1.2)
+UNMERGED_PRS = []       # open pull requests with real work not on main yet (e.g. [57] before it merged)
 SKIP = re.compile(r'(\.(png|jpg|jpeg|wasm|wad|zip|pyc)$)|(^doom/websockets-doom\.js$)|(^doom/COPYING$)')
 LAB_WIDE_MIN_APPS = 4   # a commit touching this many app pages is launcher-wide work
 LAB_SUBJECT = re.compile(r'^(Rename the launcher|Add an Artifacts homepage|Launcher:)')  # and so are these
@@ -85,6 +85,9 @@ def read_apps():
         out[alias.get(k, k)] = v
     for k, v in EXTRA_APPS.items():
         out.setdefault(k, dict(v))
+    # the TouchDesigner port follows whatever the optics bench is called on the launcher
+    if 'ray-garden' in apps or 'spectrum-bench' in apps:
+        out['ray-garden-td']['name'] = out['ray-garden']['name'] + ' for TouchDesigner'
     return out
 
 
