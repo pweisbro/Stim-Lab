@@ -19,7 +19,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <!-- Each app's name on its tile is set in that app's own typeface, so the tile looks like the app it opens. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&family=Exo+2:ital,wght@1,800&family=Syncopate:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Syne:wght@800&family=Fredoka:wght@600&family=Silkscreen&family=Unbounded:wght@700&family=IBM+Plex+Mono:wght@500&family=Caveat:wght@700&family=Chakra+Petch:wght@700&family=Righteous&family=Teko:wght@700&family=Chewy&family=Orbitron:wght@800&family=Michroma&family=Fraunces:ital,opsz,wght@1,9..144,600&family=Big+Shoulders+Display:wght@800&family=Cinzel:wght@600&family=Cormorant+Garamond:ital,wght@1,500&family=Martian+Mono:wdth,wght@112.5,600&family=Exo+2:ital,wght@1,800&family=Syncopate:wght@700&family=Major+Mono+Display&display=swap">
 <style>
 /* Layout: a quiet, native-feeling page (system type, graphite wall) holding one dark window per app.
    Each window runs a small live preview drawn in that app's own colors; the apps carry the personality. */
@@ -107,6 +107,7 @@ body{
 .label h2.t-track::after{content:"";display:inline-block;width:.55em;height:.85em;margin-left:.15em;vertical-align:-.1em;background:#7cf0c8;box-shadow:0 0 10px #7cf0c8}
 .label h2.t-storm{font:italic 800 25px/1.05 "Exo 2","Avenir Next",system-ui,sans-serif;letter-spacing:.02em;color:#eef0ff;text-shadow:0 0 14px rgba(170,150,255,.6)}
 .label h2.t-pend{font:700 16px/1.25 "Syncopate","Avenir Next",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f4f2fb;text-shadow:0 0 12px rgba(255,61,139,.55)}
+.label h2.t-chladni{font:400 23px/1.1 "Major Mono Display",ui-monospace,Menlo,monospace;letter-spacing:.02em;color:#f6efe2;text-shadow:0 0 12px rgba(242,201,138,.4)}
 .label h2.t-orrery{font:600 23px/1.1 "Fredoka","Avenir Next",system-ui,sans-serif;letter-spacing:.01em}
 
 .foot{margin-top:28px;font-size:14px;color:var(--muted)}
@@ -149,6 +150,7 @@ body{
         <li><a class="tile" href="lab-tracker.html"><div class="label"><h2>Lab Tracker</h2></div></a></li>
         <li><a class="tile" href="storm.html"><div class="label"><h2>Storm</h2></div></a></li>
         <li><a class="tile" href="pendulum.html"><div class="label"><h2>Magnet Pendulum</h2></div></a></li>
+        <li><a class="tile" href="chladni.html"><div class="label"><h2>Chladni</h2></div></a></li>
       </ul>
     </noscript>
   </main>
@@ -357,6 +359,17 @@ const APPS = [
     accent: '#ff3d8b',
     titleClass: 't-pend',
     art: 'pendulum'
+  },
+  {
+    // PLACEHOLDER NAME: Peter picks the real one. Change `name` (and `blurb`) here only;
+    // the page reads its own title from this entry.
+    name: 'Chladni',
+    href: 'chladni.html',
+    blurb: 'Sand on a vibrating metal plate. Change the pitch, or sing to it, and the sand gathers into a different pattern at each resonance.',
+    ground: '#08080b',
+    accent: '#f2c98a',
+    titleClass: 't-chladni',
+    art: 'chladni'
   }
 ];
 
@@ -1506,6 +1519,45 @@ ARTS.gossamer = {
 // on a curved path with a wake behind it and a ripple where it lands.
 // Lab Tracker: a ranked readout of the apps, each bar in that app's own accent, slowly re-sorting
 // as the numbers tick, over a faint grid like an instrument panel.
+// Chladni plate: sand grains hop wherever the plate shakes and come to rest on its still lines. Every few
+// seconds the pitch steps to another resonance and the sand runs into the new pattern.
+ARTS.chladni = {
+  pats: [[1, 3, 1], [2, 4, -1], [1, 5, -1], [3, 5, 1], [2, 6, -1], [1, 4, 1], [3, 7, -1], [4, 6, 1]],
+  init(s, w, h){
+    const n = Math.round(Math.min(2600, w * h / 22));
+    if (!s.px || s.px.length !== n){ s.px = new Float32Array(n); s.py = new Float32Array(n); for (let i = 0; i < n; i++){ s.px[i] = Math.random(); s.py[i] = Math.random(); } }
+  },
+  amp(p, x, y){
+    const [a, b, sg] = p, P = Math.PI;
+    return Math.abs(Math.cos(a * P * x) * Math.cos(b * P * y) + sg * Math.cos(b * P * x) * Math.cos(a * P * y)) / 2;
+  },
+  frame(ctx, s, w, h, t, dt){
+    const pat = this.pats[Math.floor(t / 5.5) % this.pats.length];
+    const side = Math.min(w * .62, h * .86), x0 = (w - side) / 2, y0 = (h - side) / 2;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = s.ground; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h / 2, side * .1, w / 2, h / 2, side * .75);
+    g.addColorStop(0, '#1b1d26'); g.addColorStop(1, '#101117');
+    ctx.fillStyle = g; ctx.fillRect(x0, y0, side, side);
+    ctx.strokeStyle = 'rgba(255,240,215,.12)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1);
+    const u = (t % 5.5) / 5.5, kick = u < .08 ? 1 : 0, step = Math.min(.05, dt || .016);
+    for (let i = 0; i < s.px.length; i++){
+      let x = s.px[i], y = s.py[i];
+      const a = this.amp(pat, x, y) * (1 + kick * 2);
+      if (a > .09){
+        const L = 1.1 * Math.sqrt(a - .08) * step, th = Math.random() * 6.283;
+        x += Math.cos(th) * L; y += Math.sin(th) * L;
+        x = x < 0 ? -x : x > 1 ? 2 - x : x; y = y < 0 ? -y : y > 1 ? 2 - y : y;
+      }
+      s.px[i] = x; s.py[i] = y;
+    }
+    ctx.fillStyle = 'rgba(242,214,160,.9)';
+    const d = Math.max(1, side / 190);
+    for (let i = 0; i < s.px.length; i++) ctx.fillRect(x0 + s.px[i] * side - d / 2, y0 + s.py[i] * side - d / 2, d, d);
+    ctx.fillStyle = 'rgba(242,201,138,.7)'; ctx.beginPath(); ctx.arc(w / 2, h / 2, 2.2, 0, 7); ctx.fill();
+  }
+};
+
 ARTS.tracker = {
   init(s){
     s.bars = APPS.filter((a) => a.href !== 'lab-tracker.html').slice(0, 9).map((a, i) => ({ c: a.accent || '#7cf0c8', v: .3 + .7 * Math.abs(Math.sin(i * 7.31)), y: i }));
